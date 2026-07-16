@@ -1,6 +1,7 @@
 <script>
 	import { page } from '$app/stores';
 	import { titleFor } from '$lib/nav.js';
+	import DocTopic from '$lib/components/DocTopic.svelte';
 
 	// All content is bundled eagerly; the docs set is small and this keeps
 	// navigation instant with no per-page async import.
@@ -17,6 +18,7 @@
 </svelte:head>
 
 {#if Comp}
+	<DocTopic {slug} {lang} />
 	<svelte:component this={Comp} />
 {:else}
 	<article class="prose">
