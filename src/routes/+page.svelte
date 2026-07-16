@@ -50,16 +50,25 @@
 	</div>
 
 	<section class="hero">
-		<div class="glow"></div>
-		<div class="badge">Architecture hexagonale · un seul binaire</div>
-		<h1>
-			Le <span class="brand-text">souverain</span> qui relie<br />
-			ton chat à un agent IA.
-		</h1>
+		<div class="aura"></div>
+		<svg class="rings" viewBox="0 0 1200 700" aria-hidden="true" preserveAspectRatio="xMidYMin slice">
+			<circle cx="600" cy="180" r="620" />
+			<circle cx="600" cy="180" r="470" />
+			<circle cx="600" cy="180" r="330" />
+		</svg>
+
+		<div class="mascot">
+			<span class="crown">♛</span>
+			<span class="spark s1">✦</span>
+			<span class="spark s2">✧</span>
+			<span class="spark s3">✦</span>
+		</div>
+
+		<h1><span class="brand-text">Le souverain</span> qui relie<br />ton chat à un agent&nbsp;IA.</h1>
 		<p class="lede">
 			Un daemon auto-hébergé. Il met un bot en ligne 24/7, transforme tes messages en prompts,
 			interroge un modèle et renvoie la réponse — en streamant l’activité des outils et le coût.
-			Chaque session vit dans son propre git worktree.
+			<strong>Chaque session vit dans son propre git worktree.</strong>
 		</p>
 		<div class="cta">
 			<a class="btn primary" href="/fr/overview/introduction">Lire la doc →</a>
@@ -71,6 +80,8 @@
 <span class="c-key">./herrscher</span> serve --health-addr :8787
 <span class="c-dim"># puis dans Discord :</span>
 <span class="c-tok">/session create</span> name:hello</pre>
+
+		<div class="scrollcue">Découvre l’architecture <span>↓</span></div>
 	</section>
 
 	<section class="features">
@@ -122,40 +133,99 @@
 	.hero {
 		position: relative;
 		text-align: center;
-		padding: 5rem 1rem 4rem;
+		padding: 4.5rem 1rem 4rem;
+		isolation: isolate;
 	}
-	.glow {
+	/* iridescent holographic wash */
+	.aura {
 		position: absolute;
-		inset: -40% 0 auto 0;
-		height: 620px;
-		background: var(--glow);
+		inset: -220px -30% auto -30%;
+		height: 760px;
+		background: var(--aura);
+		opacity: var(--aura-opacity);
+		filter: blur(46px) saturate(1.15);
 		pointer-events: none;
+		z-index: -2;
+	}
+	/* faint orbital line-art */
+	.rings {
+		position: absolute;
+		top: -180px;
+		left: 50%;
+		transform: translateX(-50%);
+		width: min(1200px, 130%);
+		height: 700px;
 		z-index: -1;
+		pointer-events: none;
 	}
-	.badge {
+	.rings circle {
+		fill: none;
+		stroke: var(--border-strong);
+		stroke-width: 1;
+		opacity: 0.5;
+	}
+
+	.mascot {
+		position: relative;
 		display: inline-block;
-		font-size: 0.78rem;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-		color: var(--accent);
-		background: var(--brand-gradient-soft);
-		border: 1px solid var(--border);
-		padding: 0.35rem 0.9rem;
-		border-radius: 999px;
-		margin-bottom: 1.6rem;
+		margin-bottom: 1.1rem;
 	}
+	.crown {
+		font-size: 3.4rem;
+		line-height: 1;
+		background: var(--brand-gradient);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		filter: drop-shadow(0 6px 18px rgba(139, 92, 246, 0.4));
+	}
+	.spark {
+		position: absolute;
+		font-size: 0.9rem;
+		color: var(--pink-400);
+		animation: twinkle 2.6s ease-in-out infinite;
+	}
+	.spark.s1 {
+		top: -6px;
+		right: -14px;
+		color: var(--sky-400);
+	}
+	.spark.s2 {
+		bottom: 2px;
+		left: -18px;
+		font-size: 1.1rem;
+		animation-delay: 0.8s;
+	}
+	.spark.s3 {
+		top: 8px;
+		right: -26px;
+		font-size: 0.7rem;
+		color: var(--violet-400);
+		animation-delay: 1.4s;
+	}
+	@keyframes twinkle {
+		0%, 100% { opacity: 0.25; transform: scale(0.8); }
+		50% { opacity: 1; transform: scale(1.15); }
+	}
+
 	h1 {
 		font-family: var(--font-display);
-		font-size: clamp(2.4rem, 6vw, 4.2rem);
-		line-height: 1.05;
+		font-weight: 900;
+		font-size: clamp(2.6rem, 6.5vw, 4.6rem);
+		line-height: 1.02;
 		letter-spacing: -0.03em;
 		margin: 0 0 1.2rem;
+		color: var(--text);
 	}
 	.lede {
 		max-width: 640px;
-		margin: 0 auto 2rem;
-		font-size: 1.12rem;
+		margin: 0 auto 2.2rem;
+		font-size: 1.14rem;
 		color: var(--text-soft);
+	}
+	.lede strong {
+		color: var(--text);
+		font-weight: 700;
 	}
 	.cta {
 		display: flex;
@@ -165,27 +235,31 @@
 		margin-bottom: 3rem;
 	}
 	.btn {
-		padding: 0.8rem 1.5rem;
-		border-radius: 12px;
-		font-weight: 650;
-		font-size: 0.98rem;
-		transition: transform 0.15s ease, box-shadow 0.15s ease;
+		padding: 0.85rem 1.8rem;
+		border-radius: 999px;
+		font-weight: 800;
+		font-family: var(--font-display);
+		font-size: 1rem;
+		transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 	}
 	.btn.primary {
-		background: var(--brand-gradient);
-		color: #17130b;
-		box-shadow: var(--shadow-lg);
+		background: linear-gradient(100deg, var(--pink-400), var(--violet-500));
+		color: #fff;
+		box-shadow: var(--shadow-pink);
 	}
 	.btn.primary:hover {
 		transform: translateY(-2px);
-		color: #17130b;
+		color: #fff;
+		box-shadow: 0 18px 40px -12px rgba(236, 72, 153, 0.7);
 	}
 	.btn.ghost {
-		border: 1px solid var(--border-strong);
-		color: var(--text);
+		border: 1.5px solid var(--border-strong);
+		color: var(--accent);
+		background: var(--surface);
 	}
 	.btn.ghost:hover {
-		border-color: var(--accent);
+		border-color: var(--accent-2);
+		color: var(--accent-2);
 		transform: translateY(-2px);
 	}
 	.hero-code {
@@ -204,38 +278,55 @@
 		overflow-x: auto;
 	}
 	.c-dim {
-		color: #7c7361;
+		color: #7b76a0;
 	}
 	.c-key {
-		color: var(--gold-400);
+		color: var(--sky-300);
 	}
 	.c-tok {
-		color: var(--violet-400);
+		color: var(--pink-300);
+	}
+	.scrollcue {
+		margin-top: 2.6rem;
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.scrollcue span {
+		display: inline-block;
+		animation: bob 1.8s ease-in-out infinite;
+	}
+	@keyframes bob {
+		0%, 100% { transform: translateY(0); }
+		50% { transform: translateY(4px); }
 	}
 
 	.features {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 		gap: 1.2rem;
-		padding: 3rem 0 4rem;
+		padding: 2rem 0 4rem;
 	}
 	.card {
+		position: relative;
 		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		padding: 1.6rem;
-		transition: transform 0.15s ease, border-color 0.15s ease;
+		transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 	}
 	.card:hover {
-		transform: translateY(-3px);
-		border-color: var(--accent);
+		transform: translateY(-4px);
+		border-color: transparent;
+		box-shadow: var(--shadow-lg);
 	}
 	.card-icon {
-		font-size: 1.8rem;
+		font-size: 1.9rem;
 		margin-bottom: 0.7rem;
 	}
 	.card h3 {
 		font-family: var(--font-display);
+		font-weight: 800;
 		margin: 0 0 0.4rem;
 		font-size: 1.1rem;
 	}

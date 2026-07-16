@@ -1,69 +1,84 @@
 /* ============================================================
    Herrscher docs — design system
-   DA inspirée d'Elysia (hero fluide, gradients, generous whitespace,
-   code coloré) revisitée aux couleurs souveraines de Herrscher :
-   or/ambre (#f59e0b) en primaire, violet (#8b5cf6) en secondaire.
+   DA « Elysia » : fond iridescent pastel, gros titres arrondis en
+   dégradé ciel→violet, boutons pills, sparkles & anneaux orbitaux.
+   Palette pastel (ciel / lilas / violet / rose) avec une pointe d'or
+   souverain gardée pour l'accent chaud du crown Herrscher.
    ============================================================ */
 
 :root {
-	/* Brand ramp */
-	--gold-300: #fcd34d;
-	--gold-400: #fbbf24;
-	--gold-500: #f59e0b;
-	--gold-600: #d97706;
+	/* Pastel ramp — the Elysia iridescence */
+	--sky-300: #7dd3fc;
+	--sky-400: #38bdf8;
+	--sky-500: #0ea5e9;
+	--lilac-300: #c4b5fd;
 	--violet-400: #a78bfa;
 	--violet-500: #8b5cf6;
 	--violet-600: #7c3aed;
+	--pink-300: #f9a8d4;
+	--pink-400: #f472b6;
+	--pink-500: #ec4899;
+	--mint-300: #a7f3d0;
+	--gold-400: #fbbf24;
 
-	--brand-gradient: linear-gradient(120deg, var(--gold-400) 0%, var(--gold-500) 35%, var(--violet-500) 100%);
-	--brand-gradient-soft: linear-gradient(120deg, rgba(245, 158, 11, 0.16), rgba(139, 92, 246, 0.16));
+	/* Heading gradient — sky → violet → pink, like Elysia's hero */
+	--brand-gradient: linear-gradient(100deg, var(--sky-400) 0%, var(--violet-500) 55%, var(--pink-400) 100%);
+	--brand-gradient-soft: linear-gradient(100deg, rgba(56, 189, 248, 0.14), rgba(139, 92, 246, 0.12), rgba(244, 114, 182, 0.12));
+
+	/* Iridescent holographic aura for the hero background */
+	--aura:
+		radial-gradient(40% 45% at 18% 8%, rgba(249, 168, 212, 0.55), transparent 60%),
+		radial-gradient(45% 50% at 82% 6%, rgba(125, 211, 252, 0.55), transparent 62%),
+		radial-gradient(50% 55% at 50% 0%, rgba(196, 181, 253, 0.6), transparent 65%),
+		radial-gradient(45% 60% at 65% 30%, rgba(167, 243, 208, 0.35), transparent 60%);
 
 	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	--font-display: 'Sora', var(--font-sans);
+	--font-display: 'Nunito', var(--font-sans);
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
 
-	--radius: 14px;
-	--radius-sm: 9px;
+	--radius: 16px;
+	--radius-sm: 10px;
 	--maxw: 1320px;
 	--sidebar-w: 264px;
 	--toc-w: 220px;
 
-	--shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
-	--shadow-lg: 0 20px 60px -20px rgba(124, 58, 237, 0.35);
+	--shadow-sm: 0 1px 2px rgba(76, 29, 149, 0.05), 0 6px 20px -12px rgba(76, 29, 149, 0.18);
+	--shadow-lg: 0 24px 70px -24px rgba(139, 92, 246, 0.5);
+	--shadow-pink: 0 14px 34px -12px rgba(236, 72, 153, 0.55);
 }
 
 :root[data-theme='light'] {
-	--bg: #fbfaf7;
-	--bg-soft: #f4f2ec;
+	--bg: #ffffff;
+	--bg-soft: #f7f7fb;
 	--surface: #ffffff;
-	--surface-2: #f7f5f0;
-	--border: #e7e2d6;
-	--border-strong: #d8d1c0;
-	--text: #1a1408;
-	--text-soft: #4b4636;
-	--text-muted: #837c68;
-	--accent: var(--gold-600);
-	--accent-2: var(--violet-600);
-	--code-bg: #1c1810;
-	--code-text: #f4ecd8;
-	--glow: radial-gradient(60% 55% at 50% 0%, rgba(245, 158, 11, 0.14), transparent 70%);
+	--surface-2: #f5f4fb;
+	--border: #ece9f6;
+	--border-strong: #ddd8ef;
+	--text: #1b1830;
+	--text-soft: #4a4667;
+	--text-muted: #8b87a3;
+	--accent: var(--violet-600);
+	--accent-2: var(--pink-500);
+	--code-bg: #1a1730;
+	--code-text: #ece9ff;
+	--aura-opacity: 1;
 }
 
 :root[data-theme='dark'] {
-	--bg: #0d0b06;
-	--bg-soft: #14110a;
-	--surface: #17130b;
-	--surface-2: #1f1a10;
-	--border: #2b2416;
-	--border-strong: #3a3120;
-	--text: #f5efe0;
-	--text-soft: #cec5ad;
-	--text-muted: #948b72;
-	--accent: var(--gold-400);
-	--accent-2: var(--violet-400);
-	--code-bg: #0a0803;
-	--code-text: #f0e7d2;
-	--glow: radial-gradient(60% 55% at 50% 0%, rgba(245, 158, 11, 0.18), transparent 70%);
+	--bg: #0c0a1a;
+	--bg-soft: #120f24;
+	--surface: #15122a;
+	--surface-2: #1c1838;
+	--border: #272247;
+	--border-strong: #362f5e;
+	--text: #f1eeff;
+	--text-soft: #c8c2e6;
+	--text-muted: #8b85ad;
+	--accent: var(--violet-400);
+	--accent-2: var(--pink-400);
+	--code-bg: #08061a;
+	--code-text: #ece9ff;
+	--aura-opacity: 0.55;
 }
 
 * {
@@ -112,13 +127,15 @@ a:hover {
 .prose h3,
 .prose h4 {
 	font-family: var(--font-display);
-	line-height: 1.25;
-	letter-spacing: -0.02em;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
 	scroll-margin-top: 90px;
 	color: var(--text);
 }
 .prose h1 {
-	font-size: 2.4rem;
+	font-size: 2.5rem;
+	font-weight: 900;
 	margin: 0 0 0.6em;
 }
 .prose h2 {
@@ -141,14 +158,17 @@ a:hover {
 .prose li {
 	margin: 0.35em 0;
 }
+.prose li::marker {
+	color: var(--accent-2);
+}
 .prose strong {
 	color: var(--text);
-	font-weight: 650;
+	font-weight: 700;
 }
 .prose blockquote {
 	margin: 1.4em 0;
 	padding: 0.2em 1.1em;
-	border-left: 3px solid var(--accent);
+	border-left: 3px solid var(--accent-2);
 	background: var(--brand-gradient-soft);
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 	color: var(--text-soft);
@@ -214,7 +234,7 @@ a:hover {
 .prose thead th {
 	background: var(--surface-2);
 	color: var(--text);
-	font-weight: 650;
+	font-weight: 700;
 	border-bottom: 2px solid var(--border-strong);
 	white-space: nowrap;
 }
@@ -242,7 +262,7 @@ a:hover {
 }
 
 ::selection {
-	background: rgba(245, 158, 11, 0.3);
+	background: rgba(244, 114, 182, 0.28);
 }
 
 /* scrollbars */
