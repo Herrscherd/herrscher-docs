@@ -10,11 +10,11 @@ la stratégie de curation qui siège au-dessus de Memory.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Décider comment un tour est exécuté : amorcer le backend avant, enregistrer après, porter la curation sur Memory. |
-| **Catégorie** | 🪢 Orchestrator (policy de conversation). |
+| **Catégorie** | Orchestrator (policy de conversation). |
 | **Kind** | `basic`. |
 | **Ports implémentés** | `Orchestrator` (+ `CurationHook` en interne pour piloter `Memory.Record`). |
 | **Config & env** | Session-scopé : le host passe le nom de la session dans la `PluginConfig` de la factory (clé `session`). Learning : `memory.extractor`, `memory.journal`, `memory.consolidate-every`. |
-| **Statut** | ✅ live. |
+| **Statut** | live. |
 | **Repo** | [herrscher-orchestrator](https://github.com/Herrscherd/herrscher-orchestrator). |
 
 ## Le port `Orchestrator`

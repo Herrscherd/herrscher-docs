@@ -64,7 +64,7 @@ Gateways come in two flavours. The switch is whether they implement the optional
 
 Both shipped gateways are smart: the in-tree **terminal** (a Bubbletea TUI that
 `serve` brings to the foreground) and **Discord** (which renders its own progress
-message, ⏳ acknowledgement, and summary via DCTL). Rich presentation lives in the
+message, acknowledgement, and summary via DCTL). Rich presentation lives in the
 gateway — never in the host, which emits only abstract semantic events. See
 [plugins/gateway](/en/plugins/gateway).
 

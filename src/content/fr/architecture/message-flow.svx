@@ -64,7 +64,7 @@ du port optionnel `EventSink`.
 
 Les deux gateways livrés sont smart : le **terminal** in-tree (un TUI Bubbletea que
 `serve` amène au premier plan) et le **Discord** (qui rend son propre message de
-progrès, l'accusé ⏳ et le résumé via DCTL). La présentation riche vit dans le
+progrès, l'accusé et le résumé via DCTL). La présentation riche vit dans le
 gateway — jamais dans le host, qui n'émet que des événements sémantiques abstraits.
 Voir [plugins/gateway](/fr/plugins/gateway).
 

@@ -2,7 +2,7 @@
 
 The Discord gateway is the official **channel (inbound)** plugin: it bridges
 Discord to the `contracts` ports and back. It is a **smart gateway** — it renders
-its own live progress, ⏳ acknowledgement, and cost summary via DCTL, rather than
+its own live progress, acknowledgement, and cost summary via DCTL, rather than
 letting the host post plain text.
 
 ## Role · Category · Ports · Config · Status · Repo
@@ -10,16 +10,16 @@ letting the host post plain text.
 | Aspect | Value |
 |--------|-------|
 | **Role** | Bridge Discord ⇄ ports: read messages, post replies, render progress, bind slash commands. |
-| **Category** | 🔌 Gateway (inbound edge). |
+| **Category** | Gateway (inbound edge). |
 | **Ports implemented** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless for Discord — the terminal owns the foreground). |
 | **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_CHANNEL_ID` (default channel), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (namespace slug). |
-| **Status** | ✅ live. |
+| **Status** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
 ## A smart gateway
 
 A smart gateway implements `EventSink`: the hub fans **every** turn event to it,
-and the gateway renders the live stream itself — progress message, ⏳
+and the gateway renders the live stream itself — progress message,
 acknowledgement emoji, and a final cost summary. For a plain gateway the host only
 posts the final reply (chunked to 2000 chars); here, the rich presentation lives
 **in** the gateway, never in the host.

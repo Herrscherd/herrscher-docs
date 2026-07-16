@@ -35,16 +35,16 @@ the concrete implementation behind it.
 ```mermaid
 flowchart TB
     subgraph plugins_in["INBOUND EDGE · channel plugins"]
-        GW["🔌 <b>Gateway</b><br/>herrscher-discord-gateway<br/><i>Discord ⇄ ports</i>"]
+        GW["<b>Gateway</b><br/>herrscher-discord-gateway<br/><i>Discord ⇄ ports</i>"]
     end
 
     subgraph plugins_out["OUTBOUND EDGE · model plugins"]
-        BE["🧠 <b>Backend</b><br/>herrscher-claude-backend<br/><i>Claude ⇄ ports</i>"]
+        BE["<b>Backend</b><br/>herrscher-claude-backend<br/><i>Claude ⇄ ports</i>"]
     end
 
     subgraph plugins_aux["AUX EDGES · recall + policy"]
-        MEM["🗄️ <b>Memory</b><br/>herrscher-obsidian-memory<br/><i>recall / persistence</i>"]
-        ORCH["🪢 <b>Orchestrator</b><br/>herrscher-orchestrator<br/><i>conversation policy</i>"]
+        MEM["<b>Memory</b><br/>herrscher-obsidian-memory<br/><i>recall / persistence</i>"]
+        ORCH["<b>Orchestrator</b><br/>herrscher-orchestrator<br/><i>conversation policy</i>"]
     end
 
     CONTRACTS{{"<b>contracts</b><br/>ports + neutral types<br/>zero deps · zero logic"}}

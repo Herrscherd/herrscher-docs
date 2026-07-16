@@ -11,10 +11,10 @@ port.
 | Aspect | Value |
 |--------|-------|
 | **Role** | Turn one neutral `Prompt` into a reply, streaming the turn's events (tool calls, text, cost). |
-| **Category** | 🧠 Backend (outbound edge). |
+| **Category** | Backend (outbound edge). |
 | **Ports implemented** | `Backend` (+ `ChoiceAware`, `ChoiceInjector`). |
 | **Config & env** | `PluginConfig` keys: `cmd` (the bridged command line, e.g. `claude --model claude-opus-4-8 --effort low`) and `model`. |
-| **Status** | ✅ live. |
+| **Status** | live. |
 | **Repo** | [herrscher-claude-backend](https://github.com/Herrscherd/herrscher-claude-backend). |
 
 ## The `Backend` port

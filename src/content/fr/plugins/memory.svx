@@ -9,10 +9,10 @@ implémente le port passif `Memory` et, en option, `Provisioner`.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Persister et rappeler un graphe de connaissances durable ; auto-provisionner le vault Obsidian. |
-| **Catégorie** | 🗄️ Memory (bord recall / persistance). |
+| **Catégorie** | Memory (bord recall / persistance). |
 | **Ports implémentés** | `Memory` (+ `Provisioner`). |
 | **Config & env** | `OBSIDIAN_VAULT` (chemin du vault, **optionnel** — auto-provisionné à `~/.herrscher/memory` si absent). |
-| **Statut** | ✅ live. |
+| **Statut** | live. |
 | **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
 
 ## Le port `Memory`

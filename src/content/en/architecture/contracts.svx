@@ -36,10 +36,10 @@ its `init()`, before any token or runtime config exists.
 
 | Category | Edge | Ports | Official plugin |
 |----------|------|-------|-----------------|
-| 🔌 **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` / `RoutedEventSink` (smart gateways), `Foreground` (a gateway that owns the main thread, e.g. a TUI) | [herrscher-discord-gateway], in-tree `terminal` |
-| 🧠 **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
-| 🗄️ **Memory** | recall / persistence | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
-| 🪢 **Orchestrator** | conversation policy | `Orchestrator` | [herrscher-orchestrator] |
+| **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` / `RoutedEventSink` (smart gateways), `Foreground` (a gateway that owns the main thread, e.g. a TUI) | [herrscher-discord-gateway], in-tree `terminal` |
+| **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
+| **Memory** | recall / persistence | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
+| **Orchestrator** | conversation policy | `Orchestrator` | [herrscher-orchestrator] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend

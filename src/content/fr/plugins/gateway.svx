@@ -2,7 +2,7 @@
 
 Le gateway Discord est le plugin **canal (entrant)** officiel : il ponte Discord
 vers les ports `contracts` et retour. C'est un **smart gateway** — il rend
-lui-même sa progression live, son accusé ⏳ et son résumé de coût via DCTL, plutôt
+lui-même sa progression live, son accusé et son résumé de coût via DCTL, plutôt
 que de laisser le host poster du texte brut.
 
 ## Rôle · Catégorie · Ports · Config · Statut · Repo
@@ -10,16 +10,16 @@ que de laisser le host poster du texte brut.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Ponter Discord ⇄ ports : lire les messages, poster les réponses, rendre la progression, binder les slash commands. |
-| **Catégorie** | 🔌 Gateway (bord entrant). |
+| **Catégorie** | Gateway (bord entrant). |
 | **Ports implémentés** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless côté Discord — c'est le terminal qui prend le foreground). |
 | **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_CHANNEL_ID` (canal par défaut), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (slug de namespace). |
-| **Statut** | ✅ live. |
+| **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
 ## Un smart gateway
 
 Un smart gateway implémente `EventSink` : le hub lui fane **chaque** événement de
-tour, et le gateway rend le flux live lui-même — message de progression, emoji ⏳
+tour, et le gateway rend le flux live lui-même — message de progression, emoji
 d'accusé de réception, et un résumé de coût final. Pour un plain gateway, le host
 ne poste que la réponse finale (chunkée à 2000 caractères) ; ici, la présentation
 riche vit **dans** le gateway, jamais dans le host.

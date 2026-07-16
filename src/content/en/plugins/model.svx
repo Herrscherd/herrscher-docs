@@ -17,7 +17,7 @@ config.
 | **Category** | Meta — describes the **four** categories (Gateway / Backend / Memory / Orchestrator). |
 | **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` filled by the host from env > `config.json`. Each plugin reads only the keys it knows. |
-| **Status** | ✅ live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
+| **Status** | live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
 | **Repo** | The registry and types live in [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts); the blank-import and rebuild live in the host ([herrscher](https://github.com/Herrscherd/herrscher)). |
 
 ## Compiled, not loaded (the xcaddy pattern)
@@ -67,10 +67,10 @@ self-registration with the **same** `Manifest` and the **same** query surface.
 
 | Category | Edge | Port(s) | Status | Official plugin |
 |----------|------|---------|--------|-----------------|
-| 🔌 **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (TUI) | ✅ live | [herrscher-discord-gateway], in-tree `terminal` |
-| 🧠 **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | ✅ live | [herrscher-claude-backend] |
-| 🗄️ **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | ✅ live | [herrscher-obsidian-memory] |
-| 🪢 **Orchestrator** | conversation policy | `Orchestrator` | ✅ live | [herrscher-orchestrator] |
+| **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], in-tree `terminal` |
+| **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
+| **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
+| **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend

@@ -10,10 +10,10 @@ Discord** — quitter la TUI arrête le daemon.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Une interface TUI multi-session à onglets qui amène des sessions online sans Discord, et rend le flux d'événements live lui-même. |
-| **Catégorie** | 🔌 Gateway (bord entrant), livré in-tree. |
+| **Catégorie** | Gateway (bord entrant), livré in-tree. |
 | **Ports implémentés** | `Foreground` (il possède le thread principal) + `RoutedEventSink` (il rend plus d'une conversation live). |
 | **Config & env** | Aucune variable requise ; s'active automatiquement quand `serve` tourne sur un TTY interactif. Un service en arrière-plan (sans TTY) tourne headless. |
-| **Statut** | ✅ live (gateway par défaut du foreground). |
+| **Statut** | live (gateway par défaut du foreground). |
 | **Repo** | in-tree : `plugins/terminal` dans [herrscher](https://github.com/Herrscherd/herrscher). |
 
 ## `Foreground` : posséder le thread principal

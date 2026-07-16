@@ -9,10 +9,10 @@ passive `Memory` port and, optionally, `Provisioner`.
 | Aspect | Value |
 |--------|-------|
 | **Role** | Persist and recall a durable knowledge graph; auto-provision the Obsidian vault. |
-| **Category** | 🗄️ Memory (recall / persistence edge). |
+| **Category** | Memory (recall / persistence edge). |
 | **Ports implemented** | `Memory` (+ `Provisioner`). |
 | **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional** — auto-provisioned at `~/.herrscher/memory` if unset). |
-| **Status** | ✅ live. |
+| **Status** | live. |
 | **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
 
 ## The `Memory` port

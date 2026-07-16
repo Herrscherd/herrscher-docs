@@ -11,10 +11,10 @@ du port `Backend`.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Transformer un `Prompt` neutre en réponse, en streamant les événements du tour (appels d'outils, texte, coût). |
-| **Catégorie** | 🧠 Backend (bord sortant). |
+| **Catégorie** | Backend (bord sortant). |
 | **Ports implémentés** | `Backend` (+ `ChoiceAware`, `ChoiceInjector`). |
 | **Config & env** | Clés de `PluginConfig` : `cmd` (la ligne de commande bridgée, ex. `claude --model claude-opus-4-8 --effort low`) et `model`. |
-| **Statut** | ✅ live. |
+| **Statut** | live. |
 | **Repo** | [herrscher-claude-backend](https://github.com/Herrscherd/herrscher-claude-backend). |
 
 ## Le port `Backend`

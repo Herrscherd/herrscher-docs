@@ -33,7 +33,7 @@ Once the bot is online, from any channel the bot can see:
 - `/set home` records where new sessions put their channels (a category or a forum). All slash handling lives in the gateway plugin; the daemon only ever sees neutral argv.
 - `/session create` creates a bridged channel, an isolated git worktree, and a backend runner. It appears as a new channel under your home.
 
-Then **start talking in the session channel**. Each message becomes one turn: the hub hands it to the session's bridge, the backend streams tool activity and cost, and the smart Discord gateway renders its own progress message, ⏳ acknowledgement, and summary.
+Then **start talking in the session channel**. Each message becomes one turn: the hub hands it to the session's bridge, the backend streams tool activity and cost, and the smart Discord gateway renders its own progress message, acknowledgement, and summary.
 
 ## Path B — Terminal TUI
 

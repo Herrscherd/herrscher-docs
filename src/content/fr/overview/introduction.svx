@@ -27,14 +27,14 @@ port `Gateway` de `contracts` — un invariant gardé par des tests de pureté
 ```mermaid
 flowchart TB
     subgraph plugins_in["BORD ENTRANT · plugins de salon"]
-        GW["🔌 Gateway<br/>herrscher-discord-gateway"]
+        GW["Gateway<br/>herrscher-discord-gateway"]
     end
     subgraph plugins_out["BORD SORTANT · plugins de modèle"]
-        BE["🧠 Backend<br/>herrscher-claude-backend"]
+        BE["Backend<br/>herrscher-claude-backend"]
     end
     subgraph plugins_aux["BORDS AUX · recall + policy"]
-        MEM["🗄️ Memory<br/>herrscher-obsidian-memory"]
-        ORCH["🪢 Orchestrator<br/>herrscher-orchestrator"]
+        MEM["Memory<br/>herrscher-obsidian-memory"]
+        ORCH["Orchestrator<br/>herrscher-orchestrator"]
     end
     CONTRACTS{{"contracts<br/>ports + types neutres"}}
     CORE["core<br/>le domaine agnostique"]

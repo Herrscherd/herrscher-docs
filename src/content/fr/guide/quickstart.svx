@@ -33,7 +33,7 @@ Une fois le bot en ligne, depuis n'importe quel salon que le bot voit :
 - `/set home` enregistre où les nouvelles sessions placent leurs salons (une catégorie ou un forum). Tout le traitement des slash vit dans le plugin gateway ; le daemon ne voit jamais qu'un argv neutre.
 - `/session create` crée un salon bridgé, un worktree git isolé et un runner backend. Il apparaît comme un nouveau salon sous votre home.
 
-Puis **commencez à parler dans le salon de la session**. Chaque message devient un tour : le hub le remet au bridge de la session, le backend streame l'activité outils et le coût, et le gateway Discord smart rend son propre message de progression, son accusé ⏳ et son résumé.
+Puis **commencez à parler dans le salon de la session**. Chaque message devient un tour : le hub le remet au bridge de la session, le backend streame l'activité outils et le coût, et le gateway Discord smart rend son propre message de progression, son accusé et son résumé.
 
 ## Chemin B — TUI terminal
 

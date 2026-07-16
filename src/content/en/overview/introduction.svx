@@ -25,14 +25,14 @@ guarded by purity tests (`TestHostPurity`, `TestCorePurity`).
 ```mermaid
 flowchart TB
     subgraph plugins_in["INBOUND EDGE · channel plugins"]
-        GW["🔌 Gateway<br/>herrscher-discord-gateway"]
+        GW["Gateway<br/>herrscher-discord-gateway"]
     end
     subgraph plugins_out["OUTBOUND EDGE · model plugins"]
-        BE["🧠 Backend<br/>herrscher-claude-backend"]
+        BE["Backend<br/>herrscher-claude-backend"]
     end
     subgraph plugins_aux["AUX EDGES · recall + policy"]
-        MEM["🗄️ Memory<br/>herrscher-obsidian-memory"]
-        ORCH["🪢 Orchestrator<br/>herrscher-orchestrator"]
+        MEM["Memory<br/>herrscher-obsidian-memory"]
+        ORCH["Orchestrator<br/>herrscher-orchestrator"]
     end
     CONTRACTS{{"contracts<br/>ports + neutral types"}}
     CORE["core<br/>the agnostic domain"]

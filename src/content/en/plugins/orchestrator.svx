@@ -10,11 +10,11 @@ strategy sits over Memory.
 | Aspect | Value |
 |--------|-------|
 | **Role** | Decide how a turn is run: prime the backend before, record after, own the curation over Memory. |
-| **Category** | 🪢 Orchestrator (conversation policy). |
+| **Category** | Orchestrator (conversation policy). |
 | **Kind** | `basic`. |
 | **Ports implemented** | `Orchestrator` (+ `CurationHook` internally to drive `Memory.Record`). |
 | **Config & env** | Session-scoped: the host passes the session name in the factory's `PluginConfig` (key `session`). Learning: `memory.extractor`, `memory.journal`, `memory.consolidate-every`. |
-| **Status** | ✅ live. |
+| **Status** | live. |
 | **Repo** | [herrscher-orchestrator](https://github.com/Herrscherd/herrscher-orchestrator). |
 
 ## The `Orchestrator` port
