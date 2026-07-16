@@ -1,0 +1,97 @@
+# Installation
+
+Cette page vous mène d'un répertoire vide à un daemon Herrscher en marche. Herrscher est un **binaire unique** : le domaine agnostique (`core`), la racine de composition et le daemon, ainsi que le CLI de gestion des plugins vivent tous dans un seul module Go. Les bords interchangeables — gateway, backend, mémoire, orchestrateur — sont des modules séparés compilés dedans.
+
+## Prérequis
+
+| Prérequis | Pourquoi |
+|-----------|----------|
+| **Go 1.25+** | Compile le binaire unique et, lorsqu'une checkout source est présente, le reconstruit avec les plugins compilés dedans. |
+| **Un token de bot Discord** | Le Gateway par défaut est Discord ; le plugin gateway actif déclare lui-même ses variables requises, et le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. |
+
+Si vous remplacez plus tard le gateway par une autre plateforme, l'exigence du token suit le plugin, pas l'hôte — l'hôte résout ce que déclare le gateway actif.
+
+## Cloner le dépôt
+
+Une checkout fraîche se compile toute seule. Le `go.mod` committé pointe vers des **modules publiés et taggés** de `github.com/Herrscherd`, donc le proxy de modules résout les plugins sans rien de checkouté à côté du dépôt — il n'y a **aucune directive `replace`**.
+
+```bash
+git clone https://github.com/Herrscherd/herrscher.git
+```
+
+Pour du développement multi-dépôts contre des checkouts locales, utilisez un workspace `go.work` plutôt que d'éditer `go.mod` ; voir [Layout & câblage](/fr/guide/layout).
+
+## Compiler le binaire unique
+
+```bash
+cd herrscher
+go build -o herrscher .          # le seul binaire ; les plugins sont compilés dedans
+```
+
+Les plugins sont intégrés dans ce binaire via des imports blancs dans `plugins.go` (le pattern xcaddy). Pour changer quels plugins sont compilés, utilisez les verbes de gestion — voir [Gérer les plugins](/fr/guide/managing-plugins).
+
+## Installer à l'échelle du système (Arch / pacman)
+
+Le dépôt fournit un `PKGBUILD`, donc sur les systèmes Arch vous pouvez compiler et installer sous gestion pacman :
+
+```bash
+makepkg -si                      # compile et installe /usr/bin/herrscherd
+```
+
+Le binaire packagé s'appelle **`herrscherd`**. Un binaire installé par pacman a ses plugins déjà compilés dedans et n'a typiquement pas de checkout source, donc les verbes d'auto-gestion tournent en mode config-only (voir [Gérer les plugins](/fr/guide/managing-plugins)).
+
+## Le lancer directement (premier plan)
+
+Le moyen le plus court pour le voir tourner est de lancer `serve` au premier plan avec l'endpoint de santé activé :
+
+```bash
+export DISCORD_BOT_TOKEN=...      # requis
+export DCTL_OWNER_ID=...          # optionnel : amorce l'allowlist avec vous
+
+./herrscher serve --health-addr :8787
+```
+
+Quand `serve` tourne sur un TTY interactif, il amène aussi le gateway terminal in-tree (une TUI Bubbletea) au premier plan comme pair de premier ordre de Discord. Un service en arrière-plan sans TTY tourne en mode headless, piloté uniquement par le hub. Voir [Les deux modes d'exécution](/fr/architecture/run-modes).
+
+### L'endpoint de santé
+
+`GET /health` renvoie une liveness JSON plus un objet `metrics` :
+
+| Groupe de métriques | Contenu |
+|---------------------|---------|
+| Compteurs de tours | tours démarrés / complétés / abandonnés |
+| Supervision | redémarrages du bridge |
+| Transport distant | tentatives / échecs de résolution distante |
+| Latence | latence des appels distants : count, p50 / p95 |
+
+L'embed de statut à 60s porte aussi les compteurs de tours et de redémarrages. Voir [Configuration](/fr/guide/configuration) pour la précédence et les sources `.env` / `config.json` de `--health-addr`.
+
+### Premiers gestes dans Discord
+
+Une fois le bot en ligne :
+
+```text
+/set home #votre-catégorie
+/session create name:hello
+```
+
+Puis commencez à parler dans le salon de la session. Pour le parcours complet de première session (Discord et terminal), voir [Quickstart](/fr/guide/quickstart).
+
+## Installer comme service au démarrage (recommandé)
+
+Pour un déploiement toujours actif, ne tournez pas au premier plan — installez un service OS natif. `herrscher service install` écrit une unité native plus un template de secrets `0600` et n'inscrit jamais le token dans le fichier d'unité :
+
+```bash
+./herrscher service install \
+  --cmd "claude --model claude-opus-4-8 --effort low" \
+  --health-addr :8787
+```
+
+Les détails par OS, les fichiers scaffoldés et le cycle de vie restart / update / uninstall sont documentés sur la page dédiée [Service système](/fr/guide/service).
+
+## Étapes suivantes
+
+- [Quickstart](/fr/guide/quickstart) — le chemin le plus court vers une session fonctionnelle.
+- [Configuration](/fr/guide/configuration) — précédence, le `.env` racine, et `config.json`.
+- [Service système](/fr/guide/service) — le lancer 24/7 comme service OS natif.
+- [Référence CLI](/fr/guide/cli) — chaque commande et flag.

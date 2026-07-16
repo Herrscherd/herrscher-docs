@@ -1,0 +1,125 @@
+# Écrire ton propre plugin
+
+Ajouter une capacité à Herrscher, c'est écrire un module Go qui **implémente un
+port `contracts`**, l'ajouter par blank import, et recompiler. Aucun chargement
+dynamique, aucune modification du domaine. Cette page est le pas-à-pas complet.
+
+## Le pas-à-pas
+
+```mermaid
+flowchart LR
+    A["1. implémenter<br/>un port contracts"]
+    B["2. s'enregistrer<br/>dans init()"]
+    C["3. blank import<br/>dans plugins.go"]
+    D["4. go build"]
+    A --> B --> C --> D
+```
+
+### 1. Implémenter un port `contracts`
+
+Choisis la catégorie et implémente son port. Un gateway construit un `GatewaySet`,
+un backend implémente `Backend`, etc. Voir les pages
+[gateway](/fr/plugins/gateway), [backend](/fr/plugins/backend),
+[memory](/fr/plugins/memory), [orchestrator](/fr/plugins/orchestrator) pour les
+signatures.
+
+### 2. Enregistrer une factory dans `init()`
+
+Une **factory** (pas une instance) est enregistrée dans `init()`, ce qui laisse le
+plugin s'annoncer avant que la config runtime existe (le pattern xcaddy). Fournis
+le `Manifest` (avec la `Category`) et les `Capabilities`, et **exactement une**
+factory non-nil, cohérente avec `Manifest.Category` :
+
+```go
+package myslackgw
+
+import "github.com/Herrscherd/herrscher-contracts"
+
+func init() {
+    contracts.Register(contracts.Plugin{
+        Manifest: contracts.Manifest{
+            Kind:     "slack",
+            Category: contracts.CategoryGateway,
+            Capabilities: contracts.Capabilities{ /* … */ },
+        },
+        GatewayFactory: New, // ou BackendFactory pour un backend
+    })
+}
+
+// New construit une instance live depuis la config runtime.
+func New(cfg contracts.PluginConfig) (contracts.GatewaySet, error) {
+    token := cfg.Get("token") // lit seulement les clés qu'il connaît
+    // …
+    return contracts.GatewaySet{Gateway: g /*, Reader, Admin, Prober … */}, nil
+}
+```
+
+`GatewayFactory` et `BackendFactory` construisent une instance de plugin live
+depuis la config runtime. Enregistrer une factory (pas une instance) est ce qui
+permet à un plugin de s'annoncer dans `init()` avant qu'aucun token ou commande ne
+soit connu.
+
+### 3. Ajouter le blank import dans `plugins.go`
+
+Le host garde sa liste d'imports entre les marqueurs `herrscher:plugins` /
+`herrscher:end`. Ajoute la ligne de blank import là :
+
+```go
+// plugins.go
+import (
+    // herrscher:plugins
+    _ "github.com/Herrscherd/herrscher-discord-gateway"
+    _ "github.com/Herrscherd/herrscher-claude-backend"
+    _ "github.com/acme/herrscher-slack-gateway"   // ← ton plugin
+    // herrscher:end
+)
+```
+
+Tu peux le faire à la main, ou laisser le verbe manage le faire :
+
+```bash
+herrscher plugin add github.com/acme/herrscher-slack-gateway
+```
+
+`herrscher plugin add` blank-importe le module, fait `go get`, `go mod tidy`, puis
+rebuild — et restaure `plugins.go` si le build échoue.
+
+### 4. `go build`
+
+```bash
+go build -o herrscher .
+```
+
+Au démarrage, le host interroge `contracts.Default` par catégorie et instancie ta
+factory avec la config live. Ton plugin est découvert sans aucun câblage
+spécifique.
+
+## Manifest + Capabilities
+
+Le `Manifest` est ce qu'un plugin annonce sur lui-même (en Phase 1 il devient le
+payload du self-registration NATS ; la forme reste identique). Les `Capabilities`
+sont la **source unique de vérité** que le décorateur dégradant lit pour rabattre
+les actions non supportées (pas de méthode `Capabilities()` séparée sur le port).
+Les ports optionnels d'un `GatewaySet` (`Reader`, `Admin`, `Prober`) peuvent être
+nil ; le host dégrade via `contracts.Degrade`.
+
+## `herrscher plugin add` et les autres verbes
+
+Le même binaire gère sa propre composition de plugins (le paquet `manage/`) :
+
+```bash
+herrscher plugin list                                  # plugins compilés
+herrscher plugin add github.com/acme/slack-gateway     # blank-import, go get, tidy, build
+herrscher plugin remove github.com/acme/slack-gateway
+herrscher update                                       # go get -u chaque plugin, tidy, rebuild
+```
+
+Voir [Gérer les plugins](/fr/guide/managing-plugins) pour les verbes complets
+(`init` / `plugin` / `update` / `install`).
+
+## Pour aller plus loin
+
+- [Le modèle de plugins](/fr/plugins/model) — la découverte, plain vs smart.
+- [Gérer les plugins](/fr/guide/managing-plugins) — `init` / `plugin` / `update` / `install`.
+- [reference/ports](/fr/reference/ports) — toutes les signatures de ports.
+- [Architecture hexagonale](/fr/architecture/hexagonal) — pourquoi ça marche.

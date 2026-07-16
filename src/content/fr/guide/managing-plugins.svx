@@ -1,0 +1,106 @@
+# Gérer les plugins
+
+Le même binaire gère sa propre composition de plugins (le package `manage/`). Quatre verbes — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent **pas** le runtime ; ils éditent **`plugins.go`** (la liste d'imports blancs entre les marqueurs `herrscher:plugins` / `herrscher:end`) et recompilent.
+
+Les plugins sont compilés **dans** le binaire unique (le pattern xcaddy) : vous ajoutez un import blanc et recompilez — il n'y a aucun chargement dynamique. Chaque plugin s'auto-enregistre dans le registre global `contracts.Default` depuis son `init()`. Pour écrire votre propre plugin, voir [Écrire un plugin](/fr/plugins/writing).
+
+```mermaid
+flowchart LR
+    A["écrire un plugin<br/>(implémente un port contracts)"]
+    B["ajouter l'import blanc<br/>dans plugins.go<br/>entre les marqueurs"]
+    C["go build -o herrscher ."]
+    D["le plugin s'auto-enregistre<br/>via init() → contracts.Default"]
+    E["l'hôte le découvre<br/>au démarrage"]
+    A --> B --> C --> D --> E
+```
+
+## `init` — composer la stack depuis un catalogue
+
+`herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur).
+
+Sans flags il écrit la **stack par défaut** batteries-included :
+
+| Catégorie | Kind par défaut | Module |
+|-----------|-----------------|--------|
+| Gateway | `discord` | herrscher-discord-gateway |
+| Backend | `claude` | herrscher-claude-backend |
+| Mémoire | `obsidian` | herrscher-obsidian-memory |
+| Orchestrateur | `basic` | herrscher-orchestrator |
+
+Il réécrit `plugins.go` exactement pour cet ensemble, amorce un `.env` depuis `.env.example` (sans jamais écraser un existant), puis `go get` chaque module, lance `go mod tidy` et recompile. **Si la compilation échoue, il restaure le `plugins.go` d'origine.**
+
+### Assistant interactif
+
+Lancé sur un terminal sans flags de stack, `herrscher init` demande pour chaque catégorie (choisir un kind ou `none`) puis lit les secrets du gateway actif. Le token du bot Discord est lu avec **l'écho désactivé**, donc il n'apparaît jamais à l'écran, et est upserté dans `.env` (clés existantes préservées).
+
+Passez `--yes`, n'importe quel flag de stack, ou lancez en non-interactif (un pipe service / CI) pour sauter l'assistant et prendre les flags/défauts en silence.
+
+### Mode config-only
+
+Quand `init` ne trouve **aucune checkout source** (le cas courant pour un `herrscherd` installé par pacman, dont les plugins sont déjà compilés) il tourne en mode **config-only** : il saute le menu de plugins et la recompilation, collectant uniquement les secrets du gateway et les écrivant dans `$HERRSCHER_ENV_FILE` (sinon `./.env`), puis vous oriente vers `herrscherd serve`.
+
+### Exemples
+
+```bash
+herrscher init                                     # assistant interactif sur un tty, sinon stack par défaut
+herrscher init --yes                               # la stack par défaut, sans prompts, puis build
+herrscher init --list                              # affiche le catalogue de modules et sort
+herrscher init --memory none --orchestrator none   # retirer une catégorie ("none"), pas d'assistant
+herrscher init --backend claude --with github.com/acme/extra-plugin   # épingler un module extra
+herrscher init --no-build                          # réécrire plugins.go + amorcer .env seulement
+```
+
+### Flags
+
+| Flag | Signification |
+|------|---------------|
+| `--gateway K` | Choisir le kind de gateway (ou `none` pour retirer la catégorie). |
+| `--backend K` | Choisir le kind de backend (ou `none`). |
+| `--memory K` | Choisir le kind de mémoire (ou `none`). |
+| `--orchestrator K` | Choisir le kind d'orchestrateur (ou `none`). |
+| `--with MODULE` | Épingler un chemin de module extra verbatim (répétable). |
+| `--list` | Afficher le catalogue et sortir. |
+| `--no-build` | S'arrêter après écriture de `plugins.go` (et amorçage `.env`). |
+| `--yes` | Sauter l'assistant ; prendre flags/défauts en silence. |
+
+Passer n'importe quel flag de stack (`--gateway/--backend/--memory/--orchestrator`) compte comme intention non-interactive et saute l'assistant.
+
+## `plugin` — list / add / remove
+
+```bash
+herrscher plugin list                              # plugins compilés
+herrscher plugin add github.com/acme/slack-gateway # import blanc, go get, tidy, build
+herrscher plugin remove github.com/acme/slack-gateway
+```
+
+| Sous-commande | Effet |
+|---------------|-------|
+| `list` | Afficher les plugins actuellement compilés. |
+| `add MODULE` | Ajouter l'import blanc, `go get`, `go mod tidy`, recompiler. |
+| `remove MODULE` | Retirer l'import blanc et recompiler. |
+
+## `update` — rafraîchir les modules de plugins
+
+```bash
+herrscher update                                   # go get -u chaque plugin, tidy, recompiler
+```
+
+`herrscher update` rafraîchit les modules **plugins** — le pendant de `herrscher service update`, qui tire la source **de l'hôte lui-même**. Voir [Service système](/fr/guide/service) pour la mise à jour côté hôte.
+
+## `install` — compiler puis passer la main à l'installeur de service
+
+```bash
+herrscher install -- --health-addr :8787           # compile l'hôte, puis délègue à `service install`
+```
+
+`herrscher install` compile le binaire puis transmet tout ce qui suit `--` à `herrscher service install` — il ne réimplémente jamais la glu systemd/launchd. Pour ce que fait `service install` par OS, voir [Service système](/fr/guide/service).
+
+## Relation avec le CLI runtime
+
+Ces verbes sont distincts des commandes runtime (`serve`, `bridge`, `session`, `agent`, `service`) documentées dans la [Référence CLI](/fr/guide/cli). Le CLI runtime pilote un daemon en marche ; les verbes de gestion façonnent à partir de quels plugins ce daemon est construit.
+
+## Voir aussi
+
+- [Écrire un plugin](/fr/plugins/writing) — implémenter un port contracts et l'enregistrer.
+- [Le modèle de plugins](/fr/plugins/model) — les quatre catégories et leur auto-enregistrement.
+- [Layout & câblage](/fr/guide/layout) — comment le module et ses plugins frères s'articulent.

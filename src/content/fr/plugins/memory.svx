@@ -1,0 +1,85 @@
+# Memory (Obsidian)
+
+Le plugin mémoire Obsidian est le bord **recall / persistance** officiel : il
+stocke un graphe de connaissances durable et le rappelle à chaque tour. Il
+implémente le port passif `Memory` et, en option, `Provisioner`.
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Persister et rappeler un graphe de connaissances durable ; auto-provisionner le vault Obsidian. |
+| **Catégorie** | 🗄️ Memory (bord recall / persistance). |
+| **Ports implémentés** | `Memory` (+ `Provisioner`). |
+| **Config & env** | `OBSIDIAN_VAULT` (chemin du vault, **optionnel** — auto-provisionné à `~/.herrscher/memory` si absent). |
+| **Statut** | ✅ live. |
+| **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
+
+## Le port `Memory`
+
+`Memory` est le port de recall persistant. Les implémentations stockent un graphe
+de connaissances (le plugin Obsidian utilise un vault markdown). Le host et
+l'orchestrateur ne pilotent que ces **verbes passifs** ; le comportement de
+curation vit au-dessus du port (voir `CurationHook`, implémenté par
+l'orchestrateur — jamais par le port Memory, qui reste des verbes passifs). La
+mémoire reste **optionnelle** : si aucun plugin memory n'est compilé, le bridge
+tourne en transcript-only.
+
+## Auto-provisionnement du vault
+
+La mémoire durable est un **vault Obsidian** que le plugin **auto-provisionne** —
+aucun setup manuel, aucune variable d'env requise. À la première utilisation il
+crée le répertoire du vault et une config app `.obsidian/` minimale, pour que le
+dossier s'ouvre directement comme un vault Obsidian ; une config existante n'est
+jamais écrasée. Par défaut il vit à **`~/.herrscher/memory`** — hors de tout
+worktree de session, pour qu'il survive au teardown — et la variable optionnelle
+**`OBSIDIAN_VAULT`** surcharge l'emplacement.
+
+Le `Provisioner` est une capacité **optionnelle** de Memory : garantir que les
+nœuds racines vers lesquels pointe un `MemoryScope` existent avant tout
+`Record`/`Recall`. Il est délibérément **hors** du port Memory — les
+implémentations créatrices de nœuds (le vault Obsidian) le satisfont, et les
+appelants font un type-assert, pour qu'un proxy mémoire distant incapable de créer
+des racines soit simplement sauté.
+
+## Le modèle Node / Link / Query / Subgraph
+
+Le contrat est storage-neutral : il ne dit **rien** des fichiers. Le plugin
+Obsidian mappe `Meta` sur le frontmatter et `Links` sur les `[[wikilinks]]`.
+
+| Type | Rôle |
+|------|------|
+| **`NodeKind`** | Classe un nœud : l'épine structurelle (Organization → Project → Repo/Server) plus les kinds documentaires et le nœud durable `Agent` (mémoire privée par agent). |
+| **`Node`** | Une unité de mémoire : une `Key` stable, un `Kind`, `Title`/`Body` humains (markdown), des `Links` sortants, et un `Meta` plat (dates, statut, tags). |
+| **`Link`** | Un edge dirigé et typé vers un autre nœud, identifié par sa `Key`. |
+| **`Query`** | Sélectionne des nœuds sans connaître leur `Key`. Une `Query` vide ne matche rien d'utile ; les appelants posent au moins `Text` ou `Kinds`. |
+| **`Subgraph`** | Un résultat de `Recall` : le nœud racine plus chaque nœud atteignable dans la profondeur demandée et les edges qui les connectent. |
+
+### Storage-neutral → markdown
+
+```text
+Node.Meta   → frontmatter YAML
+Node.Links  → [[wikilinks]]
+Node.Body   → corps markdown du fichier
+```
+
+Le contrat ne mentionne aucun fichier : un backend mémoire distant pourrait tout
+aussi bien stocker dans une base de graphe. Le vault Obsidian est simplement
+l'implémentation officielle.
+
+## Scope de mémoire (partagé vs privé)
+
+La `MemoryScope` (P1) exprime la policy de partage **sur le graphe existant** — pas
+un nouveau port. La mémoire durable d'un jeu pend sous le nœud `Project` partagé
+(chaque agent du jeu la rappelle) ; les skills apprises d'un agent pendent sous
+son propre nœud `Agent` (privé à cet agent). Les deux racines
+(`projects/<project>/`, `agents/<agent>/`) sont créées dans le vault au démarrage
+de la session. Voir [Memory scope](/fr/architecture/memory) et
+[Learning](/fr/architecture/learning).
+
+## Pour aller plus loin
+
+- [Mémoire (architecture)](/fr/architecture/memory) — le vault, les scopes, le recall.
+- [Learning](/fr/architecture/learning) — le côté écriture, la consolidation.
+- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
+- [Orchestrator](/fr/plugins/orchestrator) — qui pilote le recall/record.

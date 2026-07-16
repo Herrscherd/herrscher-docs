@@ -1,0 +1,61 @@
+# core, le domaine agnostique
+
+`core/` est **le domaine agnostique** de Herrscher : la logique métier qui sait
+router un message mais ne sait jamais *qui* parle ni *quel* modèle répond. Il
+**consomme** [`contracts`](/fr/architecture/contracts) et n'importe **aucun** bord
+concret — un invariant appliqué par `TestCorePurity`, qui échoue le build si un
+adaptateur (comme `dctl`) fuit dans le domaine.
+
+Voir [l'architecture hexagonale](/fr/architecture/hexagonal) pour la vue
+d'ensemble ; cette page détaille ce qui vit *dans* le core.
+
+## Ce qui vit dans le core
+
+Le core tient les concepts durables du domaine, tous exprimés en termes de ports
+neutres :
+
+| Concept | Rôle |
+|---------|------|
+| **Sessions** | l'unité de travail : un canal + un agent + (optionnellement) un worktree git isolé, supervisé par un bridge long-vivant |
+| **Channels** | l'abstraction des conversations, pilotée uniquement via le port `Gateway` — jamais un client concret |
+| **Worktrees** | l'isolation git : chaque session peut tourner dans son propre worktree pour qu'un agent travaille sur du vrai code isolément |
+| **Supervision** | le superviseur qui spawne le bridge enfant par session et le redémarre avec backoff+jitter s'il sort |
+
+C'est là que vit la boucle de session (`RunSession`), le FIFO par session, le
+suivi des message-ids et l'autorisation (qui peut *piloter* une session). La
+mécanique du tour — un seul tour actif à la fois, `reply{done}`, le signal
+`abandoned` — est décrite dans [le flux d'un message](/fr/architecture/message-flow).
+
+## Core vs host
+
+La frontière est nette et importante :
+
+| | `core` | `host` |
+|---|--------|--------|
+| Rôle | le domaine agnostique | la composition root |
+| Voit `contracts` | oui (le consomme) | oui |
+| Voit un bord concret | **jamais** | seulement au câblage |
+| Contient un `main()` | non | **le seul** `main()` |
+| Choisit un emoji / réaction | jamais | jamais (le gateway le fait) |
+| Test de pureté | `TestCorePurity` | `TestHostPurity` |
+
+Le core décrit *comment une session se comporte* ; le host décrit *comment on
+assemble un binaire qui fait tourner des sessions*. Le core n'instancie jamais un
+plugin — c'est le host qui interroge le registry et passe des ports live au core.
+Voir [host, la composition root](/fr/architecture/host).
+
+## Pourquoi le domaine reste stable
+
+Parce que le core ne parle qu'à des ports, remplacer un bord (Discord → Slack,
+Claude → un autre modèle) ne touche jamais le core. Le domaine est le point fixe ;
+les bords sont interchangeables. C'est la [golden rule](/fr/architecture/hexagonal) :
+toutes les flèches pointent vers `contracts`, et le core est du bon côté de
+chaque flèche.
+
+## Pour aller plus loin
+
+- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) — création,
+  worktree, running, close.
+- [Le flux d'un message](/fr/architecture/message-flow) — la mécanique du tour.
+- [Les deux run modes](/fr/architecture/run-modes) — `serve` et `bridge`.
+- [contracts, l'autorité](/fr/architecture/contracts) — ce que le core consomme.

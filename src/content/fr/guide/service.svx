@@ -1,0 +1,96 @@
+# Service système
+
+Pour un déploiement toujours actif, ne lancez pas `serve` au premier plan — installez un service OS natif. `herrscher service install` écrit une unité native pour votre OS et un template de secrets `0600`. **Il n'inscrit jamais le token dans le fichier d'unité.**
+
+## Install
+
+```bash
+./herrscher service install \
+  --cmd "claude --model claude-opus-4-8 --effort low" \
+  --health-addr :8787
+```
+
+| Flag | Signification |
+|------|---------------|
+| `--cmd '…'` | La commande bridgée de base inscrite dans l'unité. |
+| `--health-addr ADDR` | Le bind de l'endpoint de santé. |
+| `--env-file PATH` | Le fichier de secrets que le service source. |
+| `--source DIR` | La checkout depuis laquelle `service update` recompile. |
+
+## Unités par OS
+
+`service install` écrit une unité native adaptée à votre plateforme :
+
+| OS | Ce qu'il crée |
+|----|---------------|
+| **Linux** | unité **user** systemd `~/.config/systemd/user/dctl.service` (`Restart=always`), l'active, lance `loginctl enable-linger` pour qu'elle survive à la déconnexion. |
+| **macOS** | LaunchAgent launchd `~/Library/LaunchAgents/com.vskstudio.dctl.plist` (`RunAtLoad`, `KeepAlive`). |
+| **Windows** | une tâche Task Scheduler `dctl` (déclencheur à la connexion) enveloppant `herrscher serve`. |
+
+## Fichiers scaffoldés
+
+Il scaffolde aussi ceux-ci (**sans jamais écraser des fichiers existants**) :
+
+| Fichier | Rôle |
+|---------|------|
+| `~/.config/dctl/dctl.env` | Le fichier de secrets `0600` que le service source : `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `DCTL_OWNER_ID=`. |
+| `~/.config/dctl/config.json` | Le template de config (voir [Configuration](/fr/guide/configuration)). |
+
+Comme le token ne vit que dans `dctl.env` (que le service source au runtime) et jamais dans l'unité, le fichier d'unité est sûr à inspecter.
+
+## Remplir le token et démarrer
+
+```bash
+$EDITOR ~/.config/dctl/dctl.env      # définir DISCORD_BOT_TOKEN
+./herrscher service restart
+./herrscher service status
+```
+
+| Commande | Effet |
+|----------|-------|
+| `service restart` | Redémarrer le service. |
+| `service status` | Montrer le statut courant du service. |
+
+## Mettre à jour un service installé
+
+```bash
+cd herrscher
+./herrscher service update           # git pull --ff-only, recompile le binaire installé, redémarre
+./herrscher service update --no-pull # recompile depuis la source locale seulement
+```
+
+`service update` recompile le binaire **installé** (pas celui que vous avez invoqué) et planifie le redémarrage **hors-bande** — sur Linux via `systemd-run` — pour qu'il survive au daemon tué en plein redémarrage.
+
+| Flag | Effet |
+|------|-------|
+| (défaut) | `git pull --ff-only` depuis `source`, recompile, redémarre. |
+| `--no-pull` | Recompile depuis la source locale seulement (pas de `git pull`). |
+
+C'est la mise à jour côté hôte. Pour rafraîchir plutôt les modules **plugins**, utilisez `herrscher update` — voir [Gérer les plugins](/fr/guide/managing-plugins).
+
+## Uninstall
+
+```bash
+./herrscher service uninstall        # désactive + retire l'unité (laisse votre config/secrets)
+```
+
+Uninstall désactive et retire l'unité mais **laisse vos `config.json` et `dctl.env`** en place, donc une réinstallation ultérieure reprend où vous en étiez.
+
+## Le cycle de vie en un coup d'œil
+
+```mermaid
+flowchart LR
+    I["service install"] --> E["remplir dctl.env<br/>(secrets 0600)"]
+    E --> R["service restart"]
+    R --> S["service status"]
+    S -.->|nouveau code| U["service update<br/>(redémarrage hors-bande)"]
+    U --> S
+    S -.->|retirer| X["service uninstall<br/>(garde config/secrets)"]
+```
+
+## Voir aussi
+
+- [Installation](/fr/guide/installation) — compiler le binaire avant d'installer le service.
+- [Configuration](/fr/guide/configuration) — les champs `config.json` et la précédence `.env`.
+- [Référence CLI](/fr/guide/cli) — le tableau complet des flags `service`.
+- [Gérer les plugins](/fr/guide/managing-plugins) — `herrscher install` compile puis délègue à `service install`.

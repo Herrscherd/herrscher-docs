@@ -1,0 +1,89 @@
+# host, la composition root
+
+Le **host** est le seul `main()` de tout Herrscher. C'est la **composition root** :
+le seul endroit qui voit à la fois le domaine ([`core`](/fr/architecture/core)) et
+les types concrets des plugins, et qui les visse ensemble dans un unique fichier de
+câblage. Tout le reste — le core, les bords — ne connaît que
+[`contracts`](/fr/architecture/contracts).
+
+Fichiers : `main.go`, `serve.go`, … à la racine du dépôt, plus le `manage/`
+(la CLI de composition de plugins) et le `plugins.go` généré.
+
+## Le seul main()
+
+Il n'y a qu'un binaire et qu'un `main()`. Le host :
+
+1. **Câble le core.** Il construit le superviseur, le registry de commandes et le
+   hub multi-gateway (`host.RunHub`), et passe des ports live au core.
+2. **Blank-importe les plugins.** Le `plugins.go` généré liste les blank imports
+   des paquets plugin entre les marqueurs `herrscher:plugins` / `herrscher:end`.
+   Chaque import déclenche l'`init()` du plugin, qui s'auto-enregistre dans
+   `contracts.Default`. Le host interroge ensuite le registry par catégorie et
+   instancie ce dont il a besoin avec la config live.
+
+C'est le pattern [xcaddy] : ajouter un plugin = un blank import + un rebuild, pas
+de chargement dynamique.
+
+[xcaddy]: https://github.com/caddyserver/xcaddy
+
+## Gateway-agnostique
+
+Le host est **gateway-agnostique** : il importe **zéro** `dctl` (le client Discord
+concret) et pilote toute plateforme de chat uniquement à travers le port
+`Gateway`. Cet invariant est gardé par `TestHostPurity`, qui échoue le build si un
+client concret fuit dans le host.
+
+Concrètement : le host n'émet que des **événements sémantiques abstraits** (tour
+reçu, reply, reset mi-tour, et un signal `abandoned` quand un tour finit sans
+réponse). Il ne choisit **jamais** un emoji, une réaction ou une présentation
+plateforme-spécifique — c'est chaque gateway qui décide comment afficher. La
+présentation riche vit dans le gateway, jamais dans le host. Voir [le flux d'un
+message](/fr/architecture/message-flow).
+
+## La couture SessionControl
+
+Comment un gateway pilote-t-il le cycle de vie des sessions sans que le core
+apprenne sa surface de commandes ? Via la couture neutre **`SessionControl`** :
+
+- Le **hub** implémente `SessionControl`.
+- Un gateway le reçoit via `SessionControlReceiver` : après la construction du
+  hub, le host appelle `BindSessionControl` une fois sur tout gateway qui
+  l'implémente.
+- Le gateway formate son entrée plateforme (par ex. une interaction slash Discord)
+  en un **argv neutre** et le dispatche à travers `SessionControl`.
+
+Ainsi le core ne connaît jamais la surface de commandes du gateway et reste
+plateforme-agnostique. Tout le traitement slash (y compris les listes de
+permission `/allow`) vit dans le plugin gateway ; le daemon ne voit jamais que de
+l'argv neutre.
+
+## Dispatch d'argv neutre
+
+Les commandes opérateur passent par un registry neutre `contracts.Cmd`, atteignable
+de deux façons :
+
+| Surface | Comment |
+|---------|---------|
+| **CLI opérateur** | `herrscher session create\|close\|list\|who`, `herrscher service restart\|update`, `herrscher set home\|source` — dispatche directement |
+| **Gateway Discord** | lie les mêmes commandes comme slash commands, traduit chaque interaction en argv neutre et dispatche via la couture `SessionControl` |
+
+Une commande est déclarée une seule fois — un `Path` namespacé, ses `Params` et le
+handler `Run` — et un format (la CLI aujourd'hui, une liaison gateway ensuite)
+résout une invocation vers elle. Le handler est opaque : peu importe ce sur quoi
+`Run` se ferme (un client Discord, un backend), le registry reste agnostique.
+
+## SessionControl et pilotage des plateformes
+
+Le host ne pilote les plateformes **que** via le port `Gateway`. Il n'y a pas de
+verbe de canal brut dans le host : toute I/O de chat passe par le port `Gateway`
+du plugin gateway actif ; le poking Discord bas niveau vit dans `dctl`, consommé
+par le seul plugin gateway.
+
+## Pour aller plus loin
+
+- [Les deux run modes](/fr/architecture/run-modes) — `serve` (le daemon) et
+  `bridge` (le runner pur).
+- [Le flux d'un message](/fr/architecture/message-flow) — ce que le hub fan-out.
+- [core, le domaine agnostique](/fr/architecture/core) — ce que le host câble.
+- [Gérer les plugins](/fr/guide/managing-plugins) — `init` / `plugin` / `update` /
+  `install` et le `plugins.go`.

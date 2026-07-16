@@ -1,0 +1,90 @@
+# Agents durables
+
+Un **agent durable** est un compagnon persistant qui **survit à toute session**. Là
+où une [session](/fr/architecture/session-lifecycle) est jetable — son worktree est
+supprimé à la fermeture — le home d'un agent est un répertoire de longue durée
+contenant son identité et ses fichiers de provisionnement, si bien que la **même
+persona peut être déposée dans un worktree neuf encore et encore**.
+
+## Le home de l'agent
+
+Le home d'un agent vit à :
+
+```text
+<stateDir>/agents/<name>/
+```
+
+où `<stateDir>` est `$DCTL_STATE_DIR` s'il est défini, sinon `~/.config/dctl` (le
+répertoire contenant `state.json`). Chaque home sème trois fichiers source :
+
+| Fichier dans le home | Rôle |
+|----------------------|------|
+| `SOUL.md` | La **persona** de l'agent (une persona compagnon par défaut si aucune n'est donnée). |
+| `mcp.json` | Une déclaration optionnelle de **serveur MCP stdio**. |
+| `settings.json` | **Réglages Claude zéro-prompt** — auto-activation des serveurs MCP du projet, `acceptEdits`, une allow-list. |
+
+## Créer et lister des agents
+
+Créez et listez les agents depuis le binaire opérateur, ou via un gateway — le
+gateway Discord lie les mêmes verbes que `/agent create` / `/agent list` :
+
+```text
+herrscher agent create --name <name> [--soul '<texte persona>'] [--mcp 'neublox serve --project {{WORKTREE}}']
+herrscher agent list
+```
+
+- `--soul` (`soul:`) sème la **persona** écrite dans `SOUL.md`.
+- `--mcp` (`mcp:`) est une **ligne de commande de serveur MCP stdio** dont le premier
+  token est à la fois le nom du serveur et sa commande.
+
+### Substitution `{{WORKTREE}}`
+
+Le token littéral `{{WORKTREE}}` dans la ligne de commande MCP est **substitué par le
+chemin du worktree de la session au moment du provisionnement**. Cela permet de
+pointer un serveur MCP vers l'arbre isolé où atterrit l'agent :
+
+```text
+--mcp 'neublox serve --project {{WORKTREE}}'
+```
+
+Au provisionnement, `{{WORKTREE}}` devient p. ex. `/path/to/workspace/.worktrees/session-x`.
+
+## Provisionner dans une session
+
+`session create … --agent NAME` (ou `agent:NAME` sur Discord) matérialise l'agent
+dans le worktree de la nouvelle session sous forme des fichiers **que Claude Code lit
+automatiquement depuis son répertoire de travail** :
+
+```text
+<home>/SOUL.md       → <worktree>/.claude/CLAUDE.md
+<home>/mcp.json      → <worktree>/.mcp.json
+<home>/settings.json → <worktree>/.claude/settings.json
+```
+
+Comme les fichiers matérialisés vivent à l'intérieur du **worktree jetable**, un
+compagnon agent requiert toujours un **git worktree isolé** :
+
+> `--agent` est **rejeté** avec `shared:true` ou un projet non-git.
+
+La session enregistre de quel agent elle a été provisionnée, et transmet le nom de
+l'agent au bridge en `--agent NAME` — qui devient aussi la **racine privée** de la
+[portée mémoire](/fr/architecture/memory).
+
+## Agents et coordination
+
+Les agents durables sont les cibles de la
+[coordination inter-sessions](/fr/architecture/coordination) : `⟢ delegate`,
+`⟢ fanout`, `⟢ handoff` nomment un agent explicitement, et `⟢ route` en choisit un de
+façon déterministe en confrontant le texte de la tâche au fichier `TAGS` de chaque
+agent (une liste de capacités optionnelle séparée par espaces/virgules dans le home
+de l'agent).
+
+## Liens connexes
+
+- [Mémoire & vault](/fr/architecture/memory) — la racine mémoire **privée** d'un agent
+  (`agents/<agent>`), face à la racine projet partagée.
+- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) — l'étape de
+  provisionnement `--agent` en contexte.
+- [Coordination inter-sessions](/fr/architecture/coordination) — comment les agents se
+  délèguent, se routent et se passent la main.
+- [Référence CLI](/fr/guide/cli) — les verbes `agent` et `session`.

@@ -1,0 +1,96 @@
+# Le modèle mental
+
+Herrscher a exactement **un seul travail** : router. Quelqu'un dit quelque chose
+sur un canal → la plateforme détermine à quelle session d'agent cette
+conversation appartient → transmet le message à un modèle → publie la réponse en
+retour. Le domaine au milieu (`core`) ne sait jamais *qui* parle ni *quel*
+modèle répond. Il ne connaît que les **ports** déclarés dans `contracts`.
+
+```mermaid
+flowchart LR
+    U["Humain"] -->|parle| CH["Canal<br/>(Discord / terminal)"]
+    CH -->|quelle session ?| ROUTE["Herrscher<br/>(le routeur)"]
+    ROUTE -->|transmet le prompt| M["Modèle<br/>(Claude, …)"]
+    M -->|réponse| ROUTE
+    ROUTE -->|publie| CH
+    CH --> U
+```
+
+## Les deux faits qui tiennent tout le design
+
+Deux invariants structurent l'ensemble de l'architecture. Tout le reste en
+découle.
+
+### 1. `contracts` est l'autorité
+
+Le paquet `contracts` dicte la forme que chaque plugin doit implémenter, et ne
+contient **aucune** mécanique spécifique à une plateforme. Pas de « Discord »,
+pas de « Claude » — seulement des ports neutres et des types neutres. C'est la
+source de vérité unique : si un comportement n'est pas exprimé comme un port de
+`contracts`, le cœur ne le connaît pas.
+
+### 2. Toutes les flèches de dépendance pointent vers `contracts`
+
+Le cœur (`core`) ne dépend d'aucun edge ; les edges ne dépendent d'aucun cœur.
+Seul l'hôte (le `main` du binaire) voit les deux types concrets à la fois, dans
+un unique fichier de câblage.
+
+```mermaid
+flowchart TB
+    GW["Gateway<br/>(canal)"] -- implémente --> C{{"contracts<br/>ports + types neutres"}}
+    BE["Backend<br/>(modèle)"] -- implémente --> C
+    MEM["Memory"] -- implémente --> C
+    ORCH["Orchestrator"] -- implémente --> C
+    CORE["core<br/>le domaine agnostique"] -- consomme --> C
+    HOST["herrscher<br/>l'unique main()"] -- câble --> CORE
+    HOST -- "blank-import + rebuild" --> GW
+    HOST -- "blank-import + rebuild" --> BE
+```
+
+C'est **la règle d'or** : tout pointe *vers l'intérieur*, vers `contracts`.
+C'est ce qui rend les edges interchangeables et le domaine stable. Ni l'hôte ni
+`core` n'importent jamais un adaptateur concret — il n'y a aucun `dctl` dans ce
+module. L'invariant est garanti par des tests de pureté (`TestHostPurity`,
+`TestCorePurity`) qui font échouer le build si un client concret venait à fuiter.
+
+Pour la vue architecturale complète de ce principe, voir
+[L'architecture hexagonale](/fr/architecture/hexagonal).
+
+## Les concepts de haut niveau
+
+Quatre notions suffisent à raisonner sur Herrscher.
+
+| Concept | Ce que c'est |
+|---------|--------------|
+| **Session** | L'unité de travail : un canal + un agent + (optionnellement) un git worktree isolé, supervisé par un bridge à longue durée de vie. Chaque conversation appartient à exactement une session. |
+| **Worktree** | Un arbre de travail git isolé, branché sur `session/<nom>`, dans lequel l'agent modifie du vrai code sans toucher au checkout principal. Créé à la création de session, supprimé à sa fermeture (sauf `shared:true`). |
+| **Gateway** | Le plugin du canal (le côté entrant). Il traduit la plateforme de chat (Discord, terminal) vers les ports neutres et inversement. L'hôte est **gateway-agnostique** : il ne parle qu'à travers le port `Gateway`. |
+| **Backend** | Le plugin du modèle (le côté sortant). Il transforme un prompt entrant en réponse. L'hôte ne sait pas et ne se soucie pas de quel modèle répond. |
+
+À cela s'ajoute la couche de persistance et de politique :
+
+- **Memory** — le port de rappel persistant : un graphe de connaissances durable
+  (le plugin Obsidian utilise un vault markdown). Optionnel ; sans lui, le bridge
+  tourne en mode transcript uniquement.
+- **Orchestrator** — le port de politique conversationnelle : il décide *comment*
+  un tour est exécuté (transcript roulant, résumé, scope mémoire, apprentissage).
+
+## Le trajet d'un message, en une phrase
+
+Le **daemon (hub)** possède toute l'E/S des gateways. Le driver de chaque session
+interroge chaque gateway lié pour l'entrée, sérialise ces entrées à travers une
+FIFO par session, et remet une trame d'entrée par tour à un **bridge** (un pur
+exécuteur) via une socket de contrôle persistante. Le bridge ne parle qu'au
+backend ; il renvoie les événements du tour par la même socket, et le hub les
+diffuse à chaque gateway lié.
+
+Un seul tour est actif à la fois : l'entrée suivante en file n'est envoyée
+qu'après la fin du tour courant. Pour le détail complet, voir
+[Comment un message circule](/fr/architecture/message-flow).
+
+## Où aller ensuite
+
+- Le fondement architectural : [L'architecture hexagonale](/fr/architecture/hexagonal).
+- Le catalogue des ports : [Les ports contracts](/fr/reference/ports).
+- Le cycle de vie d'une session : [Cycle de vie d'une session](/fr/architecture/session-lifecycle).
+- La coordination inter-sessions : [Coordination](/fr/architecture/coordination).

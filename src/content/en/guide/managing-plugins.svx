@@ -1,0 +1,106 @@
+# Managing plugins
+
+The same binary manages its own plugin composition (the `manage/` package). Four verbs — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do **not** run the runtime; they edit **`plugins.go`** (the blank-import list between the `herrscher:plugins` / `herrscher:end` markers) and rebuild.
+
+Plugins are compiled **into** the single binary (the xcaddy pattern): you add a blank import and rebuild — there is no dynamic loading. Each plugin self-registers into the global `contracts.Default` registry from its `init()`. For authoring your own plugin, see [Writing a plugin](/en/plugins/writing).
+
+```mermaid
+flowchart LR
+    A["author a plugin<br/>(implements a contracts port)"]
+    B["add blank import<br/>in plugins.go<br/>between the markers"]
+    C["go build -o herrscher ."]
+    D["plugin self-registers<br/>via init() → contracts.Default"]
+    E["host discovers it<br/>at startup"]
+    A --> B --> C --> D --> E
+```
+
+## `init` — compose the stack from a catalog
+
+`herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator).
+
+With no flags it writes the batteries-included **default stack**:
+
+| Category | Default kind | Module |
+|----------|--------------|--------|
+| Gateway | `discord` | herrscher-discord-gateway |
+| Backend | `claude` | herrscher-claude-backend |
+| Memory | `obsidian` | herrscher-obsidian-memory |
+| Orchestrator | `basic` | herrscher-orchestrator |
+
+It rewrites `plugins.go` to exactly that set, seeds a `.env` from `.env.example` (never clobbering an existing one), then `go get`s each module, runs `go mod tidy`, and rebuilds. **If the build fails it restores the original `plugins.go`.**
+
+### Interactive wizard
+
+Run on a terminal with no stack flags, `herrscher init` prompts for each category (pick a kind or `none`) then reads the active gateway's secrets. The Discord bot token is read with **echo disabled**, so it never appears on screen, and is upserted into `.env` (existing keys preserved).
+
+Pass `--yes`, any stack flag, or run non-interactively (a service / CI pipe) to skip the wizard and take the flags/defaults silently.
+
+### Config-only mode
+
+When `init` finds **no source checkout** (the common case for a pacman-installed `herrscherd`, whose plugins are already compiled in) it runs in **config-only** mode: it skips the plugin menu and the rebuild, collecting only the gateway secrets and writing them to `$HERRSCHER_ENV_FILE` (else `./.env`), then points you at `herrscherd serve`.
+
+### Examples
+
+```bash
+herrscher init                                     # interactive wizard on a tty, else default stack
+herrscher init --yes                               # the default stack, no prompts, then build
+herrscher init --list                              # print the module catalog and exit
+herrscher init --memory none --orchestrator none   # drop a category ("none"), no wizard
+herrscher init --backend claude --with github.com/acme/extra-plugin   # pin an extra module
+herrscher init --no-build                          # rewrite plugins.go + seed .env only
+```
+
+### Flags
+
+| Flag | Meaning |
+|------|---------|
+| `--gateway K` | Choose the gateway kind (or `none` to drop the category). |
+| `--backend K` | Choose the backend kind (or `none`). |
+| `--memory K` | Choose the memory kind (or `none`). |
+| `--orchestrator K` | Choose the orchestrator kind (or `none`). |
+| `--with MODULE` | Pin an extra module path verbatim (repeatable). |
+| `--list` | Print the catalog and exit. |
+| `--no-build` | Stop after writing `plugins.go` (and seeding `.env`). |
+| `--yes` | Skip the wizard; take flags/defaults silently. |
+
+Passing any stack flag (`--gateway/--backend/--memory/--orchestrator`) counts as non-interactive intent and skips the wizard.
+
+## `plugin` — list / add / remove
+
+```bash
+herrscher plugin list                              # compiled-in plugins
+herrscher plugin add github.com/acme/slack-gateway # blank-import, go get, tidy, build
+herrscher plugin remove github.com/acme/slack-gateway
+```
+
+| Subcommand | Effect |
+|------------|--------|
+| `list` | Print the currently compiled-in plugins. |
+| `add MODULE` | Add the blank import, `go get`, `go mod tidy`, rebuild. |
+| `remove MODULE` | Remove the blank import and rebuild. |
+
+## `update` — refresh the plugin modules
+
+```bash
+herrscher update                                   # go get -u every plugin, tidy, rebuild
+```
+
+`herrscher update` refreshes the **plugin** modules — the counterpart to `herrscher service update`, which pulls the **host's own** source. See [System service](/en/guide/service) for the host-side update.
+
+## `install` — build then hand off to the service installer
+
+```bash
+herrscher install -- --health-addr :8787           # build the host, then delegate to `service install`
+```
+
+`herrscher install` builds the binary then forwards everything after `--` to `herrscher service install` — it never reimplements the systemd/launchd glue. For what `service install` does per OS, see [System service](/en/guide/service).
+
+## Relationship to the runtime CLI
+
+These verbs are distinct from the runtime commands (`serve`, `bridge`, `session`, `agent`, `service`) documented in the [CLI reference](/en/guide/cli). The runtime CLI drives a running daemon; the management verbs shape which plugins that daemon is built from.
+
+## See also
+
+- [Writing a plugin](/en/plugins/writing) — implement a contracts port and register it.
+- [The plugin model](/en/plugins/model) — the four categories and how they self-register.
+- [Layout & wiring](/en/guide/layout) — how the module and its plugin siblings fit together.

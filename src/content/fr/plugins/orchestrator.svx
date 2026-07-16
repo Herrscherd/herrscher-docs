@@ -1,0 +1,81 @@
+# Orchestrator
+
+L'orchestrateur est le bord **policy de conversation** officiel : il décide
+*comment* un tour est exécuté. Le host le pilote autour de chaque tour — `Context`
+amorce le backend avant un tour, `Observe` enregistre le tour après — et il porte
+la stratégie de curation qui siège au-dessus de Memory.
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Décider comment un tour est exécuté : amorcer le backend avant, enregistrer après, porter la curation sur Memory. |
+| **Catégorie** | 🪢 Orchestrator (policy de conversation). |
+| **Kind** | `basic`. |
+| **Ports implémentés** | `Orchestrator` (+ `CurationHook` en interne pour piloter `Memory.Record`). |
+| **Config & env** | Session-scopé : le host passe le nom de la session dans la `PluginConfig` de la factory (clé `session`). Learning : `memory.extractor`, `memory.journal`, `memory.consolidate-every`. |
+| **Statut** | ✅ live. |
+| **Repo** | [herrscher-orchestrator](https://github.com/Herrscherd/herrscher-orchestrator). |
+
+## Le port `Orchestrator`
+
+`Orchestrator` est le port de policy de conversation : il décide comment un tour
+est exécuté. Le host le pilote autour de chaque tour — **`Context`** amorce le
+backend avant un tour, **`Observe`** enregistre le tour après — et il possède la
+stratégie de curation qui siège sur Memory (un transcript roulant, une
+summarisation, un routage multi-agent, …). C'est le bord où le comportement de
+conversation est échangé sans toucher aux ports gateway, backend ou memory.
+
+## Session-scopé
+
+Un `Orchestrator` est **session-scopé** : le host en construit un par session et
+passe le nom de la session dans la `PluginConfig` de la factory (clé `session`).
+Il compose le port `Memory` que la factory reçoit — un `Memory` nil rend
+recall/record no-ops, donc un orchestrateur répond quand même, juste sans
+continuité.
+
+```mermaid
+sequenceDiagram
+    participant HUB as Hub (host)
+    participant ORCH as Orchestrator
+    participant MEM as Memory
+    participant BE as Backend
+    HUB->>ORCH: Context(prompt)  %% avant le tour
+    ORCH->>MEM: RecallScoped / RecallRelevant
+    MEM-->>ORCH: subgraph scopé
+    ORCH-->>HUB: Prompt.Context amorcé
+    HUB->>BE: Respond(prompt)
+    BE-->>HUB: réponse
+    HUB->>ORCH: Observe(tour)  %% après le tour
+    ORCH->>MEM: Record (si Learner)
+```
+
+## Curator par défaut, Learner avec un extractor
+
+- **Curator (défaut).** Sans extractor configuré, l'orchestrateur reste le simple
+  `Curator` : il ne fait que **rappeler** la mémoire durable et gérer le transcript
+  roulant. Un déploiement est byte-for-byte inchangé. Le learning est **opt-in et
+  off par défaut**.
+- **Learner (extractor nommé).** Quand un extractor est nommé, l'orchestrateur
+  devient un `Learner` : tous les `consolidate-every` tours il fait tourner
+  l'extractor sur le journal et persiste chaque candidat sous la bonne scope — les
+  **facts** sous la racine projet partagée (`RecordShared`) et les **skills** sous
+  la racine agent privée (`RecordPrivate`).
+
+| Param `session create` | flag bridge | clé config | sens |
+|---|---|---|---|
+| `extractor` | `--extractor NAME` | `memory.extractor` | nomme un extractor de curation enregistré — l'interrupteur du learning |
+| `journal` | `--journal PATH` | `memory.journal` | le journal que `Consolidate` lit |
+| `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | fait tourner `Consolidate` tous les N tours (`0` = manuel) |
+
+**Aucun extractor par défaut n'est livré** : les heuristiques qui décident *ce qui
+vaut la peine d'être retenu* sont la part fermée du moat. Ce repo ne câble que le
+seam ; un nom d'extractor vide ou inconnu retombe sur le `Curator` (pas de
+learning) plutôt que d'erreur. Un extractor concret se branche par blank import.
+
+## Pour aller plus loin
+
+- [Learning (le côté écriture)](/fr/architecture/learning) — Curator vs Learner en détail.
+- [Mémoire (architecture)](/fr/architecture/memory) — les scopes, le recall.
+- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
+- [Memory (Obsidian)](/fr/plugins/memory) — le port que l'orchestrateur pilote.

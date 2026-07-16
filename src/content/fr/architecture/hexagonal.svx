@@ -1,0 +1,128 @@
+# Architecture hexagonale & la golden rule
+
+Herrscher est bâti sur une **architecture hexagonale** (ports & adaptateurs) :
+un paquet de contrats étroit au centre, des bords interchangeables (le canal, le
+modèle), un domaine agnostique, et un host qui les visse ensemble. Remplacer
+Discord par Slack, ou Claude par un autre modèle, est un changement de câblage
+d'**un seul fichier** — jamais une réécriture du domaine.
+
+## Les deux invariants
+
+Toute la conception tient sur deux faits. Ce sont les invariants que le reste de
+la documentation présuppose.
+
+1. **`contracts` est l'autorité.** Il dicte la forme que chaque plugin doit
+   implémenter et ne contient **aucune** mécanique spécifique à une plateforme.
+   Pas de « Discord », pas de « Claude » — seulement des ports et des types
+   neutres. Voir [contracts, l'autorité](/fr/architecture/contracts).
+2. **Toutes les flèches de dépendance pointent vers `contracts`.** Le core ne
+   dépend d'aucun bord ; les bords ne dépendent d'aucun core. Seul le host (le
+   `main` du binaire) voit les deux types concrets à la fois, dans un unique
+   fichier de câblage.
+
+Herrscher a exactement **un seul travail** : router. Quelqu'un dit quelque chose
+sur un canal → la plateforme détermine à quelle session d'agent cette
+conversation appartient → transmet à un modèle → reposte la réponse. Le domaine
+au milieu (`core`) ne sait jamais *qui* parle ni *quel* modèle répond. Il ne
+connaît que les **ports** déclarés dans `contracts`.
+
+## Les ports au milieu
+
+Le cœur du design est un anneau de **ports** (des interfaces Go) placé au centre,
+entre le domaine et les adaptateurs. Un adaptateur (un plugin de bord) implémente
+un port ; le domaine et le host consomment le port sans jamais connaître
+l'implémentation concrète derrière.
+
+```mermaid
+flowchart TB
+    subgraph plugins_in["BORD ENTRANT · plugins canal"]
+        GW["🔌 <b>Gateway</b><br/>herrscher-discord-gateway<br/><i>Discord ⇄ ports</i>"]
+    end
+
+    subgraph plugins_out["BORD SORTANT · plugins modèle"]
+        BE["🧠 <b>Backend</b><br/>herrscher-claude-backend<br/><i>Claude ⇄ ports</i>"]
+    end
+
+    subgraph plugins_aux["BORDS AUX · recall + policy"]
+        MEM["🗄️ <b>Memory</b><br/>herrscher-obsidian-memory<br/><i>recall / persistance</i>"]
+        ORCH["🪢 <b>Orchestrator</b><br/>herrscher-orchestrator<br/><i>policy de conversation</i>"]
+    end
+
+    CONTRACTS{{"<b>contracts</b><br/>ports + types neutres<br/>zéro dep · zéro logique"}}
+    CORE["<b>core</b><br/>le domaine agnostique<br/>sessions · worktrees · supervision"]
+    HOST["<b>herrscher</b><br/>le seul main()<br/>composition root + daemon"]
+
+    GW       -- implémente --> CONTRACTS
+    BE       -- implémente --> CONTRACTS
+    MEM      -- implémente --> CONTRACTS
+    ORCH     -- implémente --> CONTRACTS
+    CORE     -- consomme   --> CONTRACTS
+    HOST     -- câble      --> CORE
+    HOST     -- "blank-import + rebuild" --> GW
+    HOST     -- "blank-import + rebuild" --> BE
+    HOST     -- "blank-import + rebuild" --> MEM
+    HOST     -- "blank-import + rebuild" --> ORCH
+
+    classDef hub fill:#1f2937,stroke:#f59e0b,stroke-width:3px,color:#fff;
+    class CONTRACTS hub;
+```
+
+## La golden rule
+
+**La golden rule**, ce sont les flèches ci-dessus : tout pointe *vers l'intérieur*,
+vers `contracts`. C'est ce qui rend les bords interchangeables et le domaine
+stable. Ni le host ni `core` n'importent jamais un adaptateur concret : il n'y a
+**aucun** `dctl` (le client Discord concret) nulle part dans ce module — il ne
+vit que dans le plugin gateway Discord. Le host parle à toute plateforme de chat
+à travers le port `Gateway` de contracts.
+
+| Couche | Dépend de | N'importe jamais |
+|--------|-----------|------------------|
+| `contracts` | rien | tout le reste |
+| `core` | `contracts` | un bord concret, le host |
+| bords (plugins) | `contracts` | `core`, le host, un autre bord |
+| host | `core` + `contracts` + blank-imports | (voit les concrets seulement au câblage) |
+
+## Les tests de pureté
+
+L'invariant n'est pas qu'une convention : il est **appliqué par la compilation**.
+Deux tests de pureté échouent le build si un client concret fuit :
+
+| Test | Emplacement | Garantit |
+|------|-------------|----------|
+| `TestHostPurity` | racine | le host ne référence aucun `dctl` ou adaptateur concret directement |
+| `TestCorePurity` | `core/` | le domaine n'importe aucun bord |
+
+Si un `import` de `dctl` fuit dans le host ou le core, le build devient rouge.
+C'est ce qui rend la golden rule vérifiable plutôt qu'aspirationnelle.
+
+## Pourquoi les bords sont interchangeables
+
+Parce que chaque bord ne connaît que `contracts` et rien du reste, on peut
+remplacer un bord sans toucher au domaine :
+
+- Remplacer **Discord** par **Slack** : écrire un nouveau plugin Gateway qui
+  implémente le port `Gateway`, l'ajouter par blank import, recompiler.
+- Remplacer **Claude** par un autre modèle : un nouveau plugin Backend.
+- Retirer la **mémoire** : ne pas compiler de plugin Memory ; le bridge tourne
+  en mode transcript-only.
+
+Aucun de ces changements ne touche `core`. Voir [le modèle de plugins à quatre
+catégories](/fr/architecture/contracts) et les pages [plugins/gateway](/fr/plugins/gateway),
+[plugins/backend](/fr/plugins/backend), [plugins/memory](/fr/plugins/memory),
+[plugins/orchestrator](/fr/plugins/orchestrator).
+
+## Note sur l'histoire
+
+La plateforme est née d'un monolithe Go (`dctl`) qui pontait Discord vers un
+Claude local. Herrscher est ce monolithe **décomposé le long de ses coutures
+naturelles** — canal, modèle, domaine — pour que chacun évolue indépendamment.
+Les formes des contrats ont été choisies délibérément pour faire du changement de
+transport à venir (in-process → NATS/gRPC) un **détail, pas une réécriture**.
+
+## Pour aller plus loin
+
+- [contracts, l'autorité](/fr/architecture/contracts) — le paquet de ports.
+- [core, le domaine agnostique](/fr/architecture/core) — ce qui vit dans le domaine.
+- [host, la composition root](/fr/architecture/host) — le seul `main()`.
+- [Le flux d'un message](/fr/architecture/message-flow) — comment tout circule.

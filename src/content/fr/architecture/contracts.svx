@@ -1,0 +1,126 @@
+# contracts, l'autorité
+
+`contracts` est le paquet de ports au centre de l'[architecture
+hexagonale](/fr/architecture/hexagonal). C'est **l'autorité** : il dicte la forme
+que chaque plugin doit implémenter et contient **zéro dépendance, zéro logique**
+— seulement des interfaces et des types neutres. Pas de « Discord », pas de
+« Claude ». Toutes les flèches de dépendance pointent vers lui.
+
+Il vit dans un **module externe** ([herrscher-contracts]), séparé par conception,
+pour que les plugins tiers puissent importer les ports sans tirer le host.
+
+[herrscher-contracts]: https://github.com/Herrscherd/herrscher-contracts
+
+## Interfaces + types neutres
+
+Un port est une interface Go ; un type neutre est un struct sans mécanique de
+plateforme. Exemples de types neutres au cœur du contrat :
+
+| Type | Rôle |
+|------|------|
+| `Conversation` | adresse opaque dans une plateforme de chat, comparable (peut clé une map `Conversation → SessionID`) |
+| `Inbound` / `Message` | un message entrant d'un gateway vers le manager |
+| `Prompt` | l'entrée neutre qu'un backend répond : texte, auteur, identité, chemins des pièces jointes, contexte mémoire |
+| `BackendEvent` | une occurrence intermédiaire mi-tour (appel d'outil, texte streamé, résultat terminal avec coût) |
+| `Event` | un message sur le bus de session (`chunk` = prose, `status` = ligne d'outil) — une ligne JSON sur le fil |
+| `Node` / `Link` / `Subgraph` / `Query` | le graphe de connaissances neutre, storage-agnostique |
+
+Le contrat ne dit rien des fichiers, des sockets ou du HTTP : un `Node` a une
+`Key`, un `Kind`, un `Title`/`Body` markdown et des `Links` — le plugin Obsidian
+mappe cela vers du frontmatter et des `[[wikilinks]]`, mais le contrat l'ignore.
+
+## Les quatre catégories de plugins et leurs ports
+
+`contracts` déclare **quatre** catégories de plugins. Chaque plugin s'auto-enregistre
+depuis son `init()` avant qu'aucun token ni config runtime n'existe.
+
+| Catégorie | Bord | Ports | Plugin officiel |
+|-----------|------|-------|-----------------|
+| 🔌 **Gateway** | canal (entrant) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` / `RoutedEventSink` (gateways « smart »), `Foreground` (gateway qui possède le thread principal, ex. un TUI) | [herrscher-discord-gateway], `terminal` in-tree |
+| 🧠 **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
+| 🗄️ **Memory** | recall / persistance | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
+| 🪢 **Orchestrator** | policy de conversation | `Orchestrator` | [herrscher-orchestrator] |
+
+[herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
+[herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
+[herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
+[herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
+
+Un port additionnel, `Coordinator`, vit aussi dans contracts mais est piloté par
+le host (pas par un plugin) — voir [coordination](/fr/architecture/coordination).
+Le catalogue complet est dans [reference/ports](/fr/reference/ports).
+
+## PluginConfig — le sac de réglages neutre
+
+`PluginConfig` est le sac de réglages qu'une factory reçoit au démarrage. Le host
+le remplit depuis `env > config.json` ; un plugin ne lit que les clés qu'il
+connaît (un gateway Discord la clé `token`, un backend Claude `cmd`/`model`).
+
+```go
+type PluginConfig struct{ Settings map[string]string }
+func (c PluginConfig) Get(key string) string // vide si absent, nil-map safe
+```
+
+C'est ce qui garde le host agnostique : il ne connaît aucune clé plugin-spécifique,
+il passe juste le sac.
+
+## GatewaySet — le canal cohérent
+
+`GatewaySet` est le paquet cohérent qu'un plugin gateway fournit au host : le port
+de messagerie sortant plus **tous** les ports dont les boucles daemon et bridge ont
+besoin, tous construits depuis un seul `PluginConfig`. Les ports optionnels
+(`Reader`, `Admin`, `Prober`) peuvent être **nil** ; le host dégrade. C'est ce qui
+permet « ajouter un plugin = blank import + rebuild » : le host instancie un
+`GatewaySet` depuis le registry et le pilote sans aucun câblage plugin-spécifique.
+
+## Registry / Default — l'auto-enregistrement
+
+Un plugin ne s'enregistre pas en tant qu'instance mais en tant que **factory** :
+enregistrer une factory (`GatewayFactory`, `BackendFactory`, …) plutôt qu'une
+instance est ce qui permet à un plugin de s'annoncer dans `init()` avant qu'un
+token/commande soit connu — le pattern [xcaddy].
+
+[xcaddy]: https://github.com/caddyserver/xcaddy
+
+```go
+var Default = &Registry{}            // le registry global
+func Register(p Plugin)              // un plugin appelle Register depuis init()
+func (r *Registry) Gateways() []Plugin
+func (r *Registry) Backends() []Plugin
+func (r *Registry) Memories() []Plugin
+func (r *Registry) Orchestrators() []Plugin
+```
+
+Un **blank import** du paquet plugin (dans le `plugins.go` généré du host)
+déclenche son `init()`, qui appelle `contracts.Register`. Le host interroge
+ensuite `Default` par catégorie au démarrage et instancie ce dont il a besoin avec
+la config live. Précédent en stdlib : `image.RegisterFormat`, `database/sql.Register`.
+
+## Manifest / Capabilities
+
+Un plugin déclare ce qu'il est via un `Manifest` (catégorie, kind, …) et ce qu'il
+sait faire via `Capabilities`. Les `Capabilities` sont la **source unique de
+vérité** — pas de méthode `Capabilities()` séparée sur le port — et le décorateur
+dégradant les lit pour rabattre les actions non supportées.
+
+## Le décorateur Degrade — les ports optionnels peuvent être nil
+
+Les ports optionnels peuvent être **nil**. Plutôt que faire cracher chaque site
+d'appel, le host enveloppe le gateway dans un **décorateur dégradant** :
+
+```go
+func Degrade(g Gateway) Gateway { return degrading{g} }
+```
+
+Le manager appelle toujours la méthode riche ; la dégradation vit dans le
+décorateur, jamais dans le domaine. Un plugin qui ne sait pas, disons, rendre des
+select-menus rabat simplement vers du texte brut au lieu de crasher. `Degrade`
+forwarde aussi `BindSessionControl`, `Emit` (si l'inner est `EventSink`) et
+`EmitTo` (si l'inner est `RoutedEventSink`, sinon fallback vers `Emit`).
+
+## Pour aller plus loin
+
+- [reference/ports](/fr/reference/ports) — le catalogue complet des ports.
+- [core, le domaine agnostique](/fr/architecture/core) — le consommateur des ports.
+- [host, la composition root](/fr/architecture/host) — qui instancie les factories.
+- [Architecture hexagonale & la golden rule](/fr/architecture/hexagonal).

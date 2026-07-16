@@ -1,0 +1,52 @@
+# TUI keybindings
+
+When `serve` runs on an interactive TTY, the in-tree terminal gateway (a
+Bubbletea TUI) takes over the foreground and brings multiple sessions online as a
+tabbed interface. Each session bound to the terminal appears as a tab; any
+configured Discord gateway keeps running headless in the background.
+
+For how the terminal gateway works, see
+[The terminal gateway](/en/plugins/terminal).
+
+## The keybindings
+
+| Key | Action |
+|-----|--------|
+| `Tab` / `Shift+Tab` | Switch to the next / previous session tab. |
+| `Enter` | Send the typed line to the active session (lines starting with `/` are run as commands). |
+| `Ctrl+W` then `y` | Close the active session (any other key cancels). |
+| `?` (empty input) | Toggle the keybinding help overlay. |
+| `PgUp` / `PgDn` | Scroll the active tab's transcript. |
+| `Ctrl+C` / `Esc` | Quit the TUI (shuts down the daemon). |
+
+## Tab markers
+
+Each tab carries a marker reflecting its state:
+
+| Marker | Meaning |
+|--------|---------|
+| `•` | Unread background activity: a background tab received output from the model. Switching to that tab clears the marker. |
+| `⟳` | Streaming: the session is currently receiving the model's reply. |
+
+## The footer
+
+The footer shows the active session's state — `working`, `idle`, or
+`disconnected` — along with the last turn's cost.
+
+## Managing sessions from the TUI
+
+Create, list, and close sessions directly from the TUI using slash commands — no
+Discord required:
+
+```text
+/session create --name foo    # new session, appears immediately as a tab
+/session list                 # active sessions
+/session close --name foo     # shut it down and remove its tab
+```
+
+Typing routes your input to the active session and streams replies into its pane.
+
+---
+
+Related pages: [The terminal gateway](/en/plugins/terminal),
+[Session lifecycle](/en/architecture/session-lifecycle).

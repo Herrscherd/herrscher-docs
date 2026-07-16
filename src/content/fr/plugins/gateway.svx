@@ -1,0 +1,87 @@
+# Gateway (Discord)
+
+Le gateway Discord est le plugin **canal (entrant)** officiel : il ponte Discord
+vers les ports `contracts` et retour. C'est un **smart gateway** — il rend
+lui-même sa progression live, son accusé ⏳ et son résumé de coût via DCTL, plutôt
+que de laisser le host poster du texte brut.
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Ponter Discord ⇄ ports : lire les messages, poster les réponses, rendre la progression, binder les slash commands. |
+| **Catégorie** | 🔌 Gateway (bord entrant). |
+| **Ports implémentés** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless côté Discord — c'est le terminal qui prend le foreground). |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_CHANNEL_ID` (canal par défaut), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (slug de namespace). |
+| **Statut** | ✅ live. |
+| **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
+
+## Un smart gateway
+
+Un smart gateway implémente `EventSink` : le hub lui fane **chaque** événement de
+tour, et le gateway rend le flux live lui-même — message de progression, emoji ⏳
+d'accusé de réception, et un résumé de coût final. Pour un plain gateway, le host
+ne poste que la réponse finale (chunkée à 2000 caractères) ; ici, la présentation
+riche vit **dans** le gateway, jamais dans le host.
+
+Le host n'émet que des **événements sémantiques abstraits** (tour reçu, réponse,
+reset de milieu de tour, `abandoned`). Le gateway Discord traduit ces événements
+en son propre rendu Discord. Le host ne choisit jamais un emoji ou une réaction.
+
+## DCTL : le client REST pur qu'il consomme
+
+Le gateway consomme [`dctl`](https://github.com/Herrscherd/dctl) — le client REST
+Discord (v10) **pur, sans dépendance** : pas de socket gateway, pas de CLI, juste
+du HTTP à la demande. **Le host n'importe jamais `dctl`** ; il n'apparaît que
+comme dépendance *indirecte*, tirée transitivement par le plugin gateway. C'est
+l'invariant de pureté (`TestHostPurity`, `TestCorePurity`) qui le garantit.
+
+## Slash commands → argv neutre
+
+Le gateway Discord binde les commandes opérateur comme **slash commands**. Quand
+une interaction arrive, il la traduit en **argv neutre** et la dispatche à travers
+le seam `contracts.SessionControl`, pour que le core n'apprenne jamais la surface
+de commandes Discord :
+
+```mermaid
+sequenceDiagram
+    actor U as Humain
+    participant D as Discord
+    participant GW as Gateway plugin
+    participant SC as SessionControl (hub)
+    U->>D: /session create name:hello
+    D->>GW: interaction
+    GW->>GW: traduit en argv neutre<br/>["session","create","--name","hello"]
+    GW->>SC: Dispatch(argv)
+    SC-->>GW: SessionInfo / erreur
+    GW->>D: rend la réponse
+```
+
+Tout le traitement des slash (y compris les listes de permission `/allow` /
+`/session allow`) vit dans le plugin gateway ; le daemon ne voit jamais que de
+l'argv neutre. Le gateway reçoit le `SessionControl` du hub via
+`SessionControlReceiver.BindSessionControl` une fois le hub construit.
+
+## MenuRouter : les select-menus
+
+Si le modèle bute sur un prompt de permission en milieu de tour, le backend
+expose un `PendingChoice`. Quand la capacité `MenuRouter` est présente, le gateway
+poste un **select menu** clé à la session ; le hub route le clic vers la FIFO de
+la session (`Pick`) et le bridge injecte le choix dans la session live
+(`InjectChoice`) hors-bande. Sinon, ça dégrade en prompt texte brut. Voir
+[le flux d'un message](/fr/architecture/message-flow).
+
+## Les ports optionnels et la dégradation
+
+Le `GatewaySet` construit tous ces ports depuis une seule `PluginConfig`. Les
+ports optionnels peuvent être nil : le host enveloppe le gateway dans
+`contracts.Degrade` pour rabattre proprement les capacités absentes (un menu
+devient du texte, une réaction devient un no-op).
+
+## Pour aller plus loin
+
+- [Le modèle de plugins](/fr/plugins/model) — plain vs smart, la découverte.
+- [Terminal (in-tree)](/fr/plugins/terminal) — l'autre smart gateway, pair de Discord.
+- [Le flux d'un message](/fr/architecture/message-flow) — le chemin complet.
+- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle).
+- [Coordination inter-sessions](/fr/architecture/coordination) — les trailers.

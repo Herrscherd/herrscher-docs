@@ -1,0 +1,126 @@
+# contracts, the authority
+
+`contracts` is the ports package at the center of the [hexagonal
+architecture](/en/architecture/hexagonal). It is **the authority**: it dictates
+the shape every plugin must implement, and contains **zero dependencies, zero
+logic** — only interfaces and neutral types. No "Discord", no "Claude". All
+dependency arrows point toward it.
+
+It lives in an **external module** ([herrscher-contracts]), separate by design,
+so third-party plugins can import the ports without pulling in the host.
+
+[herrscher-contracts]: https://github.com/Herrscherd/herrscher-contracts
+
+## Interfaces + neutral types
+
+A port is a Go interface; a neutral type is a struct with no platform mechanics.
+Examples of neutral types at the heart of the contract:
+
+| Type | Role |
+|------|------|
+| `Conversation` | opaque address into a chat platform, comparable (can key a `Conversation → SessionID` map) |
+| `Inbound` / `Message` | a message arriving from a gateway into the manager |
+| `Prompt` | the neutral input a backend answers: text, author, identity, attachment paths, memory context |
+| `BackendEvent` | one intermediate mid-turn occurrence (tool call, streamed text, terminal result with cost) |
+| `Event` | one message on the session bus (`chunk` = prose, `status` = tool line) — exactly one JSON line on the wire |
+| `Node` / `Link` / `Subgraph` / `Query` | the neutral, storage-agnostic knowledge graph |
+
+The contract says nothing about files, sockets, or HTTP: a `Node` has a `Key`, a
+`Kind`, a markdown `Title`/`Body`, and outbound `Links` — the Obsidian plugin
+maps those to frontmatter and `[[wikilinks]]`, but the contract is unaware.
+
+## The four plugin categories and their ports
+
+`contracts` declares **four** plugin categories. Each plugin self-registers from
+its `init()`, before any token or runtime config exists.
+
+| Category | Edge | Ports | Official plugin |
+|----------|------|-------|-----------------|
+| 🔌 **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` / `RoutedEventSink` (smart gateways), `Foreground` (a gateway that owns the main thread, e.g. a TUI) | [herrscher-discord-gateway], in-tree `terminal` |
+| 🧠 **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
+| 🗄️ **Memory** | recall / persistence | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
+| 🪢 **Orchestrator** | conversation policy | `Orchestrator` | [herrscher-orchestrator] |
+
+[herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
+[herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
+[herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
+[herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
+
+An additional port, `Coordinator`, also lives in contracts but is driven by the
+host (not by a plugin) — see [coordination](/en/architecture/coordination). The
+full catalog is in [reference/ports](/en/reference/ports).
+
+## PluginConfig — the neutral settings bag
+
+`PluginConfig` is the settings bag a factory receives at startup. The host fills
+it from `env > config.json`; a plugin reads only the keys it knows (a Discord
+gateway the `token` key, a Claude backend `cmd`/`model`).
+
+```go
+type PluginConfig struct{ Settings map[string]string }
+func (c PluginConfig) Get(key string) string // empty if absent, nil-map safe
+```
+
+This is what keeps the host agnostic: it knows no plugin-specific key, it just
+passes the bag.
+
+## GatewaySet — the coherent channel
+
+`GatewaySet` is the coherent bundle a gateway plugin provides to the host: the
+outbound messaging port plus **every** port the daemon and bridge loops need, all
+built from one `PluginConfig`. Optional ports (`Reader`, `Admin`, `Prober`) may be
+**nil**; the host degrades. This is what lets "add a plugin = blank import +
+rebuild": the host instantiates a `GatewaySet` from the registry and drives it
+without any plugin-specific wiring.
+
+## Registry / Default — self-registration
+
+A plugin registers not as an instance but as a **factory**: registering a factory
+(`GatewayFactory`, `BackendFactory`, …) rather than an instance is what lets a
+plugin announce itself in `init()` before any token/command is known — the
+[xcaddy] pattern.
+
+[xcaddy]: https://github.com/caddyserver/xcaddy
+
+```go
+var Default = &Registry{}            // the global registry
+func Register(p Plugin)              // a plugin calls Register from init()
+func (r *Registry) Gateways() []Plugin
+func (r *Registry) Backends() []Plugin
+func (r *Registry) Memories() []Plugin
+func (r *Registry) Orchestrators() []Plugin
+```
+
+A **blank import** of the plugin package (in the host's generated `plugins.go`)
+triggers its `init()`, which calls `contracts.Register`. The host then queries
+`Default` by category at startup and instantiates what it needs with live config.
+Stdlib precedent: `image.RegisterFormat`, `database/sql.Register`.
+
+## Manifest / Capabilities
+
+A plugin declares what it is via a `Manifest` (category, kind, …) and what it can
+do via `Capabilities`. `Capabilities` are the **single source of truth** — no
+separate `Capabilities()` method on the port — and the degrading decorator reads
+them to rabat unsupported actions.
+
+## The Degrade decorator — optional ports may be nil
+
+Optional ports may be **nil**. Rather than crash every call site, the host wraps
+the gateway in a **degrading decorator**:
+
+```go
+func Degrade(g Gateway) Gateway { return degrading{g} }
+```
+
+The manager always calls the rich method; degradation lives in the decorator,
+never in the domain. A plugin that can't, say, render select-menus simply falls
+back to plain text instead of crashing. `Degrade` also forwards
+`BindSessionControl`, `Emit` (if the inner is an `EventSink`), and `EmitTo` (if
+the inner is a `RoutedEventSink`, else falling back to `Emit`).
+
+## Further reading
+
+- [reference/ports](/en/reference/ports) — the full port catalog.
+- [core, the agnostic domain](/en/architecture/core) — the ports' consumer.
+- [host, the composition root](/en/architecture/host) — who instantiates factories.
+- [Hexagonal architecture & the golden rule](/en/architecture/hexagonal).

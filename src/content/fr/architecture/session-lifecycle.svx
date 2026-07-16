@@ -1,0 +1,96 @@
+# Cycle de vie d'une session
+
+Une **session** est l'unité de travail dans Herrscher : un canal + un agent +
+(optionnellement) un git worktree isolé, supervisé par un processus enfant
+**bridge** de longue durée. Une session est délibérément **jetable** — son worktree
+est créé au `create` et supprimé au `close`, si bien que le travail se déroule en
+isolation et ne laisse aucun résidu dans votre checkout principal. La persona et la
+configuration avec lesquelles une session s'exécute peuvent provenir d'un
+[agent durable](/fr/architecture/durable-agents), qui survit à toute session.
+
+## La machine à états
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created: /session create name:x
+    Created --> Worktree: branch session/x + isolated tree<br/>(unless shared:true)
+    Worktree --> Channel: CreateUnder(home) or ForumPost(home)
+    Channel --> Running: supervisor spawns the bridge child
+    Running --> Running: restart w/ backoff+jitter if the bridge exits
+    Running --> Closed: /session close name:x
+    Closed --> [*]: stop bridge · remove worktree · archive channel
+```
+
+| État | Ce qui se passe | Responsable |
+|------|-----------------|-------------|
+| **Created** | Le hub enregistre la spécification de la session (nom, projet, cmd, backend, agent, liste d'autorisation). | Hub |
+| **Worktree** | Une branche `session/<name>` et un worktree git isolé sont taillés depuis le tip du projet — **ignoré** avec `shared:true`. | Core / git |
+| **Channel** | Un canal est ouvert sous `home` : `CreateUnder` pour une catégorie ou `ForumPost` pour un forum. | Gateway |
+| **Running** | Le superviseur lance l'enfant `bridge` dans le worktree ; il compose la socket de contrôle et exécute la boucle de tour par session. S'il sort, le superviseur le relance avec **backoff + jitter** et il se reconnecte, reprenant avec la prochaine entrée en file. | Superviseur / bridge |
+| **Closed** | Le bridge est arrêté, le worktree supprimé, et le canal archivé. | Hub |
+
+La gestion des sessions fonctionne à l'identique depuis la **CLI** opérateur
+(`herrscher session create|close|list|who`), depuis l'arbre slash **Discord**
+(`/session …`) et depuis le **TUI terminal** (`/session …`) — chacun formate un argv
+neutre et le dispatche via le seam `SessionControl`, si bien que le core n'apprend
+jamais la surface de commande d'aucune plateforme. Voir
+[les deux modes d'exécution](/fr/architecture/run-modes) et la
+[référence CLI](/fr/guide/cli).
+
+## Choisir l'arbre de travail — `project:`, `clone:`, `shared:`
+
+| Flag | Effet |
+|------|-------|
+| `project:<nom>` | Choisit un dépôt **existant** dans votre `workspace` configuré et taille un worktree isolé à partir de lui. |
+| `clone:<repo>` | **Forge** d'abord le dépôt (via `gh`/`glab`), puis le traite comme `project:`. |
+| `shared:true` | **Ignore** entièrement le worktree et exécute le backend dans le checkout principal — pas de branche `session/<name>`, pas d'arbre isolé. |
+
+Sans projet du tout, le bridge tourne en mode transcript-only : pas de worktree, pas
+de flags de [portée mémoire](/fr/architecture/memory), juste la continuité
+conversationnelle.
+
+## Fermer en sécurité — `force:true`
+
+`/session close` (ou `herrscher session close --name x`) **refuse de supprimer un
+worktree contenant du travail non commité** à moins de passer `force:true`
+(`--force`). C'est un garde-fou contre l'abandon silencieux des changements non
+fusionnés d'un agent — commitez, refusionnez (voir le `⟢ merge` de la
+[coordination](/fr/architecture/coordination)), ou forcez explicitement.
+
+## Qui peut piloter — `/session allow` et `/allow`
+
+Une session distingue les **pilotes** des **observateurs** :
+
+- `/session allow` et `/allow` régissent **qui peut piloter** une session — dont les
+  messages sont transformés en prompts et exécutés.
+- Tous les autres sont **observés** : leurs messages sont journalisés (exposés par
+  `/session who`) mais jamais exécutés.
+
+Toute la gestion slash, y compris les listes de permission `/allow`, vit dans le
+**plugin gateway** — le daemon ne voit jamais qu'un argv neutre, et
+l'autorisation/le suivi des message-id vivent dans le hub, pas dans le bridge.
+
+## Provisionner depuis un agent durable — `--agent`
+
+`session create … --agent NAME` (ou `agent:NAME` sur Discord) provisionne la session
+depuis un **agent compagnon durable** : il matérialise la persona et la config de cet
+agent dans le worktree de la session **avant que le canal ne soit créé**, et la
+session enregistre de quel agent elle a été provisionnée.
+
+Comme les fichiers matérialisés vivent à l'intérieur du worktree jetable, le
+provisionnement d'agent **requiert un git worktree isolé** :
+
+> `--agent` est **rejeté** avec `shared:true` ou un projet non-git.
+
+Le mapping exact des fichiers (`SOUL.md → .claude/CLAUDE.md`, etc.), la substitution
+`{{WORKTREE}}`, et comment créer des agents sont couverts dans
+[Agents durables](/fr/architecture/durable-agents).
+
+## Liens connexes
+
+- [Les deux modes d'exécution](/fr/architecture/run-modes) — `serve` (hub) et `bridge`.
+- [Coordination inter-sessions](/fr/architecture/coordination) — comment les sessions
+  se lancent, se délèguent et se fusionnent mutuellement.
+- [Agents durables](/fr/architecture/durable-agents) — les personas depuis lesquelles
+  les sessions sont provisionnées.
+- [Référence CLI](/fr/guide/cli) — tous les flags `session`.

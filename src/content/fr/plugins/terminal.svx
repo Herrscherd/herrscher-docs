@@ -1,0 +1,88 @@
+# Terminal (in-tree)
+
+Le gateway **terminal** est un smart gateway livré **in-tree** (`plugins/terminal`,
+dans le repo host lui-même) : une TUI Bubbletea qui prend le foreground quand
+`serve` tourne sur un TTY interactif. C'est un **pair de première classe de
+Discord** — quitter la TUI arrête le daemon.
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Une interface TUI multi-session à onglets qui amène des sessions online sans Discord, et rend le flux d'événements live lui-même. |
+| **Catégorie** | 🔌 Gateway (bord entrant), livré in-tree. |
+| **Ports implémentés** | `Foreground` (il possède le thread principal) + `RoutedEventSink` (il rend plus d'une conversation live). |
+| **Config & env** | Aucune variable requise ; s'active automatiquement quand `serve` tourne sur un TTY interactif. Un service en arrière-plan (sans TTY) tourne headless. |
+| **Statut** | ✅ live (gateway par défaut du foreground). |
+| **Repo** | in-tree : `plugins/terminal` dans [herrscher](https://github.com/Herrscherd/herrscher). |
+
+## `Foreground` : posséder le thread principal
+
+`Foreground` est une capacité de gateway optionnelle pour un gateway qui doit
+posséder le thread principal du processus — typiquement une TUI qui prend le
+contrôle de stdin/stdout. La composition root ne fait tourner **au plus un**
+gateway foreground, et seulement sur un TTY interactif ; tout autre gateway bindé
+tourne headless dans le hub. Quitter le gateway foreground doit annuler le
+daemon : `RunForeground` reçoit la fonction `cancel` et doit bloquer jusqu'à ce
+que l'utilisateur sorte ou que `ctx` soit annulé.
+
+`serve` n'importe **aucun** frontend concret : n'importe quel plugin peut
+implémenter `Foreground` et remplacer le terminal par défaut.
+
+## `RoutedEventSink` : démultiplexer plusieurs sessions
+
+`RoutedEventSink` est une capacité optionnelle pour un gateway qui rend le flux
+live de **plus d'une** conversation lui-même (la TUI multi-session). Quand un
+gateway l'implémente, le hub le préfère à `EventSink` et tague chaque événement
+avec la `Conversation` de destination, pour que le gateway démultiplexe les flux
+de chaque session bindée. C'est ce qui permet à chaque session d'avoir son propre
+onglet et son propre pane streamé.
+
+## Interface à onglets multi-session
+
+Chaque session bindée au terminal apparaît comme un **onglet**. Utilise `Tab` et
+`Shift+Tab` pour switcher entre eux. Quand un onglet en arrière-plan reçoit de la
+sortie du modèle, il affiche un marqueur bullet (`•`) pour indiquer une activité
+non lue ; switcher sur cet onglet efface le marqueur. Taper route ton input vers
+la session active et streame les réponses dans son pane.
+
+## Commandes `/session` depuis la TUI
+
+Crée, liste et ferme des sessions directement depuis la TUI par slash commands —
+aucun Discord requis :
+
+```text
+/session create --name foo    # nouvelle session, apparaît comme un nouvel onglet
+/session list                 # les sessions actives
+/session close --name foo     # ferme la session et retire son onglet
+```
+
+## Keybindings
+
+| Touche | Action |
+|--------|--------|
+| `Tab` / `Shift+Tab` | Onglet de session suivant / précédent |
+| `Enter` | Envoyer la ligne tapée à la session active (les lignes commençant par `/` sont exécutées comme commandes) |
+| `Ctrl+W` puis `y` | Fermer la session active (toute autre touche annule) |
+| `?` (input vide) | Basculer l'overlay d'aide des keybindings |
+| `PgUp` / `PgDn` | Faire défiler le transcript de l'onglet actif |
+| `Ctrl+C` / `Esc` | Quitter la TUI (**arrête le daemon**) |
+
+Marqueurs d'onglet : `•` = activité non lue en arrière-plan, `⟳` = streaming. Le
+footer affiche l'état de la session active (working/idle/disconnected) et le coût
+du dernier tour. Voir [reference/keybindings](/fr/reference/keybindings) pour la
+liste complète.
+
+## Pair de Discord ; quitter arrête le daemon
+
+Le terminal est un pair de première classe de Discord : n'importe quel gateway
+Discord configuré continue de tourner headless en arrière-plan pendant que la TUI
+tient le foreground. Comme quitter le gateway foreground annule le daemon, presser
+`Ctrl+C` ou `Esc` dans la TUI arrête tout le service.
+
+## Pour aller plus loin
+
+- [Gateway (Discord)](/fr/plugins/gateway) — l'autre smart gateway.
+- [Le modèle de plugins](/fr/plugins/model) — plain vs smart, `Foreground`.
+- [Les deux modes d'exécution](/fr/architecture/run-modes) — `serve` foreground vs headless.
+- [reference/keybindings](/fr/reference/keybindings) — les raccourcis.

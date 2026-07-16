@@ -1,0 +1,70 @@
+# Les trailers ⟢
+
+Un agent de session peut créer, déléguer, et collecter d'autres sessions sans
+aucun humain dans la boucle. Il signale une intention en terminant sa réponse par
+un unique **trailer** — une ligne, la toute dernière de la réponse, préfixée par
+`⟢`. Le hub parse ce trailer après le tour et un coordinateur déterministe
+l'exécute. Chaque trailer correspond un-pour-un à une méthode du port
+`Coordinator` (dans
+[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts)).
+
+Pour le fonctionnement complet de la couche de coordination, voir
+[Coordination](/fr/architecture/coordination).
+
+## Le catalogue des trailers
+
+| Trailer | Forme | Effet |
+|---------|-------|-------|
+| `⟢ done:` | `<résumé>` | Rapporte le résultat au parent qui a délégué cette session. |
+| `⟢ delegate:` | `<agent> — <tâche>` | Engendre un worker sur `agent` ; le lead reste vivant, le worker rapporte via `⟢ done`. |
+| `⟢ fanout:` | `<agent> — <tâche1> ;; <tâche2> …` | Engendre toute une cohorte de workers sur un même agent, un par tâche. |
+| `⟢ route:` | `<tâche>` | Laisse l'**hôte** choisir l'agent le mieux assorti par capacité (voir plus bas) — aucun agent nommé. |
+| `⟢ seal:` | `<N>` | Déclare la taille de cohorte attendue, transformant un join best-effort en barrière déterministe à `N`. |
+| `⟢ merge:` | `<worker>` | Fusionne le worktree d'un worker terminé dans celui du lead. |
+| `⟢ handoff:` | `<agent> — <tâche>` | Passe la conversation à un autre agent (pas de retour de résultat — un transfert, pas un prêt). |
+
+## Ordre de priorité
+
+**Exactement un** trailer agit par tour. Le hub les vérifie dans l'ordre de
+priorité et le premier qui correspond gagne :
+
+```text
+done → delegate → fanout → route → seal → merge → handoff
+```
+
+Chaque résultat est renvoyé comme un statut de session (`routé vers …`,
+`cohorte scellée à N`, `merge traité pour …`, ou `… refusé: <raison>`), de sorte
+que le transcript enregistre ce que la couche de coordination a fait.
+
+## Règles de format
+
+- Le trailer est une **ligne unique**, la **toute dernière** de la réponse.
+- Elle est préfixée par le caractère `⟢` (U+27E2).
+- Un seul trailer est honoré par tour ; s'il y en a plusieurs, seul celui de plus
+  haute priorité agit.
+- Le hub **valide** avant d'exécuter ; l'agent ne signale qu'une intention.
+
+## Routage par capacité (`⟢ route:`)
+
+Le routage par capacité **reste déterministe**. L'hôte ne demande jamais à un LLM
+quel agent devrait traiter une tâche — cela briserait l'invariant selon lequel
+seuls les agents jugent. À la place, chaque agent *déclare* ses propres capacités
+dans un fichier `TAGS` optionnel dans son home (jetons séparés par des
+espaces/virgules, ex. `network lua roblox`).
+
+Sur `⟢ route:`, l'hôte :
+
+1. tokenise le texte de la tâche ;
+2. choisit l'agent dont les tags recouvrent le plus le texte ;
+3. départage les égalités vers le nom lexicographiquement le plus petit ;
+4. **refuse** une tâche qui ne correspond aux tags d'aucun agent, plutôt que de
+   l'envoyer à un défaut.
+
+Le seul jugement est celui des tags de l'agent lui-même plus la formulation de la
+tâche par le lead — l'hôte se contente de scorer.
+
+---
+
+Pages liées : [Coordination](/fr/architecture/coordination),
+[Les ports contracts](/fr/reference/ports),
+[Agents durables](/fr/architecture/durable-agents).

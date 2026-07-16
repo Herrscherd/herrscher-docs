@@ -1,0 +1,61 @@
+# core, the agnostic domain
+
+`core/` is Herrscher's **agnostic domain**: the business logic that knows how to
+route a message but never knows *who* is speaking or *which* model answers. It
+**consumes** [`contracts`](/en/architecture/contracts) and imports **no** concrete
+edge — an invariant enforced by `TestCorePurity`, which fails the build if an
+adapter (like `dctl`) leaks into the domain.
+
+See [the hexagonal architecture](/en/architecture/hexagonal) for the big picture;
+this page details what lives *inside* the core.
+
+## What lives in the core
+
+The core holds the domain's durable concepts, all expressed in terms of neutral
+ports:
+
+| Concept | Role |
+|---------|------|
+| **Sessions** | the unit of work: a channel + an agent + (optionally) an isolated git worktree, supervised by a long-lived bridge |
+| **Channels** | the conversation abstraction, driven only through the `Gateway` port — never a concrete client |
+| **Worktrees** | git isolation: each session can run in its own worktree so an agent works on real code in isolation |
+| **Supervision** | the supervisor that spawns the per-session bridge child and restarts it with backoff+jitter if it exits |
+
+This is where the session loop (`RunSession`) lives, the per-session FIFO,
+message-id tracking, and authorization (who may *drive* a session). The turn
+mechanics — one active turn at a time, `reply{done}`, the `abandoned` signal —
+are described in [how a message flows](/en/architecture/message-flow).
+
+## Core vs host
+
+The boundary is sharp and important:
+
+| | `core` | `host` |
+|---|--------|--------|
+| Role | the agnostic domain | the composition root |
+| Sees `contracts` | yes (consumes it) | yes |
+| Sees a concrete edge | **never** | only at wiring |
+| Holds a `main()` | no | **the only** `main()` |
+| Picks an emoji / reaction | never | never (the gateway does) |
+| Purity test | `TestCorePurity` | `TestHostPurity` |
+
+The core describes *how a session behaves*; the host describes *how you assemble
+a binary that runs sessions*. The core never instantiates a plugin — the host
+queries the registry and hands live ports to the core. See [host, the composition
+root](/en/architecture/host).
+
+## Why the domain stays stable
+
+Because the core talks only to ports, swapping an edge (Discord → Slack, Claude →
+another model) never touches the core. The domain is the fixed point; the edges
+are interchangeable. This is the [golden rule](/en/architecture/hexagonal): all
+arrows point toward `contracts`, and the core sits on the right side of every
+arrow.
+
+## Further reading
+
+- [The session lifecycle](/en/architecture/session-lifecycle) — created, worktree,
+  running, close.
+- [How a message flows](/en/architecture/message-flow) — the turn mechanics.
+- [The two run modes](/en/architecture/run-modes) — `serve` and `bridge`.
+- [contracts, the authority](/en/architecture/contracts) — what the core consumes.

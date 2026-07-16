@@ -1,0 +1,86 @@
+# Gateway (Discord)
+
+The Discord gateway is the official **channel (inbound)** plugin: it bridges
+Discord to the `contracts` ports and back. It is a **smart gateway** — it renders
+its own live progress, ⏳ acknowledgement, and cost summary via DCTL, rather than
+letting the host post plain text.
+
+## Role · Category · Ports · Config · Status · Repo
+
+| Aspect | Value |
+|--------|-------|
+| **Role** | Bridge Discord ⇄ ports: read messages, post replies, render progress, bind slash commands. |
+| **Category** | 🔌 Gateway (inbound edge). |
+| **Ports implemented** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless for Discord — the terminal owns the foreground). |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_CHANNEL_ID` (default channel), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (namespace slug). |
+| **Status** | ✅ live. |
+| **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
+
+## A smart gateway
+
+A smart gateway implements `EventSink`: the hub fans **every** turn event to it,
+and the gateway renders the live stream itself — progress message, ⏳
+acknowledgement emoji, and a final cost summary. For a plain gateway the host only
+posts the final reply (chunked to 2000 chars); here, the rich presentation lives
+**in** the gateway, never in the host.
+
+The host emits only **abstract semantic events** (turn received, reply, mid-turn
+reset, `abandoned`). The Discord gateway translates those events into its own
+Discord rendering. The host never picks an emoji or reaction.
+
+## DCTL: the pure REST client it consumes
+
+The gateway consumes [`dctl`](https://github.com/Herrscherd/dctl) — the **pure,
+dependency-free** Discord REST client (v10): no gateway socket, no CLI, just
+on-demand HTTP. **The host never imports `dctl`**; it shows up only as an
+*indirect* dependency, pulled in transitively by the gateway plugin. The purity
+invariant (`TestHostPurity`, `TestCorePurity`) guarantees this.
+
+## Slash commands → neutral argv
+
+The Discord gateway binds the operator commands as **slash commands**. When an
+interaction arrives, it translates it into **neutral argv** and dispatches it
+through the `contracts.SessionControl` seam, so the core never learns the Discord
+command surface:
+
+```mermaid
+sequenceDiagram
+    actor U as Human
+    participant D as Discord
+    participant GW as Gateway plugin
+    participant SC as SessionControl (hub)
+    U->>D: /session create name:hello
+    D->>GW: interaction
+    GW->>GW: translate to neutral argv<br/>["session","create","--name","hello"]
+    GW->>SC: Dispatch(argv)
+    SC-->>GW: SessionInfo / error
+    GW->>D: render the reply
+```
+
+All slash handling (including the `/allow` / `/session allow` permission lists)
+lives in the gateway plugin; the daemon only ever sees neutral argv. The gateway
+receives the hub's `SessionControl` via
+`SessionControlReceiver.BindSessionControl` once the hub is built.
+
+## MenuRouter: select-menus
+
+If the model hits a permission prompt mid-turn, the backend exposes a
+`PendingChoice`. When the `MenuRouter` capability is present, the gateway posts a
+**select menu** keyed to the session; the hub routes the click to the session's
+FIFO (`Pick`) and the bridge injects the choice into the live session
+(`InjectChoice`) out-of-band. Otherwise it degrades to a plain-text prompt. See
+[how a message flows](/en/architecture/message-flow).
+
+## Optional ports and degradation
+
+The `GatewaySet` builds all these ports from one `PluginConfig`. Optional ports
+may be nil: the host wraps the gateway in `contracts.Degrade` to rabat missing
+capabilities cleanly (a menu becomes text, a reaction becomes a no-op).
+
+## See also
+
+- [The plugin model](/en/plugins/model) — plain vs smart, discovery.
+- [Terminal (in-tree)](/en/plugins/terminal) — the other smart gateway, peer of Discord.
+- [How a message flows](/en/architecture/message-flow) — the full path.
+- [Session lifecycle](/en/architecture/session-lifecycle).
+- [Inter-session coordination](/en/architecture/coordination) — the trailers.

@@ -1,0 +1,59 @@
+# Herrscher
+
+**A self-hosted bridge between a chat platform and an AI agent.** You run one
+daemon. It brings a bot online 24/7, exposes slash commands to spin up isolated
+**sessions**, and for each session it turns your messages into prompts, asks a
+model, and posts the answer back — streaming tool activity and cost as it goes.
+Every session can run in its own git worktree, so an agent works on real code in
+isolation.
+
+This is the **single binary**: the agnostic domain (`core`), the composition root
+and daemon, and the plugin-management CLI all live here in one module. The
+swappable edges — the channel gateway, the model backend, memory and the
+orchestrator — stay in their own repos and are compiled in. The host itself is
+**gateway-agnostic**: it imports zero `dctl` (the concrete Discord client) and
+drives chat platforms only through the contracts `Gateway` port — an invariant
+guarded by purity tests (`TestHostPurity`, `TestCorePurity`).
+
+> Built with hexagonal architecture: a narrow contract package in the middle,
+> interchangeable edges (the channel, the model), an agnostic domain, and a host
+> that bolts them together. Swapping Discord for Slack, or Claude for another
+> model, is a **one-file** wiring change — never a domain rewrite.
+
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+    subgraph plugins_in["INBOUND EDGE · channel plugins"]
+        GW["🔌 Gateway<br/>herrscher-discord-gateway"]
+    end
+    subgraph plugins_out["OUTBOUND EDGE · model plugins"]
+        BE["🧠 Backend<br/>herrscher-claude-backend"]
+    end
+    subgraph plugins_aux["AUX EDGES · recall + policy"]
+        MEM["🗄️ Memory<br/>herrscher-obsidian-memory"]
+        ORCH["🪢 Orchestrator<br/>herrscher-orchestrator"]
+    end
+    CONTRACTS{{"contracts<br/>ports + neutral types"}}
+    CORE["core<br/>the agnostic domain"]
+    HOST["herrscher<br/>the only main()"]
+    GW -- implements --> CONTRACTS
+    BE -- implements --> CONTRACTS
+    MEM -- implements --> CONTRACTS
+    ORCH -- implements --> CONTRACTS
+    CORE -- consumes --> CONTRACTS
+    HOST -- wires --> CORE
+    HOST -- "blank-imports + rebuilds" --> GW
+    HOST -- "blank-imports + rebuilds" --> BE
+```
+
+**The golden rule** is the arrows above: everything points *in* toward
+`contracts`. That is what makes the edges swappable and the domain stable.
+Neither the host nor `core` ever imports a concrete adapter.
+
+## Where to start
+
+- New here? Read [The mental model](/en/overview/mental-model).
+- Want the deep dive? The [Architecture](/en/architecture/hexagonal) section.
+- Looking for a specific plugin? The [plugin reference](/en/plugins/model).
+- Just want to install and run it? The [installation guide](/en/guide/installation).

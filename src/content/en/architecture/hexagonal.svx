@@ -1,0 +1,126 @@
+# Hexagonal architecture & the golden rule
+
+Herrscher is built with **hexagonal architecture** (ports & adapters): a narrow
+contract package in the middle, interchangeable edges (the channel, the model),
+an agnostic domain, and a host that bolts them together. Swapping Discord for
+Slack, or Claude for another model, is a **one-file** wiring change — never a
+domain rewrite.
+
+## The two invariants
+
+The whole design rests on two facts. They are the invariants the rest of this
+documentation assumes.
+
+1. **`contracts` is the authority.** It dictates the shape every plugin must
+   implement, and contains **zero** platform-specific mechanics. No "Discord",
+   no "Claude" — just neutral ports and types. See
+   [contracts, the authority](/en/architecture/contracts).
+2. **All dependency arrows point toward `contracts`.** The core depends on no
+   edge; the edges depend on no core. Only the host (the binary's `main`) ever
+   sees both concrete types at once, in a single wiring file.
+
+Herrscher has exactly **one job**: route. Someone says something on a channel →
+the platform figures out which agent session that conversation belongs to →
+forwards it to a model → posts the answer back. The domain in the middle
+(`core`) never knows *who* is speaking or *which* model answers. It only knows
+the **ports** declared in `contracts`.
+
+## Ports in the middle
+
+The heart of the design is a ring of **ports** (Go interfaces) placed at the
+center, between the domain and the adapters. An adapter (an edge plugin)
+implements a port; the domain and the host consume the port without ever knowing
+the concrete implementation behind it.
+
+```mermaid
+flowchart TB
+    subgraph plugins_in["INBOUND EDGE · channel plugins"]
+        GW["🔌 <b>Gateway</b><br/>herrscher-discord-gateway<br/><i>Discord ⇄ ports</i>"]
+    end
+
+    subgraph plugins_out["OUTBOUND EDGE · model plugins"]
+        BE["🧠 <b>Backend</b><br/>herrscher-claude-backend<br/><i>Claude ⇄ ports</i>"]
+    end
+
+    subgraph plugins_aux["AUX EDGES · recall + policy"]
+        MEM["🗄️ <b>Memory</b><br/>herrscher-obsidian-memory<br/><i>recall / persistence</i>"]
+        ORCH["🪢 <b>Orchestrator</b><br/>herrscher-orchestrator<br/><i>conversation policy</i>"]
+    end
+
+    CONTRACTS{{"<b>contracts</b><br/>ports + neutral types<br/>zero deps · zero logic"}}
+    CORE["<b>core</b><br/>the agnostic domain<br/>sessions · worktrees · supervision"]
+    HOST["<b>herrscher</b><br/>the only main()<br/>composition root + daemon"]
+
+    GW       -- implements --> CONTRACTS
+    BE       -- implements --> CONTRACTS
+    MEM      -- implements --> CONTRACTS
+    ORCH     -- implements --> CONTRACTS
+    CORE     -- consumes   --> CONTRACTS
+    HOST     -- wires      --> CORE
+    HOST     -- "blank-imports + rebuilds" --> GW
+    HOST     -- "blank-imports + rebuilds" --> BE
+    HOST     -- "blank-imports + rebuilds" --> MEM
+    HOST     -- "blank-imports + rebuilds" --> ORCH
+
+    classDef hub fill:#1f2937,stroke:#f59e0b,stroke-width:3px,color:#fff;
+    class CONTRACTS hub;
+```
+
+## The golden rule
+
+**The golden rule** is the arrows above: everything points *in* toward
+`contracts`. That is what makes the edges swappable and the domain stable.
+Neither the host nor `core` ever imports a concrete adapter: there is **no**
+`dctl` (the concrete Discord client) anywhere in this module — it lives only in
+the Discord gateway plugin. The host talks to every chat platform through the
+contracts `Gateway` port.
+
+| Layer | Depends on | Never imports |
+|-------|-----------|---------------|
+| `contracts` | nothing | everything else |
+| `core` | `contracts` | a concrete edge, the host |
+| edges (plugins) | `contracts` | `core`, the host, another edge |
+| host | `core` + `contracts` + blank-imports | (sees concretes only at wiring) |
+
+## The purity tests
+
+The invariant is not just a convention: it is **enforced by compilation**. Two
+purity tests fail the build if a concrete client leaks in:
+
+| Test | Location | Guarantees |
+|------|----------|------------|
+| `TestHostPurity` | root | the host references no `dctl` or concrete adapter directly |
+| `TestCorePurity` | `core/` | the domain imports no edge |
+
+If a `dctl` import ever leaks into the host or core, the build goes red. That is
+what makes the golden rule verifiable rather than aspirational.
+
+## Why the edges are swappable
+
+Because each edge knows only `contracts` and nothing of the rest, you can replace
+an edge without touching the domain:
+
+- Swap **Discord** for **Slack**: write a new Gateway plugin that implements the
+  `Gateway` port, add it by blank import, rebuild.
+- Swap **Claude** for another model: a new Backend plugin.
+- Drop **memory**: compile in no Memory plugin; the bridge runs transcript-only.
+
+None of these changes touches `core`. See [the four plugin
+categories](/en/architecture/contracts) and the [plugins/gateway](/en/plugins/gateway),
+[plugins/backend](/en/plugins/backend), [plugins/memory](/en/plugins/memory),
+[plugins/orchestrator](/en/plugins/orchestrator) pages.
+
+## A note on history
+
+The platform grew out of a Go monolith (`dctl`) that bridged Discord to a local
+Claude. Herrscher is that monolith **decomposed along its natural seams** —
+channel, model, domain — so each can evolve independently. The contract shapes
+were chosen deliberately to make the eventual transport change (in-process →
+NATS/gRPC) a **detail, not a rewrite**.
+
+## Further reading
+
+- [contracts, the authority](/en/architecture/contracts) — the ports package.
+- [core, the agnostic domain](/en/architecture/core) — what lives in the domain.
+- [host, the composition root](/en/architecture/host) — the only `main()`.
+- [How a message flows](/en/architecture/message-flow) — how it all moves.

@@ -1,0 +1,99 @@
+# How a message flows
+
+This page follows a message end to end: from a human typing on a channel to the
+model's answer posted back. It ties together the [core](/en/architecture/core),
+the [host](/en/architecture/host), and the two [run
+modes](/en/architecture/run-modes).
+
+## Who owns what
+
+The **daemon (hub)** owns **all** gateway I/O. Each session's driver polls every
+bound gateway for input, serializes those inputs through a **per-session FIFO**,
+and hands one input frame per turn to a **pure-runner bridge** over a persistent
+control socket. The bridge talks only to the backend; it streams the turn's events
+back over the same socket, and the hub fans them out to every bound gateway.
+
+**One turn is active at a time**: the next queued input is sent only after the
+current turn ends — either its terminal `reply{done}`, or an abandonment (bridge
+disconnect or shutdown), which fans out an abstract `abandoned` signal so smart
+gateways can finalize their live acknowledgement.
+
+## The sequence
+
+```mermaid
+sequenceDiagram
+    actor U as Human
+    participant CH as Channel (Discord / terminal)
+    participant GW as Gateway plugin
+    participant HUB as Hub session driver (core/host)
+    participant BR as Bridge (pure runner)
+    participant BE as Backend plugin
+    participant M as Model (Claude)
+
+    U->>CH: types a message
+    HUB->>GW: Read(channel, after=lastID)
+    GW-->>HUB: [Message{content, author, attachments}]
+    Note over HUB: enqueue on the session FIFO<br/>(one active turn at a time)
+    HUB->>BR: input frame (over control socket)
+    BR->>BE: Respond(Prompt, onEvent)
+    BE->>M: stream prompt
+    loop streaming
+        M-->>BE: tool calls · text · cost
+        BE-->>BR: onEvent(BackendEvent)
+        BR-->>HUB: chunk / status events
+        HUB->>GW: fan out to every bound gateway<br/>(smart gateway renders itself — plain gateway gets the final reply only)
+    end
+    M-->>BE: final answer (+ total cost)
+    BE-->>BR: output string
+    BR-->>HUB: reply{Done:true, Cost}
+    HUB->>GW: deliver reply event<br/>(smart: rendered in-gateway — plain: posted, split to 2000)
+    GW->>CH: shows the reply
+    Note over HUB: turn ends → next FIFO input may start
+```
+
+## Smart vs plain gateway
+
+Gateways come in two flavours. The switch is whether they implement the optional
+`EventSink` port.
+
+| | **Plain** gateway | **Smart** gateway |
+|---|-------------------|-------------------|
+| Ports | only the read/post ports | + `EventSink` (or `RoutedEventSink`) |
+| What the host sends | **only the final reply** (chunked, split to 2000) | the raw turn-event stream |
+| Presentation | none (host stays gateway-agnostic) | live progress, emojis, cost summary — rendered in the gateway |
+
+Both shipped gateways are smart: the in-tree **terminal** (a Bubbletea TUI that
+`serve` brings to the foreground) and **Discord** (which renders its own progress
+message, ⏳ acknowledgement, and summary via DCTL). Rich presentation lives in the
+gateway — never in the host, which emits only abstract semantic events. See
+[plugins/gateway](/en/plugins/gateway).
+
+## The PendingChoice / MenuRouter degrade path
+
+If the model hits a permission prompt mid-turn, the backend exposes a
+`PendingChoice` (via the `ChoiceAware` capability). The host can then render a
+select menu — but only if the gateway can do it:
+
+```mermaid
+flowchart TB
+    PC["backend exposes PendingChoice"] --> Q{"gateway has<br/>MenuRouter?"}
+    Q -->|yes| MENU["gateway posts a select menu<br/>keyed to the session"]
+    MENU --> PICK["hub routes the click to the FIFO (Pick)"]
+    PICK --> INJ["bridge injects the choice (InjectChoice)<br/>out-of-band into the live session"]
+    Q -->|no| TXT["degrades to a plain-text prompt"]
+```
+
+When the `MenuRouter` capability is present, the gateway posts a **select menu**
+keyed to the session, the hub routes the click to the session's FIFO (`Pick`), and
+the bridge injects the choice into the live session (`InjectChoice` /
+`ChoiceInjector`) out-of-band, serialized with normal turns. Otherwise it
+**degrades** to a plain-text prompt — thanks to the
+[`Degrade`](/en/architecture/contracts) decorator.
+
+## Further reading
+
+- [The two run modes](/en/architecture/run-modes) — the `serve` hub and the `bridge`.
+- [The session lifecycle](/en/architecture/session-lifecycle) — the FIFO and
+  supervision over time.
+- [plugins/gateway](/en/plugins/gateway) — smart vs plain, `EventSink`.
+- [plugins/backend](/en/plugins/backend) — `Respond`, `PendingChoice`, `InjectChoice`.

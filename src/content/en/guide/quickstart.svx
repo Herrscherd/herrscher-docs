@@ -1,0 +1,78 @@
+# Quickstart
+
+The shortest path from a built binary to a working, talking session. If you have not built yet, see [Installation](/en/guide/installation) first. Herrscher runs the same binary in two shapes — an always-on daemon and per-session bridge runners — but for a first session you only need `serve`.
+
+## 1. Set the token
+
+The default gateway is Discord, which declares `DISCORD_BOT_TOKEN` as its required var. Export it (or put it in the root `.env` — see [Configuration](/en/guide/configuration)):
+
+```bash
+export DISCORD_BOT_TOKEN=...      # required
+export DCTL_OWNER_ID=...          # optional: seeds the allowlist with you
+```
+
+## 2. Start the daemon
+
+```bash
+./herrscher serve --health-addr :8787
+```
+
+`serve` is the always-on daemon (the multi-gateway **hub**): it owns all gateway I/O and supervises one pure-runner **bridge** child process per session. On an interactive TTY it also brings up the in-tree terminal gateway in the foreground; a background service (no TTY) runs headless. See [The two run modes](/en/architecture/run-modes).
+
+You now have two independent front ends to the same hub — Discord and the terminal TUI. Use either.
+
+## Path A — Discord
+
+Once the bot is online, from any channel the bot can see:
+
+```text
+/set home #your-category
+/session create name:hello
+```
+
+- `/set home` records where new sessions put their channels (a category or a forum). All slash handling lives in the gateway plugin; the daemon only ever sees neutral argv.
+- `/session create` creates a bridged channel, an isolated git worktree, and a backend runner. It appears as a new channel under your home.
+
+Then **start talking in the session channel**. Each message becomes one turn: the hub hands it to the session's bridge, the backend streams tool activity and cost, and the smart Discord gateway renders its own progress message, ⏳ acknowledgement, and summary.
+
+## Path B — Terminal TUI
+
+If you ran `serve` on an interactive TTY, the terminal gateway is already in the foreground. Create and drive sessions with slash commands — **no Discord required**:
+
+```text
+/session create --name foo
+/session list
+/session close --name foo
+```
+
+Each session bound to the terminal appears as a **tab**. Typing routes your input to the active session and streams replies into its pane. A few essentials:
+
+| Key | Action |
+|-----|--------|
+| `Tab` / `Shift+Tab` | Switch to next / previous session tab |
+| `Enter` | Send the typed line (lines starting with `/` run as commands) |
+| `Ctrl+W` then `y` | Close the active session |
+| `?` (empty input) | Toggle keybinding help |
+| `PgUp` / `PgDn` | Scroll the transcript |
+| `Ctrl+C` / `Esc` | Quit the TUI (shuts down the daemon) |
+
+Tab markers: `•` = unread background activity, `⟳` = streaming. The footer shows the active session's state and last turn cost. See [Terminal gateway](/en/plugins/terminal) for the full interface.
+
+## What just happened
+
+```mermaid
+flowchart LR
+    A["set DISCORD_BOT_TOKEN"] --> B["herrscher serve"]
+    B --> C["/set home"]
+    C --> D["/session create"]
+    D --> E["talk → turn → model → reply"]
+```
+
+A session is a channel + an agent + (optionally) an isolated git worktree, supervised by a long-lived bridge. One turn is active at a time per session; the next queued input starts only after the current turn ends.
+
+## Next steps
+
+- [The two run modes](/en/architecture/run-modes) — how `serve` and `bridge` fit together.
+- [Terminal gateway](/en/plugins/terminal) — the tabbed multi-session TUI in full.
+- [CLI reference](/en/guide/cli) — everything `session`, `agent`, and `service` can do.
+- [Configuration](/en/guide/configuration) — set `home`, `cmd`, and secrets persistently.

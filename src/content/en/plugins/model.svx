@@ -1,0 +1,132 @@
+# The plugin model
+
+Plugins are compiled **into** the single binary (the [xcaddy] pattern): you add a
+blank import and rebuild — **no dynamic loading**, no `.so`, no mandatory
+subprocess. Each plugin self-registers into the global `contracts.Default`
+registry from its `init()`, before any token or runtime config exists. The host
+then asks the registry for what it needs at startup and instantiates it with live
+config.
+
+[xcaddy]: https://github.com/caddyserver/xcaddy
+
+## Role · Category · Ports · Config · Status · Repo
+
+| Aspect | Value |
+|--------|-------|
+| **Role** | The mechanism that makes edges interchangeable: `init()` declaration → registration → startup discovery. |
+| **Category** | Meta — describes the **four** categories (Gateway / Backend / Memory / Orchestrator). |
+| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `GatewaySet`, `PluginConfig`. |
+| **Config & env** | `PluginConfig{ Settings map[string]string }` filled by the host from env > `config.json`. Each plugin reads only the keys it knows. |
+| **Status** | ✅ live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
+| **Repo** | The registry and types live in [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts); the blank-import and rebuild live in the host ([herrscher](https://github.com/Herrscherd/herrscher)). |
+
+## Compiled, not loaded (the xcaddy pattern)
+
+There is no runtime plugin loaded from disk. A plugin is a **Go module** whose
+package is blank-imported into the host's `plugins.go`, between the
+`herrscher:plugins` / `herrscher:end` markers. The import triggers the package's
+`init()`, which calls `contracts.Register(...)` on the global registry.
+
+```go
+// plugins.go (generated/edited by the manage/ verbs)
+import (
+    // herrscher:plugins
+    _ "github.com/Herrscherd/herrscher-discord-gateway"
+    _ "github.com/Herrscherd/herrscher-claude-backend"
+    _ "github.com/Herrscherd/herrscher-obsidian-memory"
+    _ "github.com/Herrscherd/herrscher-orchestrator"
+    // herrscher:end
+)
+```
+
+Precedent in the stdlib: `image.RegisterFormat`, `database/sql.Register`. A blank
+import of a package triggers its `init()`; the plugin announces itself before any
+token or command is known.
+
+## Self-registering into `contracts.Default`
+
+Each plugin registers a **factory** (not an instance), which lets it announce
+itself before runtime config exists:
+
+```go
+func init() {
+    contracts.Register(contracts.Plugin{
+        Manifest:       contracts.Manifest{Kind: "discord", Category: contracts.CategoryGateway},
+        GatewayFactory: New, // func(contracts.PluginConfig) (contracts.GatewaySet, error)
+    })
+}
+```
+
+The registry queries by category: `Gateways()`, `Backends()`, `Memories()`,
+`Orchestrators()`. In Phase 1 the in-process registration becomes a NATS
+self-registration with the **same** `Manifest` and the **same** query surface.
+
+## The four categories
+
+`contracts` declares exactly **four** plugin categories:
+
+| Category | Edge | Port(s) | Status | Official plugin |
+|----------|------|---------|--------|-----------------|
+| 🔌 **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (TUI) | ✅ live | [herrscher-discord-gateway], in-tree `terminal` |
+| 🧠 **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | ✅ live | [herrscher-claude-backend] |
+| 🗄️ **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | ✅ live | [herrscher-obsidian-memory] |
+| 🪢 **Orchestrator** | conversation policy | `Orchestrator` | ✅ live | [herrscher-orchestrator] |
+
+[herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
+[herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
+[herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
+[herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
+
+All four categories have an official plugin. Every plugin plugs in the same way —
+a blank import and a rebuild, no domain change.
+
+## In-process by default, out-of-process optional
+
+Plugins run **in-process by default**. A category can opt into a **separate
+process** over the NATS (discovery) + gRPC (port calls) transport, with no plugin
+code change, via `HERRSCHER_REMOTE` (comma-separated categories: `memory`,
+`orchestrator`, `backend`). See [transport](/en/architecture/transport).
+
+## Optional ports may be nil → `contracts.Degrade`
+
+A `GatewaySet` provides the outbound messaging port plus every port the
+daemon/bridge loops need, all built from one `PluginConfig`. Optional ports
+(`Reader`, `Admin`, `Prober`) **may be nil**: the host wraps the gateway in a
+degrading decorator (`contracts.Degrade`) — a plugin that can't, say, render
+select-menus falls back to plain text instead of crashing. The announced
+`Capabilities` are the single source of truth the decorator reads to rabat
+unsupported actions.
+
+## Plain vs smart gateways (`EventSink`)
+
+Gateways come in two flavours:
+
+- **Plain gateway**: exposes only the read/post ports. The host posts **only the
+  final reply** (chunked), with no platform-specific dressing.
+- **Smart gateway**: also implements `EventSink`, receives the raw turn-event
+  stream, and renders it itself (live progress, emojis, cost summary). Both
+  shipped gateways are smart (Discord and the in-tree `terminal`).
+
+The host emits only **abstract semantic events** (turn received, reply, mid-turn
+reset, and an `abandoned` signal); each gateway decides how to display them. The
+host never picks an emoji itself.
+
+## The flow: author → build → register → discover
+
+```mermaid
+flowchart LR
+    A["author a plugin<br/>(implements a contracts port)"]
+    B["add blank import<br/>in plugins.go<br/>between the markers"]
+    C["go build -o herrscher ."]
+    D["plugin self-registers<br/>via init() → contracts.Default"]
+    E["host discovers it<br/>at startup"]
+    A --> B --> C --> D --> E
+```
+
+## See also
+
+- [Writing your own plugin](/en/plugins/writing) — the full step-by-step.
+- [Managing plugins](/en/guide/managing-plugins) — the `init` / `plugin` / `update` / `install` verbs.
+- [Distributed transport](/en/architecture/transport) — out-of-process.
+- [Hexagonal architecture](/en/architecture/hexagonal) — the golden rule.
+- The per-plugin pages: [gateway](/en/plugins/gateway), [backend](/en/plugins/backend), [memory](/en/plugins/memory), [orchestrator](/en/plugins/orchestrator), [terminal](/en/plugins/terminal).

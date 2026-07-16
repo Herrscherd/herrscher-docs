@@ -1,0 +1,78 @@
+# Quickstart
+
+Le chemin le plus court d'un binaire compilé à une session fonctionnelle et bavarde. Si vous n'avez pas encore compilé, voir d'abord [Installation](/fr/guide/installation). Herrscher lance le même binaire sous deux formes — un daemon toujours actif et des runners bridge par session — mais pour une première session vous n'avez besoin que de `serve`.
+
+## 1. Définir le token
+
+Le gateway par défaut est Discord, qui déclare `DISCORD_BOT_TOKEN` comme variable requise. Exportez-le (ou mettez-le dans le `.env` racine — voir [Configuration](/fr/guide/configuration)) :
+
+```bash
+export DISCORD_BOT_TOKEN=...      # requis
+export DCTL_OWNER_ID=...          # optionnel : amorce l'allowlist avec vous
+```
+
+## 2. Démarrer le daemon
+
+```bash
+./herrscher serve --health-addr :8787
+```
+
+`serve` est le daemon toujours actif (le **hub** multi-gateway) : il possède toute l'I/O gateway et supervise un processus enfant **bridge** pure-runner par session. Sur un TTY interactif il amène aussi le gateway terminal in-tree au premier plan ; un service en arrière-plan (sans TTY) tourne en headless. Voir [Les deux modes d'exécution](/fr/architecture/run-modes).
+
+Vous avez maintenant deux front-ends indépendants vers le même hub — Discord et la TUI terminal. Utilisez l'un ou l'autre.
+
+## Chemin A — Discord
+
+Une fois le bot en ligne, depuis n'importe quel salon que le bot voit :
+
+```text
+/set home #votre-catégorie
+/session create name:hello
+```
+
+- `/set home` enregistre où les nouvelles sessions placent leurs salons (une catégorie ou un forum). Tout le traitement des slash vit dans le plugin gateway ; le daemon ne voit jamais qu'un argv neutre.
+- `/session create` crée un salon bridgé, un worktree git isolé et un runner backend. Il apparaît comme un nouveau salon sous votre home.
+
+Puis **commencez à parler dans le salon de la session**. Chaque message devient un tour : le hub le remet au bridge de la session, le backend streame l'activité outils et le coût, et le gateway Discord smart rend son propre message de progression, son accusé ⏳ et son résumé.
+
+## Chemin B — TUI terminal
+
+Si vous avez lancé `serve` sur un TTY interactif, le gateway terminal est déjà au premier plan. Créez et pilotez des sessions avec des commandes slash — **sans Discord** :
+
+```text
+/session create --name foo
+/session list
+/session close --name foo
+```
+
+Chaque session liée au terminal apparaît comme un **onglet**. La frappe route votre entrée vers la session active et streame les réponses dans son panneau. Quelques essentiels :
+
+| Touche | Action |
+|--------|--------|
+| `Tab` / `Shift+Tab` | Passer à l'onglet de session suivant / précédent |
+| `Enter` | Envoyer la ligne tapée (les lignes commençant par `/` sont des commandes) |
+| `Ctrl+W` puis `y` | Fermer la session active |
+| `?` (entrée vide) | Basculer l'aide des raccourcis |
+| `PgUp` / `PgDn` | Faire défiler le transcript |
+| `Ctrl+C` / `Esc` | Quitter la TUI (arrête le daemon) |
+
+Marqueurs d'onglet : `•` = activité de fond non lue, `⟳` = streaming. Le pied de page montre l'état de la session active et le coût du dernier tour. Voir [Gateway terminal](/fr/plugins/terminal) pour l'interface complète.
+
+## Ce qui vient de se passer
+
+```mermaid
+flowchart LR
+    A["set DISCORD_BOT_TOKEN"] --> B["herrscher serve"]
+    B --> C["/set home"]
+    C --> D["/session create"]
+    D --> E["parler → tour → modèle → réponse"]
+```
+
+Une session est un salon + un agent + (optionnellement) un worktree git isolé, supervisé par un bridge à longue durée de vie. Un seul tour est actif à la fois par session ; l'entrée suivante en file ne démarre qu'après la fin du tour courant.
+
+## Étapes suivantes
+
+- [Les deux modes d'exécution](/fr/architecture/run-modes) — comment `serve` et `bridge` s'articulent.
+- [Gateway terminal](/fr/plugins/terminal) — la TUI multi-session à onglets en entier.
+- [Référence CLI](/fr/guide/cli) — tout ce que `session`, `agent` et `service` peuvent faire.
+- [Configuration](/fr/guide/configuration) — définir `home`, `cmd` et les secrets durablement.

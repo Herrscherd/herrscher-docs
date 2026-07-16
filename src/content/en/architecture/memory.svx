@@ -1,0 +1,87 @@
+# Memory & vault
+
+Durable memory in Herrscher is a knowledge graph an agent can **recall** at the start
+of every turn — decisions, conventions, the project tree, learned skills. The port is
+`Memory` (passive verbs only); the [Obsidian memory plugin](/en/plugins/memory)
+stores the graph as a markdown vault. Memory is **optional**: with no memory plugin
+compiled in, the bridge just runs transcript-only.
+
+## The vault (where memory lives)
+
+The memory plugin **auto-provisions** the vault — no manual setup and no required env
+var. On first use it creates the vault directory and a minimal `.obsidian/` app
+config, so the folder opens directly as an **Obsidian vault**; existing config is
+never overwritten.
+
+| Aspect | Value |
+|--------|-------|
+| Default location | `~/.herrscher/memory` — **outside any session worktree**, so it survives worktree teardown. |
+| Override | `OBSIDIAN_VAULT` env var sets an alternate path (see [env reference](/en/reference/env)). |
+| If unset | Auto-provisioned at the default. |
+| No memory plugin | Bridge runs transcript-only; nothing is provisioned. |
+
+## Memory scope — shared vs private
+
+A session carries a **project** and (optionally) an **agent**, and the supervisor
+threads both to the bridge as `--project` / `--agent`. The orchestrator turns them
+into a **memory scope** (`MemoryScope` in
+[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts)) — two roots
+in the vault:
+
+| Root | Key scheme | Contents | Visibility |
+|------|-----------|----------|------------|
+| **Shared** (project) | `projects/<project>` | Durable memory every agent of that project recalls — decisions, conventions, the studio tree. | Every agent of the project. |
+| **Private** (agent) | `agents/<agent>` | That companion's **learned skills**. | This agent only. |
+
+The keys come straight from `ProjectKey(name)` = `projects/<name>` and `AgentKey(name)`
+= `agents/<name>`, the single source of truth so the orchestrator (which derives a
+scope) and the provisioners (which create the root nodes) can never drift apart.
+
+Both scope roots are **created in the vault at session start**, so recall is
+well-defined from the first turn even before anything has been written. Both are
+optional and backward-compatible: with **no project** the bridge omits the flags and
+the orchestrator falls back to transcript-only continuity. With an **empty agent**,
+private writes fall back to shared and scoped recall returns only the shared view.
+
+## What recall does each turn — `RecallScoped`
+
+Each turn the orchestrator prepends the **shared project memory** and **this agent's
+private skills** before the rolling session transcript. The contract helper that
+produces that view is `RecallScoped`:
+
+- Returns the shared project subgraph **merged with** the agent's private subgraph,
+  de-duplicated by `Key`.
+- `depth` bounds link-following from each root.
+- With **no agent** in scope, it returns the shared subgraph alone.
+
+> A related helper, `RecallRelevant`, returns only the top-k nodes ranked by relevance
+> to the turn text — bounding how much is primed into a prompt.
+
+## Collision → shared wins (`mergeSubgraphs`)
+
+When the same `Key` is present in both the shared and the private subgraph,
+`mergeSubgraphs` unions the two, **keeps the shared root, and drops the private
+duplicate** — the shared view wins on collisions. This is the recall-side counterpart
+of the write-side "shared wins" policy in [learning](/en/architecture/learning).
+
+## The relevant ports
+
+| Port / helper | Role |
+|---------------|------|
+| `Memory` | Passive recall/record verbs; the Obsidian plugin implements it over a markdown vault. |
+| `MemoryScope` | Names the two roots (project, agent) for one agent on one project. |
+| `RecallScoped` | Shared ∪ private subgraph, de-duped by Key. |
+| `mergeSubgraphs` | Union keeping the shared root; shared wins on Key collision. |
+| `Provisioner` | Optional Memory capability that ensures the scope-root nodes exist before any Record/Recall. |
+
+The policy lives in `contracts` (`MemoryScope`) and is **applied by** the
+[orchestrator](/en/plugins/orchestrator).
+
+## Related
+
+- [Learning (write side)](/en/architecture/learning) — how the same scope becomes the
+  axis for *growing* memory.
+- [Memory plugin](/en/plugins/memory) — the Obsidian vault implementation.
+- [Durable agents](/en/architecture/durable-agents) — where the private `agents/<agent>`
+  root comes from.
+- [Environment reference](/en/reference/env) — `OBSIDIAN_VAULT`.

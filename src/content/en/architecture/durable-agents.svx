@@ -1,0 +1,88 @@
+# Durable agents
+
+A **durable agent** is a persistent companion that **outlives any single session**.
+Where a [session](/en/architecture/session-lifecycle) is disposable — its worktree is
+removed on close — an agent's home is a long-lived directory holding its identity and
+provisioning files, so the **same persona can be dropped into a fresh worktree again
+and again**.
+
+## The agent home
+
+An agent home lives at:
+
+```text
+<stateDir>/agents/<name>/
+```
+
+where `<stateDir>` is `$DCTL_STATE_DIR` if set, else `~/.config/dctl` (the directory
+holding `state.json`). Each home seeds three source files:
+
+| File in the home | Purpose |
+|------------------|---------|
+| `SOUL.md` | The agent's **persona** (a default companion persona if none is given). |
+| `mcp.json` | An optional **stdio MCP server** declaration. |
+| `settings.json` | **Zero-prompt Claude settings** — auto-enable project MCP servers, `acceptEdits`, an allow-list. |
+
+## Creating and listing agents
+
+Create and list agents from the operator binary, or through a gateway — the Discord
+gateway binds the same verbs as `/agent create` / `/agent list`:
+
+```text
+herrscher agent create --name <name> [--soul '<persona text>'] [--mcp 'neublox serve --project {{WORKTREE}}']
+herrscher agent list
+```
+
+- `--soul` (`soul:`) seeds the **persona** written to `SOUL.md`.
+- `--mcp` (`mcp:`) is a **stdio MCP server command line** whose first token is both
+  the server name and its command.
+
+### `{{WORKTREE}}` substitution
+
+The literal token `{{WORKTREE}}` inside the MCP command line is **substituted with
+the session's worktree path at provision time**. This lets an MCP server be pointed
+at whatever isolated tree the agent lands in:
+
+```text
+--mcp 'neublox serve --project {{WORKTREE}}'
+```
+
+At provision, `{{WORKTREE}}` becomes e.g. `/path/to/workspace/.worktrees/session-x`.
+
+## Provisioning into a session
+
+`session create … --agent NAME` (or `agent:NAME` on Discord) materializes the agent
+into the new session's worktree as the files **Claude Code auto-reads from its
+working directory**:
+
+```text
+<home>/SOUL.md       → <worktree>/.claude/CLAUDE.md
+<home>/mcp.json      → <worktree>/.mcp.json
+<home>/settings.json → <worktree>/.claude/settings.json
+```
+
+Because the materialized files live inside the **disposable worktree**, an agent
+companion always needs an **isolated git worktree**:
+
+> `--agent` is **rejected** with `shared:true` or a non-git project.
+
+The session records which agent it was provisioned from, and threads the agent name
+to the bridge as `--agent NAME` — which also becomes the **private root** of the
+[memory scope](/en/architecture/memory).
+
+## Agents and coordination
+
+Durable agents are the targets of [inter-session coordination](/en/architecture/coordination):
+`⟢ delegate`, `⟢ fanout`, `⟢ handoff` name an agent explicitly, and `⟢ route` picks
+one deterministically by matching the task text against each agent's `TAGS` file (an
+optional whitespace/comma-separated capability list in the agent home).
+
+## Related
+
+- [Memory & vault](/en/architecture/memory) — an agent's **private** memory root
+  (`agents/<agent>`), versus the shared project root.
+- [Session lifecycle](/en/architecture/session-lifecycle) — the `--agent` provisioning
+  step in context.
+- [Inter-session coordination](/en/architecture/coordination) — how agents delegate to,
+  route to, and hand off to one another.
+- [CLI reference](/en/guide/cli) — the `agent` and `session` verbs.

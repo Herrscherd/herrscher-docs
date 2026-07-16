@@ -1,0 +1,87 @@
+# Transport distribué
+
+Les plugins tournent **in-process par défaut** : ils sont compilés dans le binaire
+unique et le host les appelle comme de simples interfaces Go. Une catégorie peut
+choisir de tourner en **processus séparé** via le transport NATS/gRPC **sans aucun
+changement de code plugin** — les formes du contrat ont été choisies pour que ce soit
+un détail de câblage, pas une réécriture.
+
+## Sortir une catégorie du processus — `HERRSCHER_REMOTE`
+
+`HERRSCHER_REMOTE` est une liste séparée par virgules de catégories à exécuter
+**hors-processus** :
+
+| Valeur | Effet |
+|--------|-------|
+| non défini | **Tout in-process** (le défaut). |
+| `memory` / `orchestrator` / `backend` | Cette catégorie tourne en processus séparé. |
+| p. ex. `memory,backend` | Les deux tournent en remote ; le reste reste in-process. |
+
+Seuls **memory**, **orchestrator** et le **backend** streaming sont remotables. Le fil
+vit dans le module séparé **`herrscher-transport`** et utilise :
+
+- **NATS** pour la **découverte** (auto-enregistrement et résolution des plugins).
+- **gRPC** pour les **appels de port** eux-mêmes.
+
+Le mode remote nécessite un serveur NATS ; son URL est `HERRSCHER_NATS` (défaut
+`nats://127.0.0.1:4222`).
+
+```mermaid
+flowchart LR
+    HOST["herrscher host"]
+    subgraph inproc["in-process (default)"]
+        GW["Gateway"]
+    end
+    subgraph remote["out-of-process (HERRSCHER_REMOTE)"]
+        MEM["memory"]
+        ORCH["orchestrator"]
+        BE["backend"]
+    end
+    NATS[("NATS<br/>discovery")]
+    HOST -->|calls| GW
+    HOST -->|"discover"| NATS
+    NATS -->|"resolve"| MEM
+    HOST -->|"gRPC calls"| MEM
+    HOST -->|"gRPC calls"| ORCH
+    HOST -->|"gRPC calls"| BE
+```
+
+## Multi-machine — hors loopback + mTLS
+
+Par défaut le plugin-host se lie à loopback (`HERRSCHER_BIND` défaut `127.0.0.1:0`) et
+le transport reste **plaintext loopback**, exactement comme un déploiement mono-hôte.
+Passer en multi-machine est un **basculement de config**, sans changement de contrat :
+
+| Variable | Rôle |
+|----------|------|
+| `HERRSCHER_BIND` | L'adresse de bind du plugin-host ; à mettre **hors loopback** pour accepter des pairs distants. |
+| `HERRSCHER_TLS_CA` | CA mTLS. |
+| `HERRSCHER_TLS_CERT` | Certificat mTLS. |
+| `HERRSCHER_TLS_KEY` | Clé privée mTLS. |
+
+Le mTLS est **les trois ou aucun** — un ensemble partiel **échoue en fermeture** (le
+daemon refuse de démarrer plutôt que de servir non authentifié hors loopback). Avec les
+variables TLS non définies, le transport reste plaintext loopback.
+
+## Fiabilité — retries et timeouts bornés
+
+Les résolutions remote sont **bornées** :
+
+- Chaque tentative a un **timeout** par tentative.
+- Les échecs sont **retentés en backoff** dans une deadline totale.
+- La résolution in-process reste **immédiate** (pas de timeout, pas de retry).
+
+Le backend **streame** ses événements de tour ; un **stream perdu abandonne proprement
+le tour en cours** et l'entrée suivante procède — les mêmes sémantiques d'abandon
+qu'une déconnexion de bridge in-process. L'objet `metrics` de l'endpoint `/health`
+expose les tentatives/échecs de résolution remote et la latence des appels remote
+(compte, p50/p95).
+
+## Liens connexes
+
+- [Référence environnement](/fr/reference/env) — toutes les variables de transport
+  `HERRSCHER_*`.
+- [Les deux modes d'exécution](/fr/architecture/run-modes) — la séparation hub/bridge
+  sur laquelle le remoting s'appuie.
+- [Le modèle de plugins](/fr/plugins/model) — pourquoi une catégorie peut passer
+  hors-processus sans changement de code.

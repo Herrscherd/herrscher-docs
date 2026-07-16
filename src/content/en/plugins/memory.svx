@@ -1,0 +1,80 @@
+# Memory (Obsidian)
+
+The Obsidian memory plugin is the official **recall / persistence** edge: it
+stores a durable knowledge graph and recalls it each turn. It implements the
+passive `Memory` port and, optionally, `Provisioner`.
+
+## Role · Category · Ports · Config · Status · Repo
+
+| Aspect | Value |
+|--------|-------|
+| **Role** | Persist and recall a durable knowledge graph; auto-provision the Obsidian vault. |
+| **Category** | 🗄️ Memory (recall / persistence edge). |
+| **Ports implemented** | `Memory` (+ `Provisioner`). |
+| **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional** — auto-provisioned at `~/.herrscher/memory` if unset). |
+| **Status** | ✅ live. |
+| **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
+
+## The `Memory` port
+
+`Memory` is the persistent-recall port. Implementations store a knowledge graph
+(the Obsidian plugin uses a markdown vault). The host and orchestrator drive only
+these **passive verbs**; the curation behaviour lives above the port (see
+`CurationHook`, implemented by the orchestrator — never by the Memory port, which
+stays passive verbs only). Memory stays **optional**: if no memory plugin is
+compiled in, the bridge just runs transcript-only.
+
+## Auto-provisioning the vault
+
+Durable memory is an **Obsidian vault** the plugin **auto-provisions** — no manual
+setup and no required env var. On first use it creates the vault directory and a
+minimal `.obsidian/` app config, so the folder opens directly as an Obsidian
+vault; existing config is never overwritten. By default it lives at
+**`~/.herrscher/memory`** — outside any session worktree, so it survives worktree
+teardown — and the optional **`OBSIDIAN_VAULT`** env var overrides the location.
+
+The `Provisioner` is an **optional** Memory capability: ensuring the scope-root
+nodes a `MemoryScope` points at exist before any `Record`/`Recall` runs against
+them. It is deliberately **NOT** part of the Memory port — node-creating
+implementations (the Obsidian vault) satisfy it, and callers type-assert, so a
+remote memory proxy that cannot create roots is simply skipped.
+
+## The Node / Link / Query / Subgraph model
+
+The contract is storage-neutral: it says **nothing** about files. The Obsidian
+plugin maps `Meta` to frontmatter and `Links` to `[[wikilinks]]`.
+
+| Type | Role |
+|------|------|
+| **`NodeKind`** | Classifies a node: the structural spine (Organization → Project → Repo/Server) plus the documentary kinds and the durable `Agent` node (per-agent private memory). |
+| **`Node`** | One unit of memory: a stable `Key`, a `Kind`, human `Title`/`Body` (markdown), outbound `Links`, and flat `Meta` (dates, status, tags). |
+| **`Link`** | A directed, typed edge to another node, identified by its `Key`. |
+| **`Query`** | Selects nodes without knowing their `Key`. An empty `Query` matches nothing useful; callers set at least `Text` or `Kinds`. |
+| **`Subgraph`** | A `Recall` result: the root node plus every node reachable within the requested depth and the edges connecting them. |
+
+### Storage-neutral → markdown
+
+```text
+Node.Meta   → YAML frontmatter
+Node.Links  → [[wikilinks]]
+Node.Body   → the file's markdown body
+```
+
+The contract mentions no files: a remote memory backend could just as well store
+in a graph database. The Obsidian vault is simply the official implementation.
+
+## Memory scope (shared vs private)
+
+`MemoryScope` (P1) expresses the sharing policy **over the existing graph** — not
+a new port. A game's durable memory hangs under the shared `Project` node (every
+agent of the game recalls it); an agent's learned skills hang under its own
+`Agent` node (private to that agent). Both roots (`projects/<project>/`,
+`agents/<agent>/`) are created in the vault at session start. See
+[Memory scope](/en/architecture/memory) and [Learning](/en/architecture/learning).
+
+## See also
+
+- [Memory (architecture)](/en/architecture/memory) — the vault, scopes, recall.
+- [Learning](/en/architecture/learning) — the write side, consolidation.
+- [The plugin model](/en/plugins/model) — discovery, factories.
+- [Orchestrator](/en/plugins/orchestrator) — who drives recall/record.

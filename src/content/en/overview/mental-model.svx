@@ -1,0 +1,95 @@
+# The mental model
+
+Herrscher has exactly **one job**: route. Someone says something on a channel →
+the platform figures out which agent session that conversation belongs to →
+forwards it to a model → posts the answer back. The domain in the middle
+(`core`) never knows *who* is speaking or *which* model answers. It only knows
+the **ports** declared in `contracts`.
+
+```mermaid
+flowchart LR
+    U["Human"] -->|speaks| CH["Channel<br/>(Discord / terminal)"]
+    CH -->|which session?| ROUTE["Herrscher<br/>(the router)"]
+    ROUTE -->|forwards the prompt| M["Model<br/>(Claude, …)"]
+    M -->|answer| ROUTE
+    ROUTE -->|posts| CH
+    CH --> U
+```
+
+## The two facts that hold everything together
+
+Two invariants structure the entire architecture. Everything else follows from
+them.
+
+### 1. `contracts` is the authority
+
+The `contracts` package dictates the shape every plugin must implement, and
+contains **zero** platform-specific mechanics. No "Discord", no "Claude" — just
+neutral ports and neutral types. It is the single source of truth: if a behaviour
+is not expressed as a `contracts` port, the core does not know about it.
+
+### 2. All dependency arrows point toward `contracts`
+
+The core (`core`) depends on no edge; the edges depend on no core. Only the host
+(the binary's `main`) ever sees both concrete types at once, in a single wiring
+file.
+
+```mermaid
+flowchart TB
+    GW["Gateway<br/>(channel)"] -- implements --> C{{"contracts<br/>ports + neutral types"}}
+    BE["Backend<br/>(model)"] -- implements --> C
+    MEM["Memory"] -- implements --> C
+    ORCH["Orchestrator"] -- implements --> C
+    CORE["core<br/>the agnostic domain"] -- consumes --> C
+    HOST["herrscher<br/>the only main()"] -- wires --> CORE
+    HOST -- "blank-imports + rebuilds" --> GW
+    HOST -- "blank-imports + rebuilds" --> BE
+```
+
+This is **the golden rule**: everything points *in* toward `contracts`. That is
+what makes the edges swappable and the domain stable. Neither the host nor `core`
+ever imports a concrete adapter — there is no `dctl` anywhere in this module. The
+invariant is enforced by purity tests (`TestHostPurity`, `TestCorePurity`) which
+fail the build if a concrete client ever leaks in.
+
+For the full architectural view of this principle, see
+[Hexagonal architecture](/en/architecture/hexagonal).
+
+## The high-level concepts
+
+Four notions are enough to reason about Herrscher.
+
+| Concept | What it is |
+|---------|-----------|
+| **Session** | The unit of work: a channel + an agent + (optionally) an isolated git worktree, supervised by a long-lived bridge. Every conversation belongs to exactly one session. |
+| **Worktree** | An isolated git working tree, branched on `session/<name>`, in which the agent edits real code without touching the main checkout. Created at session creation, removed at close (unless `shared:true`). |
+| **Gateway** | The channel plugin (the inbound edge). It translates the chat platform (Discord, terminal) to and from the neutral ports. The host is **gateway-agnostic**: it only ever talks through the `Gateway` port. |
+| **Backend** | The model plugin (the outbound edge). It turns one inbound prompt into a reply. The host neither knows nor cares which model answers. |
+
+On top of these sit the persistence and policy layers:
+
+- **Memory** — the persistent-recall port: a durable knowledge graph (the
+  Obsidian plugin uses a markdown vault). Optional; without it the bridge runs
+  transcript-only.
+- **Orchestrator** — the conversation-policy port: it decides *how* a turn is run
+  (rolling transcript, summarisation, memory scope, learning).
+
+## A message's journey, in one sentence
+
+The **daemon (hub)** owns all gateway I/O. Each session's driver polls every
+bound gateway for input, serializes those inputs through a per-session FIFO, and
+hands one input frame per turn to a **bridge** (a pure runner) over a persistent
+control socket. The bridge talks only to the backend; it streams the turn's
+events back over the same socket, and the hub fans them out to every bound
+gateway.
+
+One turn is active at a time: the next queued input is sent only after the
+current turn ends. For the full detail, see
+[How a message flows](/en/architecture/message-flow).
+
+## Where to go next
+
+- The architectural foundation: [Hexagonal architecture](/en/architecture/hexagonal).
+- The catalogue of ports: [The contracts ports](/en/reference/ports).
+- A session's lifecycle: [Session lifecycle](/en/architecture/session-lifecycle).
+- Inter-session coordination: [Coordination](/en/architecture/coordination).

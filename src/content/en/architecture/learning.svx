@@ -1,0 +1,71 @@
+# Learning (the write side)
+
+The [memory scope](/en/architecture/memory) — shared project root and private agent
+root — is also the **write** axis. By default an agent only *recalls* durable memory;
+turning on **learning** lets it *grow* that memory by consolidating a session's work
+into new scoped nodes.
+
+> Learning is **opt-in and off by default**. With no extractor configured the
+> orchestrator stays the plain `Curator` and a deployment is **byte-for-byte
+> unchanged**.
+
+## Enabling learning per session
+
+Enable it per session at `session create`. The supervisor forwards each param as a
+**bridge flag**, which the bridge threads into the **orchestrator config**:
+
+| `session create` param | bridge flag | orchestrator config key | meaning |
+|---|---|---|---|
+| `extractor` | `--extractor NAME` | `memory.extractor` | Names a registered curation extractor — **the switch that turns learning on**. |
+| `journal` | `--journal PATH` | `memory.journal` | The call journal `Consolidate` reads (worktree-relative ok). |
+| `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | Run `Consolidate` every N turns (`0` = manual only). |
+
+## Curator vs Learner
+
+- With **no extractor**, the orchestrator is a plain **`Curator`**: it recalls and
+  primes memory, but never writes.
+- With an **extractor named**, the orchestrator becomes a **`Learner`**: every
+  `consolidate-every` turns it runs the extractor over the journal and persists each
+  candidate under the right scope.
+
+## Where facts and skills land
+
+The extractor's candidates split by scope, mirroring the recall-side split:
+
+| Kind | Scope root | Contract helper |
+|------|-----------|-----------------|
+| **Facts** | shared project root `projects/<project>` | `RecordShared` |
+| **Skills** | private agent root `agents/<agent>` | `RecordPrivate` |
+
+`RecordShared` upserts a node and links it under the project root, making it visible
+to every agent of the project. `RecordPrivate` links under the agent root, keeping it
+private — and with no agent in scope it **falls back to shared** so a fact is never
+dropped on the floor.
+
+## No default extractor ships — the moat
+
+The heuristics that decide **what is worth remembering** are the closed part of the
+moat. This repo wires only the **seam**:
+
+- An empty or unknown `extractor` name **fails open** to the plain `Curator` (no
+  learning) rather than erroring.
+- A concrete extractor is plugged in by **blank import**, like any other plugin.
+
+## Policy
+
+- **Multi-writer.** Shared project memory is written by *every* agent of the project —
+  an agent fleet co-curates one project graph.
+- **Collision → shared wins.** If the same key is both shared and private, scoped
+  recall surfaces the shared copy and drops the private duplicate (`mergeSubgraphs`,
+  see [memory](/en/architecture/memory)).
+- **Idempotent.** `Consolidate` re-runs every N turns over the same journal, but a
+  per-session **`seen` set** skips already-persisted keys — re-running adds no
+  duplicate facts/skills, and is a no-op when nothing new is extracted.
+
+## Related
+
+- [Memory & vault](/en/architecture/memory) — the recall side of the same scope.
+- [Orchestrator plugin](/en/plugins/orchestrator) — where `Curator`/`Learner` live and
+  the extractor is wired.
+- [Durable agents](/en/architecture/durable-agents) — the agent whose private skills
+  learning grows.

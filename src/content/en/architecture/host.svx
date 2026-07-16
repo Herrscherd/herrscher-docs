@@ -1,0 +1,86 @@
+# host, the composition root
+
+The **host** is the only `main()` in all of Herrscher. It is the **composition
+root**: the single place that sees both the domain
+([`core`](/en/architecture/core)) and the plugins' concrete types, and bolts them
+together in one wiring file. Everything else — the core, the edges — knows only
+[`contracts`](/en/architecture/contracts).
+
+Files: `main.go`, `serve.go`, … at the repo root, plus `manage/` (the plugin
+composition CLI) and the generated `plugins.go`.
+
+## The only main()
+
+There is one binary and one `main()`. The host:
+
+1. **Wires the core.** It builds the supervisor, the command registry, and the
+   multi-gateway hub (`host.RunHub`), and hands live ports to the core.
+2. **Blank-imports the plugins.** The generated `plugins.go` lists blank imports
+   of the plugin packages between the `herrscher:plugins` / `herrscher:end`
+   markers. Each import triggers the plugin's `init()`, which self-registers into
+   `contracts.Default`. The host then queries the registry by category and
+   instantiates what it needs with live config.
+
+This is the [xcaddy] pattern: adding a plugin = a blank import + a rebuild, no
+dynamic loading.
+
+[xcaddy]: https://github.com/caddyserver/xcaddy
+
+## Gateway-agnostic
+
+The host is **gateway-agnostic**: it imports **zero** `dctl` (the concrete Discord
+client) and drives every chat platform only through the `Gateway` port. This
+invariant is guarded by `TestHostPurity`, which fails the build if a concrete
+client leaks into the host.
+
+Concretely: the host emits only **abstract semantic events** (turn received,
+reply, mid-turn reset, and an `abandoned` signal when a turn ends without a reply).
+It **never** picks an emoji, a reaction, or platform-specific presentation — each
+gateway decides how to display. Rich presentation lives in the gateway, never in
+the host. See [how a message flows](/en/architecture/message-flow).
+
+## The SessionControl seam
+
+How does a gateway drive the session lifecycle without the core learning its
+command surface? Through the neutral **`SessionControl`** seam:
+
+- The **hub** implements `SessionControl`.
+- A gateway receives it via `SessionControlReceiver`: after the hub is built, the
+  host calls `BindSessionControl` once on any gateway that implements it.
+- The gateway formats its platform input (e.g. a Discord slash interaction) into a
+  **neutral argv** and dispatches it through `SessionControl`.
+
+So the core never learns the gateway's command surface and stays platform-agnostic.
+All slash handling (including the `/allow` permission lists) lives in the gateway
+plugin; the daemon only ever sees neutral argv.
+
+## Neutral argv dispatch
+
+Operator commands run through a neutral `contracts.Cmd` registry, reachable two
+ways:
+
+| Surface | How |
+|---------|-----|
+| **Operator CLI** | `herrscher session create\|close\|list\|who`, `herrscher service restart\|update`, `herrscher set home\|source` — dispatches directly |
+| **Discord gateway** | binds the same commands as slash commands, translates each interaction into neutral argv and dispatches via the `SessionControl` seam |
+
+A command is declared once — a namespaced `Path`, its `Params`, and the `Run`
+handler — and a format (the CLI today, a gateway binding later) resolves an
+invocation to it. The handler is opaque: whatever `Run` closes over (a Discord
+client, a backend), the registry stays agnostic of it.
+
+## SessionControl and platform driving
+
+The host drives platforms **only** through the `Gateway` port. There is no raw
+channel verb in the host: all chat I/O goes through the active gateway plugin's
+`Gateway` port; the low-level Discord poking lives in `dctl`, consumed by the
+gateway plugin alone.
+
+## Further reading
+
+- [The two run modes](/en/architecture/run-modes) — `serve` (the daemon) and
+  `bridge` (the pure runner).
+- [How a message flows](/en/architecture/message-flow) — what the hub fans out.
+- [core, the agnostic domain](/en/architecture/core) — what the host wires.
+- [Managing plugins](/en/guide/managing-plugins) — `init` / `plugin` / `update` /
+  `install` and `plugins.go`.

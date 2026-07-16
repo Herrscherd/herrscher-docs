@@ -1,0 +1,123 @@
+# Writing your own plugin
+
+Adding a capability to Herrscher means writing a Go module that **implements a
+`contracts` port**, adding it by blank import, and rebuilding. No dynamic loading,
+no domain change. This page is the full step-by-step.
+
+## The step-by-step
+
+```mermaid
+flowchart LR
+    A["1. implement<br/>a contracts port"]
+    B["2. register<br/>in init()"]
+    C["3. blank import<br/>in plugins.go"]
+    D["4. go build"]
+    A --> B --> C --> D
+```
+
+### 1. Implement a `contracts` port
+
+Pick the category and implement its port. A gateway builds a `GatewaySet`, a
+backend implements `Backend`, and so on. See the [gateway](/en/plugins/gateway),
+[backend](/en/plugins/backend), [memory](/en/plugins/memory),
+[orchestrator](/en/plugins/orchestrator) pages for the signatures.
+
+### 2. Register a factory in `init()`
+
+A **factory** (not an instance) is registered in `init()`, which lets the plugin
+announce itself before runtime config exists (the xcaddy pattern). Provide the
+`Manifest` (with the `Category`) and `Capabilities`, and **exactly one** non-nil
+factory, consistent with `Manifest.Category`:
+
+```go
+package myslackgw
+
+import "github.com/Herrscherd/herrscher-contracts"
+
+func init() {
+    contracts.Register(contracts.Plugin{
+        Manifest: contracts.Manifest{
+            Kind:     "slack",
+            Category: contracts.CategoryGateway,
+            Capabilities: contracts.Capabilities{ /* … */ },
+        },
+        GatewayFactory: New, // or BackendFactory for a backend
+    })
+}
+
+// New builds a live instance from runtime config.
+func New(cfg contracts.PluginConfig) (contracts.GatewaySet, error) {
+    token := cfg.Get("token") // reads only the keys it knows
+    // …
+    return contracts.GatewaySet{Gateway: g /*, Reader, Admin, Prober … */}, nil
+}
+```
+
+`GatewayFactory` and `BackendFactory` build a live plugin instance from runtime
+config. Registering a factory (not an instance) is what lets a plugin announce
+itself in `init()` before any token or command is known.
+
+### 3. Add the blank import in `plugins.go`
+
+The host keeps its import list between the `herrscher:plugins` / `herrscher:end`
+markers. Add the blank-import line there:
+
+```go
+// plugins.go
+import (
+    // herrscher:plugins
+    _ "github.com/Herrscherd/herrscher-discord-gateway"
+    _ "github.com/Herrscherd/herrscher-claude-backend"
+    _ "github.com/acme/herrscher-slack-gateway"   // ← your plugin
+    // herrscher:end
+)
+```
+
+You can do this by hand, or let the manage verb do it:
+
+```bash
+herrscher plugin add github.com/acme/herrscher-slack-gateway
+```
+
+`herrscher plugin add` blank-imports the module, runs `go get`, `go mod tidy`,
+then rebuilds — and restores `plugins.go` if the build fails.
+
+### 4. `go build`
+
+```bash
+go build -o herrscher .
+```
+
+At startup, the host queries `contracts.Default` by category and instantiates your
+factory with live config. Your plugin is discovered with no plugin-specific
+wiring.
+
+## Manifest + Capabilities
+
+The `Manifest` is what a plugin announces about itself (in Phase 1 it becomes the
+NATS self-registration payload; the shape stays identical). `Capabilities` are the
+**single source of truth** the degrading decorator reads to rabat unsupported
+actions (no separate `Capabilities()` method on the port). The optional ports of a
+`GatewaySet` (`Reader`, `Admin`, `Prober`) may be nil; the host degrades via
+`contracts.Degrade`.
+
+## `herrscher plugin add` and the other verbs
+
+The same binary manages its own plugin composition (the `manage/` package):
+
+```bash
+herrscher plugin list                                  # compiled-in plugins
+herrscher plugin add github.com/acme/slack-gateway     # blank-import, go get, tidy, build
+herrscher plugin remove github.com/acme/slack-gateway
+herrscher update                                       # go get -u every plugin, tidy, rebuild
+```
+
+See [Managing plugins](/en/guide/managing-plugins) for the full verbs
+(`init` / `plugin` / `update` / `install`).
+
+## See also
+
+- [The plugin model](/en/plugins/model) — discovery, plain vs smart.
+- [Managing plugins](/en/guide/managing-plugins) — `init` / `plugin` / `update` / `install`.
+- [reference/ports](/en/reference/ports) — all the port signatures.
+- [Hexagonal architecture](/en/architecture/hexagonal) — why it works.

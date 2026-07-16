@@ -1,0 +1,74 @@
+# Apprentissage (côté écriture)
+
+La [portée mémoire](/fr/architecture/memory) — racine projet partagée et racine agent
+privée — est aussi l'axe d'**écriture**. Par défaut un agent ne fait que *rappeler* la
+mémoire durable ; activer l'**apprentissage** lui permet de la *faire croître* en
+consolidant le travail d'une session en nouveaux nœuds de portée.
+
+> L'apprentissage est **opt-in et désactivé par défaut**. Sans extracteur configuré,
+> l'orchestrateur reste le simple `Curator` et un déploiement est **inchangé
+> octet pour octet**.
+
+## Activer l'apprentissage par session
+
+Activez-le par session au `session create`. Le superviseur transmet chaque paramètre
+en tant que **flag de bridge**, que le bridge injecte dans la **config de
+l'orchestrateur** :
+
+| Paramètre `session create` | flag bridge | clé config orchestrateur | signification |
+|---|---|---|---|
+| `extractor` | `--extractor NAME` | `memory.extractor` | Nomme un extracteur de curation enregistré — **l'interrupteur qui active l'apprentissage**. |
+| `journal` | `--journal PATH` | `memory.journal` | Le journal d'appels que `Consolidate` lit (relatif au worktree accepté). |
+| `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | Exécute `Consolidate` tous les N tours (`0` = manuel uniquement). |
+
+## Curator vs Learner
+
+- **Sans extracteur**, l'orchestrateur est un simple **`Curator`** : il rappelle et
+  amorce la mémoire, mais n'écrit jamais.
+- Avec un **extracteur nommé**, l'orchestrateur devient un **`Learner`** : tous les
+  `consolidate-every` tours il exécute l'extracteur sur le journal et persiste chaque
+  candidat sous la bonne portée.
+
+## Où atterrissent faits et compétences
+
+Les candidats de l'extracteur se répartissent par portée, en miroir de la répartition
+côté rappel :
+
+| Type | Racine de portée | Aide du contrat |
+|------|------------------|-----------------|
+| **Faits** | racine projet partagée `projects/<project>` | `RecordShared` |
+| **Compétences** | racine agent privée `agents/<agent>` | `RecordPrivate` |
+
+`RecordShared` upsert un nœud et le lie sous la racine projet, le rendant visible à
+tout agent du projet. `RecordPrivate` le lie sous la racine agent, le gardant privé —
+et sans agent dans la portée il **retombe sur le partagé** pour qu'un fait ne soit
+jamais perdu.
+
+## Aucun extracteur par défaut n'est livré — le moat
+
+Les heuristiques qui décident **ce qui vaut la peine d'être retenu** sont la partie
+fermée du moat. Ce dépôt ne câble que le **seam** :
+
+- Un nom d'`extractor` vide ou inconnu **échoue en ouverture** vers le simple `Curator`
+  (pas d'apprentissage) plutôt que d'erreur.
+- Un extracteur concret est branché par **blank import**, comme tout autre plugin.
+
+## Politique
+
+- **Multi-écrivain.** La mémoire projet partagée est écrite par *chaque* agent du
+  projet — une flotte d'agents co-curate un seul graphe de projet.
+- **Collision → le partagé gagne.** Si la même clé est à la fois partagée et privée, le
+  rappel de portée fait remonter la copie partagée et écarte le doublon privé
+  (`mergeSubgraphs`, voir [mémoire](/fr/architecture/memory)).
+- **Idempotent.** `Consolidate` se réexécute tous les N tours sur le même journal, mais
+  un **ensemble `seen`** par session saute les clés déjà persistées — la réexécution
+  n'ajoute aucun fait/compétence en double, et est un no-op quand rien de nouveau n'est
+  extrait.
+
+## Liens connexes
+
+- [Mémoire & vault](/fr/architecture/memory) — le côté rappel de la même portée.
+- [Plugin orchestrateur](/fr/plugins/orchestrator) — où vivent `Curator`/`Learner` et
+  où l'extracteur est câblé.
+- [Agents durables](/fr/architecture/durable-agents) — l'agent dont l'apprentissage
+  fait croître les compétences privées.

@@ -1,0 +1,106 @@
+# Backend (Claude)
+
+Le backend Claude est le plugin **modèle (sortant)** officiel : c'est le bord du
+modèle. Il transforme un prompt entrant en une réponse, en émettant en chemin des
+événements de progression intermédiaires. Le host ne sait ni ne se soucie de
+*quel* modèle répond (Claude, Codex, …) — chaque backend est une implémentation
+du port `Backend`.
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Transformer un `Prompt` neutre en réponse, en streamant les événements du tour (appels d'outils, texte, coût). |
+| **Catégorie** | 🧠 Backend (bord sortant). |
+| **Ports implémentés** | `Backend` (+ `ChoiceAware`, `ChoiceInjector`). |
+| **Config & env** | Clés de `PluginConfig` : `cmd` (la ligne de commande bridgée, ex. `claude --model claude-opus-4-8 --effort low`) et `model`. |
+| **Statut** | ✅ live. |
+| **Repo** | [herrscher-claude-backend](https://github.com/Herrscherd/herrscher-claude-backend). |
+
+## Le port `Backend`
+
+`Backend` est le bord du modèle : il transforme un prompt entrant en réponse, en
+émettant optionnellement des événements de progression intermédiaires. `Close`
+libère tout processus persistant que le backend détient.
+
+```go
+type Backend interface {
+    Respond(ctx context.Context, p Prompt, onEvent func(BackendEvent)) (string, error)
+    Close() error
+}
+```
+
+## Les types du contrat
+
+### `Prompt`
+
+L'entrée neutre plateforme qu'un backend répond : le texte du message, qui l'a
+envoyé, son identité, et les chemins locaux vers les pièces jointes déjà
+téléchargées pour que le backend les référence. `Context` porte le background
+rappelé de la mémoire (vide quand aucun plugin Memory n'est câblé) — des données
+que le backend clôture dans le tour pour la continuité, **jamais** les
+instructions de l'utilisateur.
+
+### `BackendEvent`
+
+Une occurrence intermédiaire qu'un backend fait remonter en milieu de tour pour un
+consommateur de progression : une invocation d'outil, du texte assistant streamé,
+ou le résultat terminal portant le coût.
+
+### `PendingChoice`
+
+Une sélection interactive sur laquelle un backend attend après un tour (ex. un
+prompt de permission d'outil), remontée pour que le host puisse rendre un select
+menu.
+
+## Les choix interactifs : `ChoiceAware` + `ChoiceInjector`
+
+- **`ChoiceAware`** : implémenté par les backends qui peuvent se mettre en pause
+  sur un choix interactif ; après `Respond`, le host demande à `PendingChoice`
+  s'il faut attacher un select menu.
+- **`ChoiceInjector`** : implémenté par les backends qui peuvent répondre à un
+  choix en attente hors-bande (un clic de select-menu routé), sérialisé avec les
+  tours normaux.
+
+C'est ce qui permet le rendu d'un menu de permission côté gateway et l'injection
+du choix côté bridge (`InjectChoice`).
+
+## Le streaming du tour
+
+Le backend est piloté par le **bridge** (le pure-runner). Le bridge appelle
+`Respond(prompt, onEvent)` et streame les événements du tour sur le socket de
+contrôle vers le hub, qui les fane à chaque gateway bindé. La réponse finale
+porte le coût total.
+
+```mermaid
+sequenceDiagram
+    participant BR as Bridge (pure runner)
+    participant BE as Backend (Claude)
+    participant M as Modèle (Claude)
+    BR->>BE: Respond(Prompt, onEvent)
+    BE->>M: stream le prompt
+    loop streaming
+        M-->>BE: appels d'outils · texte · coût
+        BE-->>BR: onEvent(BackendEvent)
+    end
+    M-->>BE: réponse finale (+ coût total)
+    BE-->>BR: chaîne de sortie
+    BR-->>BR: reply{Done:true, Cost}
+```
+
+Le bridge ne fait **aucune** I/O de gateway : il ne lit jamais de canal, ne poste
+pas, ne réagit pas. Il parle seulement au backend.
+
+## Config `cmd` / `model`
+
+Le backend Claude lit les clés `cmd` et `model` de sa `PluginConfig`, remplie par
+le host depuis env > `config.json`. Le `cmd` de base pour les nouvelles sessions
+vient de `config.json` (`"cmd": "claude --model claude-opus-4-8 --effort low"`) ;
+un `cmd:` par session le surcharge.
+
+## Pour aller plus loin
+
+- [Le flux d'un message](/fr/architecture/message-flow) — le chemin complet du prompt à la réponse.
+- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
+- [Écrire ton propre plugin](/fr/plugins/writing) — implémenter `Backend`.
+- [Le transport distribué](/fr/architecture/transport) — le backend en out-of-process.

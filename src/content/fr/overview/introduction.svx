@@ -1,0 +1,62 @@
+# Herrscher
+
+**Un pont auto-hébergé entre un salon de chat et un agent IA.** Tu lances un
+seul daemon. Il met un bot en ligne 24/7, expose des commandes slash pour créer
+des **sessions** isolées, et pour chaque session il transforme tes messages en
+prompts, interroge un modèle, et renvoie la réponse — en streamant l’activité des
+outils et le coût au fil de l’eau. Chaque session peut tourner dans son propre
+git worktree : l’agent travaille sur du vrai code, en isolation.
+
+C’est le **binaire unique** : le domaine agnostique (`core`), la composition root
+et le daemon, et la CLI de gestion des plugins vivent tous ici dans un seul
+module. Les bords interchangeables — le gateway de salon, le backend modèle, la
+mémoire et l’orchestrateur — restent dans leurs propres repos et sont compilés
+dedans. Le host lui-même est **gateway-agnostique** : il n’importe aucun `dctl`
+(le client Discord concret) et pilote les plateformes de chat uniquement via le
+port `Gateway` de `contracts` — un invariant gardé par des tests de pureté
+(`TestHostPurity`, `TestCorePurity`).
+
+> Construit en architecture hexagonale : un paquet de contrats étroit au centre,
+> des bords interchangeables (le salon, le modèle), un domaine agnostique, et un
+> host qui les boulonne ensemble. Remplacer Discord par Slack, ou Claude par un
+> autre modèle, est un changement de câblage d’**un seul fichier** — jamais une
+> réécriture du domaine.
+
+## Architecture en un coup d’œil
+
+```mermaid
+flowchart TB
+    subgraph plugins_in["BORD ENTRANT · plugins de salon"]
+        GW["🔌 Gateway<br/>herrscher-discord-gateway"]
+    end
+    subgraph plugins_out["BORD SORTANT · plugins de modèle"]
+        BE["🧠 Backend<br/>herrscher-claude-backend"]
+    end
+    subgraph plugins_aux["BORDS AUX · recall + policy"]
+        MEM["🗄️ Memory<br/>herrscher-obsidian-memory"]
+        ORCH["🪢 Orchestrator<br/>herrscher-orchestrator"]
+    end
+    CONTRACTS{{"contracts<br/>ports + types neutres"}}
+    CORE["core<br/>le domaine agnostique"]
+    HOST["herrscher<br/>la seule main()"]
+    GW -- implémente --> CONTRACTS
+    BE -- implémente --> CONTRACTS
+    MEM -- implémente --> CONTRACTS
+    ORCH -- implémente --> CONTRACTS
+    CORE -- consomme --> CONTRACTS
+    HOST -- câble --> CORE
+    HOST -- "blank-import + rebuild" --> GW
+    HOST -- "blank-import + rebuild" --> BE
+```
+
+**La règle d’or**, ce sont les flèches ci-dessus : tout pointe *vers* `contracts`.
+C’est ce qui rend les bords interchangeables et le domaine stable. Ni le host ni
+`core` n’importent jamais un adaptateur concret.
+
+## Par où commencer
+
+- Nouveau sur le projet ? Lis [Le modèle mental](/fr/overview/mental-model).
+- Tu veux comprendre le fonctionnement en profondeur ? La section
+  [Architecture](/fr/architecture/hexagonal).
+- Tu cherches un plugin précis ? La [référence des plugins](/fr/plugins/model).
+- Tu veux juste l’installer et le lancer ? Le [guide d’installation](/fr/guide/installation).

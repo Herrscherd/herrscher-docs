@@ -1,0 +1,82 @@
+# Inter-session coordination
+
+A session's agent can spin up, hand off to, and collect other sessions **without any
+human in the loop**. It signals an intent by ending its reply with a single
+**trailer** — one line, the reply's very last, prefixed with `⟢`. The hub parses that
+trailer after the turn and a **deterministic coordinator** executes it. Each trailer
+maps one-to-one onto a method of the `Coordinator` port in
+[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts).
+
+The agent only *signals* intent; the **host validates** and the **Coordinator
+executes**. No LLM judgment ever enters the host — see capability routing below.
+
+## The trailers
+
+| Trailer | Shape | Effect |
+|---------|-------|--------|
+| `⟢ done:` | `<summary>` | Report result back to the parent that delegated this session. |
+| `⟢ delegate:` | `<agent> — <task>` | Spawn a worker on `agent`; the lead stays alive, the worker reports back with `⟢ done`. |
+| `⟢ fanout:` | `<agent> — <task1> ;; <task2> …` | Spawn a whole cohort of workers on one agent, one per task. |
+| `⟢ route:` | `<task>` | Let the **host** pick the best-matching agent by capability — no agent named. |
+| `⟢ seal:` | `<N>` | Declare the expected cohort size, turning a best-effort join into a deterministic barrier at `N`. |
+| `⟢ merge:` | `<worker>` | Merge a finished worker's worktree back into the lead's. |
+| `⟢ handoff:` | `<agent> — <task>` | Hand the conversation to another agent (no result-back — a transfer, not a loan). |
+
+See the [trailer reference](/en/reference/trailers) for exact grammar and examples.
+
+## Priority — exactly one trailer acts per turn
+
+The hub checks trailers in a fixed **priority order** and the first match wins:
+
+```text
+done → delegate → fanout → route → seal → merge → handoff
+```
+
+Every outcome is echoed as a session status (`routé vers …`, `cohorte scellée à N`,
+`merge traité pour …`, or `… refusé: <reason>`), so the transcript records exactly
+what the coordination layer did.
+
+## Mapping to the `Coordinator` port
+
+Each trailer is the agent-facing signal for one typed request on the `Coordinator`
+port. `Coordinator` lives at the layer that **sees every session and drives the hub**
+(the host) — **not** the per-session
+[Orchestrator](/en/plugins/orchestrator) plugin, which only sees its own turns and
+holds no hub handle.
+
+| Trailer | Coordinator request | Meaning |
+|---------|--------------------|---------|
+| `⟢ done:` | `ReportRequest` | Worker W reports a summary; the coordinator delivers `{session/<W> branch ref + summary}` to W's parent. W stays alive (pure delivery — no teardown, no merge). |
+| `⟢ delegate:` | `DelegateRequest` | Lead L hands a task to a worker W branched off L's committed tip. L stays alive; W records L as parent for the result-back channel (Report). |
+| `⟢ fanout:` | `FanOutRequest` | The batch counterpart of `DelegateRequest`: one worker per task, all children of `FromSession` off its committed tip, all provisioned from the single agent `ToAgent`. |
+| `⟢ route:` | `RouteRequest` | A lead handing off a task WITHOUT naming the agent; the host picks the best-matching agent deterministically (capability match). |
+| `⟢ seal:` | `SealRequest` | A lead declaring how many workers its cohort expects, turning the best-effort join count into a deterministic barrier. |
+| `⟢ merge:` | `MergeRequest` | A merge L←W: the lead aggregates worker W's committed branch (`session/<W>`) into L's own worktree via a real git merge. Lead-initiated; W stays alive; no effect on join state. |
+| `⟢ handoff:` | `HandoffRequest` | A relay A→B: `FromSession` finishes and B (a `ToAgent` profile) continues the same committed work. `Task` seeds B's opening turn. |
+
+## Deterministic capability routing (`⟢ route:`)
+
+Capability routing **stays deterministic**. The host never asks an LLM which agent
+should handle a task — that would break the invariant that only agents judge.
+Instead:
+
+1. Each agent **declares its own capabilities** in an optional `TAGS` file in its
+   home — whitespace/comma-separated tokens, e.g. `network lua roblox`.
+2. On `⟢ route:`, the host **tokenizes the task text** and picks the agent whose tags
+   overlap it most.
+3. **Ties** break to the lexicographically smallest name.
+4. A task that matches **no** agent's tags is **refused** rather than sent to a
+   default.
+
+> The only judgment is the agent's own tags plus the lead's phrasing of the task —
+> the host merely scores. This is the same "only agents judge" invariant that keeps
+> the host free of any model dependency.
+
+## Related
+
+- [Trailer reference](/en/reference/trailers) — grammar, examples, edge cases.
+- [Session lifecycle](/en/architecture/session-lifecycle) — what a spawned worker
+  session actually is.
+- [Durable agents](/en/architecture/durable-agents) — the agents `delegate`/`fanout`/
+  `route`/`handoff` target, and the `TAGS` file.
+- [Ports reference](/en/reference/ports) — the full `Coordinator` interface.

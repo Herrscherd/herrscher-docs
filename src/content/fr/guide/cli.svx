@@ -1,0 +1,148 @@
+# Référence CLI
+
+`herrscher <commande>`. La sortie est délibérément **minimale** — des ids et des messages d'une ligne — pour qu'un agent lisant stdout dépense peu de tokens. C'est une philosophie de conception, pas un accident : l'hôte n'expose **aucun verbe de salon brut à lui**. Toute l'I/O de chat passe par le port `Gateway` du plugin gateway actif ; le poking Discord bas niveau vit dans `dctl`, consommé par le seul plugin gateway.
+
+## Commandes runtime
+
+| Commande | Ce qu'elle fait |
+|----------|-----------------|
+| `serve [flags]` | Le daemon Gateway toujours actif : supervision des bridges par session, endpoint de santé. |
+| `bridge -c CHANNEL --hub-socket SOCK [flags]` | Un backend pure-runner sur le socket de contrôle du daemon. Normalement spawné par `serve`. |
+| `session <create\|close\|list\|who> [flags]` | Gérer les sessions. |
+| `agent <create\|list> [flags]` | Gérer les agents compagnons durables. |
+| `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
+
+Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
+
+## `serve`
+
+Le daemon toujours actif (le hub multi-gateway, `host.RunHub`) que vous installez comme service. Il possède toute l'I/O gateway et supervise un enfant bridge pure-runner par session. Sur un TTY interactif il lance aussi sur le thread principal l'unique gateway lié qui implémente `Foreground` (la TUI terminal par défaut).
+
+```text
+herrscher serve [--config PATH] [--state FILE] [--health-addr ADDR]
+                [--status-channel ID] [--env-file PATH] [--instance SLUG]
+                [--cmd '…']
+```
+
+| Flag | Signification |
+|------|---------------|
+| `--config PATH` | Chemin vers `config.json` (voir [Configuration](/fr/guide/configuration)). |
+| `--state FILE` | Fichier d'état (`state.json`) tenant sessions + allowlist. |
+| `--health-addr ADDR` | Bind l'endpoint `/health` (ex. `:8787`). |
+| `--status-channel ID` | Salon pour l'embed de statut périodique. |
+| `--env-file PATH` | Fichier env explicite (autoritaire ; un échec de chargement est fatal). |
+| `--instance SLUG` | Slug de namespace pour les ressources partagées. |
+| `--cmd '…'` | Commande bridgée de base pour les nouvelles sessions. |
+
+Voir [Le mode d'exécution `serve`](/fr/architecture/run-modes) pour le flux de démarrage.
+
+## `bridge`
+
+Une boucle backend pure-runner sur le socket de contrôle du daemon. Normalement vous ne l'invoquez jamais à la main — le superviseur de `serve` le spawne par session dans le worktree de cette session. Il ne fait **aucune** I/O gateway : il ne lit jamais un salon, ne poste ni ne réagit.
+
+```text
+herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
+                 [--backend stream|oneshot] [--model M] [--session N]
+                 [--project P] [--agent A] …
+```
+
+| Flag | Signification |
+|------|---------------|
+| `-c CHANNEL` | Le salon que ce bridge sert. |
+| `--hub-socket SOCK` | Le socket de contrôle du daemon à composer. |
+| `--cmd '…'` | La ligne de commande du backend. |
+| `--backend stream\|oneshot` | Mode backend streaming vs one-shot. |
+| `--model M` | Modèle à passer au backend. |
+| `--session N` | Nom de session. |
+| `--project P` | Racine de scope mémoire partagée (voir [Scope mémoire](/fr/architecture/memory)). |
+| `--agent A` | Racine de scope mémoire privée (l'agent durable). |
+| `-v` | Force le niveau de log `debug`. |
+
+`--project` / `--agent` définissent le [scope mémoire](/fr/architecture/memory) ; le superviseur les enfile depuis le project/agent de la session. Voir [Le mode d'exécution `bridge`](/fr/architecture/run-modes).
+
+## `session`
+
+Gérer les sessions : créer un salon bridgé + worktree + backend (optionnellement provisionné depuis un [agent](/fr/architecture/durable-agents) durable), en fermer une, ou lister / inspecter les actives.
+
+```text
+herrscher session <create|close|list|who>
+    [--name N] [--project P] [--clone R] [--cmd '…']
+    [--backend stream|oneshot] [--shared] [--agent NAME] [--force]
+```
+
+| Sous-commande | Effet |
+|---------------|-------|
+| `create` | Créer un salon bridgé + worktree + backend. |
+| `close` | Arrêter le bridge, retirer le worktree, archiver le salon. |
+| `list` | Lister les sessions actives. |
+| `who` | Inspecter une session (qui peut la piloter ; les observateurs sont journalisés). |
+
+| Flag | Signification |
+|------|---------------|
+| `--name N` | Nom de session (requis pour créer). |
+| `--project P` | Choisir un repo existant dans votre workspace. |
+| `--clone R` | Forger un repo d'abord (gh/glab), puis l'utiliser. |
+| `--cmd '…'` | Commande par session (surcharge le `cmd` de `config.json`). |
+| `--backend stream\|oneshot` | Mode backend pour cette session. |
+| `--shared` | Sauter le worktree ; tourner dans la checkout principale. |
+| `--agent NAME` | Provisionner depuis un agent compagnon durable (nécessite un worktree isolé). |
+| `--force` | Sur `close`, supprimer un worktree avec du travail non committé. |
+
+Voir [Cycle de vie de session](/fr/architecture/session-lifecycle) pour la machine à états et la sémantique `project:` / `clone:` / `shared:` / `agent:`.
+
+## `agent`
+
+Gérer les [agents](/fr/architecture/durable-agents) compagnons durables : un home avec persona + MCP + réglages zéro-prompt, matérialisé dans un worktree de session via `session create --agent`.
+
+```text
+herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
+```
+
+| Flag | Signification |
+|------|---------------|
+| `--name N` | Le nom de l'agent (son home est `<stateDir>/agents/<name>/`). |
+| `--soul '…'` | Amorce la persona (`SOUL.md`) ; une persona compagnon par défaut si omise. |
+| `--mcp '…'` | Une ligne de commande de serveur MCP stdio ; le premier token est à la fois le nom du serveur et la commande. `{{WORKTREE}}` est substitué au moment du provisioning. |
+
+Le gateway Discord lie les mêmes verbes que `/agent create` / `/agent list`.
+
+## `service`
+
+Gérer le daemon comme service OS natif.
+
+```text
+herrscher service <install|uninstall|status|restart|update>
+    [--cmd '…'] [--health-addr ADDR] [--env-file PATH]
+    [--source DIR] [--no-pull]
+```
+
+| Sous-commande | Effet |
+|---------------|-------|
+| `install` | Écrire une unité native + template de secrets `0600`. |
+| `uninstall` | Désactiver + retirer l'unité (laisse config/secrets). |
+| `status` | Montrer le statut du service. |
+| `restart` | Redémarrer le service (hors-bande sur Linux via `systemd-run`). |
+| `update` | `git pull --ff-only`, recompiler le binaire installé, redémarrer. |
+
+| Flag | Signification |
+|------|---------------|
+| `--cmd '…'` | Commande bridgée de base inscrite dans l'unité. |
+| `--health-addr ADDR` | Bind de l'endpoint de santé. |
+| `--env-file PATH` | Fichier de secrets que le service source. |
+| `--source DIR` | Checkout depuis laquelle `update` recompile. |
+| `--no-pull` | Sur `update`, recompiler depuis la source locale seulement (pas de `git pull`). |
+
+Détails complets par OS sur [Service système](/fr/guide/service).
+
+## Environnement
+
+Le plugin gateway actif déclare lui-même ses variables requises (le gateway Discord a besoin de `DISCORD_BOT_TOKEN`) ; l'hôte les résout génériquement. Les variables communes et le réglage logging/transport sont catalogués dans la [Référence environnement](/fr/reference/env). Toutes peuvent être fournies via le `.env` racine (voir [Configuration](/fr/guide/configuration)).
+
+## La surface de commandes, deux voies
+
+Les commandes opérateur passent par un registre neutre `contracts.Cmd`, accessible de deux façons :
+
+- Le **CLI** opérateur (`herrscher session create|close|list|who`, `herrscher service restart|update`, `herrscher set home|source`) les dispatche directement.
+- Le **gateway Discord** lie les mêmes commandes comme slash : il traduit chaque interaction en un argv neutre et le dispatche via le seam `contracts.SessionControl`, donc le core n'apprend jamais la surface de commandes Discord.
+
+Le daemon ne voit jamais qu'un argv neutre. Voir [Ports & contrats](/fr/reference/ports).

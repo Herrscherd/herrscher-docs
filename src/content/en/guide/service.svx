@@ -1,0 +1,96 @@
+# System service
+
+For an always-on deployment, don't run `serve` in the foreground — install a native OS service. `herrscher service install` writes a native unit for your OS and a `0600` secrets template. **It never bakes the token into the unit file.**
+
+## Install
+
+```bash
+./herrscher service install \
+  --cmd "claude --model claude-opus-4-8 --effort low" \
+  --health-addr :8787
+```
+
+| Flag | Meaning |
+|------|---------|
+| `--cmd '…'` | The base bridged command baked into the unit. |
+| `--health-addr ADDR` | The health endpoint bind. |
+| `--env-file PATH` | The secrets file the service sources. |
+| `--source DIR` | The checkout `service update` rebuilds from. |
+
+## Per-OS units
+
+`service install` writes a native unit appropriate to your platform:
+
+| OS | What it creates |
+|----|-----------------|
+| **Linux** | systemd **user** unit `~/.config/systemd/user/dctl.service` (`Restart=always`), enables it, runs `loginctl enable-linger` so it survives logout. |
+| **macOS** | launchd LaunchAgent `~/Library/LaunchAgents/com.vskstudio.dctl.plist` (`RunAtLoad`, `KeepAlive`). |
+| **Windows** | a Task Scheduler task `dctl` (on-logon trigger) wrapping `herrscher serve`. |
+
+## Scaffolded files
+
+It also scaffolds these (**never clobbering existing files**):
+
+| File | Purpose |
+|------|---------|
+| `~/.config/dctl/dctl.env` | The `0600` secrets file the service sources: `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `DCTL_OWNER_ID=`. |
+| `~/.config/dctl/config.json` | The config template (see [Configuration](/en/guide/configuration)). |
+
+Because the token lives only in `dctl.env` (which the service sources at runtime) and never in the unit, the unit file is safe to inspect and commit patterns around.
+
+## Fill the token and start
+
+```bash
+$EDITOR ~/.config/dctl/dctl.env      # set DISCORD_BOT_TOKEN
+./herrscher service restart
+./herrscher service status
+```
+
+| Command | Effect |
+|---------|--------|
+| `service restart` | Restart the service. |
+| `service status` | Show the current service status. |
+
+## Update an installed service
+
+```bash
+cd herrscher
+./herrscher service update           # git pull --ff-only, rebuild the installed binary, restart
+./herrscher service update --no-pull # rebuild from local source only
+```
+
+`service update` rebuilds the **installed** binary (not the one you invoked) and schedules the restart **out-of-band** — on Linux via `systemd-run` — so it survives the daemon being killed mid-restart.
+
+| Flag | Effect |
+|------|--------|
+| (default) | `git pull --ff-only` from `source`, rebuild, restart. |
+| `--no-pull` | Rebuild from local source only (no `git pull`). |
+
+This is the host-side update. To refresh the **plugin** modules instead, use `herrscher update` — see [Managing plugins](/en/guide/managing-plugins).
+
+## Uninstall
+
+```bash
+./herrscher service uninstall        # disable + remove the unit (leaves your config/secrets)
+```
+
+Uninstall disables and removes the unit but **leaves your `config.json` and `dctl.env`** in place, so a later reinstall picks up where you left off.
+
+## Lifecycle at a glance
+
+```mermaid
+flowchart LR
+    I["service install"] --> E["fill dctl.env<br/>(0600 secrets)"]
+    E --> R["service restart"]
+    R --> S["service status"]
+    S -.->|new code| U["service update<br/>(out-of-band restart)"]
+    U --> S
+    S -.->|remove| X["service uninstall<br/>(keeps config/secrets)"]
+```
+
+## See also
+
+- [Installation](/en/guide/installation) — build the binary before installing the service.
+- [Configuration](/en/guide/configuration) — the `config.json` fields and `.env` precedence.
+- [CLI reference](/en/guide/cli) — the full `service` flag table.
+- [Managing plugins](/en/guide/managing-plugins) — `herrscher install` builds then delegates to `service install`.

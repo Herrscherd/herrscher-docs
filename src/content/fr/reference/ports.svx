@@ -1,0 +1,153 @@
+# Les ports contracts
+
+Ce catalogue de référence recense les interfaces (les **ports**) et les types
+neutres déclarés dans le module
+[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts). C'est
+la source de vérité unique : chaque plugin implémente un ou plusieurs de ces
+ports, et le domaine (`core`) comme l'hôte ne parlent qu'à travers eux. Le
+paquet ne contient **aucune** logique et **aucune** dépendance de plateforme.
+
+Pour le principe de conception derrière ces ports, voir
+[L'architecture hexagonale](/fr/architecture/hexagonal) et
+[Le modèle mental](/fr/overview/mental-model).
+
+## Gateway — l'edge du canal (entrant)
+
+Le port qu'un plugin de plateforme de chat implémente. Méthode par méthode : le
+manager appelle toujours la méthode riche, et un décorateur dégradant
+(`Degrade`) rabat une action lorsque la capacité manque.
+
+| Port | Rôle |
+|------|------|
+| `Gateway` | Le port de messagerie sortant : `Post`, `Reply`, `React`, `Menu`, plus `Manifest`. Le manager appelle toujours la méthode riche. |
+| `ChannelSource` | Capacité optionnelle : crée un canal sous un parent (catégorie) ou ouvre un post de forum pour une nouvelle session. |
+| `ChannelReader` | Capacité optionnelle : lit les messages entrants d'un canal après un dernier id connu (`Read`). |
+| `ChannelAdmin` | Capacité optionnelle : administration du canal (archiver, renommer) à la fermeture de session. |
+| `CommandRegistrar` | Capacité optionnelle : le gateway enregistre son propre arbre de commandes (les slash Discord) et les traduit en argv neutre. |
+| `Prober` | Capacité optionnelle : sonde de santé / connectivité de la plateforme (le ping loop). |
+| `MenuRouter` | Capacité optionnelle : poste un menu de sélection lié à la session et route le clic vers la FIFO (`Pick`) pour les choix interactifs. |
+| `Responder` | Capacité optionnelle : voie de réponse dédiée pour livrer la réponse finale du tour. |
+| `EventSink` | Capacité optionnelle (« smart gateway ») : reçoit le flux d'événements brut du tour et le rend lui-même (progression, emojis, résumé) via `Emit`. |
+| `RoutedEventSink` | Comme `EventSink` mais pour un gateway rendant **plusieurs** conversations à la fois (le TUI multi-session) : chaque événement est tagué avec sa `Conversation` de destination (`EmitTo`). Le hub le préfère à `EventSink` quand il est présent. |
+| `Foreground` | Capacité optionnelle : un gateway qui doit posséder le thread principal du processus (un TUI qui prend stdin/stdout). `serve` en exécute au plus un, uniquement sur un TTY interactif ; quitter annule le daemon. |
+
+Les capacités optionnelles peuvent être **nil** : l'hôte enveloppe le gateway
+dans `Degrade` et rabat proprement l'action manquante. Voir
+[Le plugin Gateway](/fr/plugins/gateway).
+
+## Backend — l'edge du modèle (sortant)
+
+| Port | Rôle |
+|------|------|
+| `Backend` | Le port du modèle : transforme un prompt entrant en réponse via `Respond`, en émettant éventuellement des `BackendEvent` intermédiaires ; `Close` libère tout processus persistant. |
+| `ChoiceAware` | Implémenté par les backends qui peuvent se mettre en pause sur un choix interactif ; après `Respond` l'hôte demande le `PendingChoice` pour attacher un menu de sélection. |
+| `ChoiceInjector` | Implémenté par les backends qui peuvent répondre à un choix en attente hors-bande (un clic de menu routé), sérialisé avec les tours normaux (`InjectChoice`). |
+
+Voir [Le plugin Backend](/fr/plugins/backend).
+
+## Memory — rappel et persistance
+
+| Port | Rôle |
+|------|------|
+| `Memory` | Le port de rappel persistant : stocke un graphe de connaissances. L'hôte/orchestrateur ne pilote que des verbes passifs (`Record`, `Recall`, …) ; la curation vit au-dessus du port. |
+| `Provisioner` | Capacité Memory optionnelle : garantit l'existence des nœuds-racines qu'un `MemoryScope` désigne avant tout `Record`/`Recall`. Les appelants font un type-assert ; un proxy incapable de créer des racines est simplement ignoré. |
+| `CurationHook` | Le joint pour la curation proactive : l'**Orchestrator** l'implémente et pilote `Memory.Record` ; délibérément **pas** implémenté par le port `Memory`, qui reste passif. |
+
+Voir [Le plugin Memory](/fr/plugins/memory) et [Mémoire](/fr/architecture/memory).
+
+## Orchestrator — politique conversationnelle
+
+| Port | Rôle |
+|------|------|
+| `Orchestrator` | Le port de politique conversationnelle : il décide comment un tour est exécuté. L'hôte le pilote autour de chaque tour (`Context` amorce le backend avant, `Observe` enregistre après) et il possède la stratégie de curation au-dessus de `Memory`. Il est scopé à la session (un par session). |
+
+Voir [Le plugin Orchestrator](/fr/plugins/orchestrator).
+
+## Coordinator — coordination inter-sessions
+
+Le port de coordination inter-sessions. Il vit à la couche qui voit chaque
+session et pilote le hub (l'hôte), **pas** l'`Orchestrator` par session. L'agent
+ne signale qu'une intention ; l'hôte valide et le `Coordinator` exécute. Chaque
+intention correspond à un [trailer de coordination](/fr/reference/trailers).
+
+| Port / type | Rôle |
+|-------------|------|
+| `Coordinator` | Le port lui-même : exécute les intentions de coordination validées par l'hôte. |
+| `HandoffRequest` | Intent typé d'un relais A→B : `FromSession` termine et B (un profil `ToAgent`) continue le même travail commité. `Task` amorce le tour d'ouverture de B. |
+| `DelegateRequest` | Intent typé d'une délégation L→W : le lead L confie une tâche à un worker W branché sur le tip commité de L. L reste vivant et W enregistre L comme parent pour le canal de retour (`Report`). |
+| `ReportRequest` | Signal d'achèvement d'un worker W vers son lead : W rapporte un résumé ; le coordinateur livre {ref de branche `session/<W>` + résumé} au parent de W. Pure livraison — pas de teardown, pas de merge. |
+| `MergeRequest` | Intent typé d'un merge L←W : le lead L agrège la branche commitée du worker W (`session/<W>`) dans son propre worktree via un vrai merge git. Initié par le lead ; W reste vivant. |
+| `SealRequest` | Un lead déclare combien de workers sa cohorte attend, transformant le compte de join best-effort en barrière déterministe. |
+| `FanOutRequest` | Un lead engendre toute une cohorte en un seul signal : un worker par tâche, tous enfants de `FromSession`, tous provisionnés depuis l'unique agent `ToAgent`. Le pendant batch de `DelegateRequest`. |
+| `RouteRequest` | Un lead confie une tâche **sans** nommer l'agent : l'hôte choisit l'agent le mieux assorti de façon déterministe (match de capacités). Aucun jugement LLM n'entre dans l'hôte — c'est un pur score des tags déclarés contre le texte de la tâche. |
+
+Voir [Coordination](/fr/architecture/coordination).
+
+## SessionControl — le pilotage du cycle de vie
+
+Le joint neutre par lequel un gateway pilote le cycle de vie des sessions du hub
+en cours d'exécution. Le hub l'implémente ; un gateway le reçoit via
+`SessionControlReceiver` et l'appelle depuis ses propres gestionnaires de
+commandes, en formatant son entrée de plateforme en argv neutre — le cœur
+n'apprend jamais la surface de commandes du gateway.
+
+| Port / type | Rôle |
+|-------------|------|
+| `SessionControl` | Le port implémenté par le hub : `Create`, `Close`, `List`, `Who`, … pilotés à partir d'argv neutre. |
+| `SessionControlReceiver` | Le joint opt-in par lequel un gateway reçoit le `SessionControl` du hub (`BindSessionControl`, appelé une fois après construction). |
+| `CreateSession` | Spec typée pour `SessionControl.Create` — l'équivalent structuré des flags de `session create`. La valeur zéro de chaque champ optionnel signifie « flag omis ». `Name` est requis. |
+| `SessionInfo` | Vue en lecture seule d'une session du hub. |
+
+Voir [Cycle de vie d'une session](/fr/architecture/session-lifecycle).
+
+## Cmd / l'API de commandes
+
+L'unique concept de commande neutre exposé par la plateforme. Une commande est
+déclarée une fois — un `Path` namespacé, ses `Params`, et le handler `Run` — et
+un format (la CLI aujourd'hui, un binding de gateway plus tard) résout une
+invocation vers elle. Le handler est opaque au registre.
+
+| Type | Rôle |
+|------|------|
+| `Cmd` | Une commande déclarée : `Path` namespacé, `Params`, handler `Run`, texte d'aide. |
+| `Param` | Une entrée déclarée. Un param requis manquant au dispatch est une erreur. |
+| `Input` | L'invocation parsée, agnostique du format, remise à un handler. Une CLI la remplit depuis argv ; un futur gateway depuis une interaction. Méthodes : `Lookup`, `Get`, `Bool`. |
+| `Builder` | Déclare fluemment un `Cmd` (`New(path…).Help(…).Param(…).Do(fn)`). |
+
+## Registre et manifestes
+
+| Type | Rôle |
+|------|------|
+| `Registry` | Collecte les plugins et les interroge par catégorie. Les plugins s'auto-enregistrent dans `Default` depuis leur `init()` ; l'hôte l'interroge au démarrage. |
+| `Plugin` | Ce qu'un plugin déclare de lui-même : exactement une factory non-nil, cohérente avec `Manifest.Category`. |
+| `GatewayFactory` / `BackendFactory` | Construit une instance de plugin vivante depuis la config runtime. Enregistrer une factory (pas une instance) permet au plugin de s'annoncer en `init()` avant tout token. |
+| `Manifest` | Ce qu'un plugin annonce de lui-même. En Phase 1 devient la charge utile de l'auto-enregistrement NATS ; la forme reste identique. |
+| `Capabilities` | Les capacités annoncées par un plugin. Le décorateur dégradant les lit pour rabattre les actions non supportées. Source de vérité unique (pas de méthode `Capabilities()` sur le port). |
+
+## Les types neutres
+
+Le vocabulaire partagé qui traverse les ports, sans mécanique de plateforme.
+
+| Type | Rôle |
+|------|------|
+| `Inbound` | Un message arrivant d'un gateway dans le manager. |
+| `Prompt` | L'entrée neutre qu'un backend répond : texte, expéditeur, identité, chemins locaux des pièces jointes, plus `Context` (le rappel mémoire, jamais les instructions de l'utilisateur). |
+| `BackendEvent` | Une occurrence intermédiaire qu'un backend fait remonter en cours de tour : appel d'outil, texte assistant streamé, ou le résultat terminal portant le coût. |
+| `PendingChoice` | Une sélection interactive qu'un backend attend après un tour (ex. une invite de permission d'outil), exposée pour que l'hôte rende un menu. |
+| `Node` | Une unité de mémoire : `Key` stable, `Kind`, `Title`/`Body` (markdown), `Links` sortants, `Meta` plat. Neutre au stockage. |
+| `Link` | Une arête dirigée et typée vers un autre nœud, identifiée par sa `Key`. |
+| `Query` | Sélectionne des nœuds sans connaître leur `Key` (au moins `Text` ou `Kinds`). |
+| `Subgraph` | Un résultat de `Recall` : le nœud racine plus tout nœud atteignable dans la profondeur demandée et les arêtes qui les relient. |
+| `Conversation` | Une adresse opaque dans une plateforme de chat. Comparable, pour keyer une map `Conversation → SessionID`. |
+| `MemoryScope` | Exprime la politique de partage P1 sur le graphe existant : une racine projet partagée et une racine agent privée pour un agent travaillant sur un projet. Un `Agent` vide ⇒ « pas de scope privé ». |
+| `PluginConfig` | Le sac de réglages neutre qu'une factory reçoit au démarrage. L'hôte le remplit depuis env > config.json ; un plugin ne lit que les clés qu'il connaît. |
+| `GatewaySet` | Le canal cohérent qu'un plugin gateway fournit à l'hôte : le port de messagerie sortant plus chaque port dont les boucles daemon/bridge ont besoin, tous construits d'un seul `PluginConfig`. Les ports optionnels peuvent être nil. |
+| `Manifest` | (voir ci-dessus) ce qu'un plugin annonce de lui-même. |
+| `Capabilities` | (voir ci-dessus) les capacités annoncées, source de vérité unique. |
+
+---
+
+**Dépôt** : [github.com/Herrscherd/herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts).
+Pages liées : [Contracts (architecture)](/fr/architecture/contracts),
+[Les trailers](/fr/reference/trailers),
+[Variables d'environnement](/fr/reference/env).

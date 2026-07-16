@@ -1,0 +1,97 @@
+# Installation
+
+This page takes you from an empty directory to a running Herrscher daemon. Herrscher is a **single binary**: the agnostic domain (`core`), the composition root and daemon, and the plugin-management CLI all live in one Go module. The swappable edges — gateway, backend, memory, orchestrator — are separate modules compiled in.
+
+## Prerequisites
+
+| Requirement | Why |
+|-------------|-----|
+| **Go 1.25+** | Builds the single binary and, when a source checkout is present, rebuilds it with the compiled-in plugins. |
+| **A Discord bot token** | The default Gateway is Discord; the active gateway plugin declares its own required vars, and the Discord gateway needs `DISCORD_BOT_TOKEN`. |
+
+If you later swap the gateway for another platform, the token requirement follows the plugin, not the host — the host resolves whatever the active gateway declares.
+
+## Clone the repository
+
+A fresh clone builds on its own. The committed `go.mod` points at **published, tagged modules** from `github.com/Herrscherd`, so the module proxy resolves the plugins with nothing checked out beside the repo — there are no `replace` directives.
+
+```bash
+git clone https://github.com/Herrscherd/herrscher.git
+```
+
+For cross-repo development against local checkouts, use a `go.work` workspace rather than editing `go.mod`; see [Layout & wiring](/en/guide/layout).
+
+## Build the single binary
+
+```bash
+cd herrscher
+go build -o herrscher .          # the only binary; plugins are compiled in
+```
+
+The plugins are baked into this one binary via blank imports in `plugins.go` (the xcaddy pattern). To change which plugins are compiled in, use the management verbs — see [Managing plugins](/en/guide/managing-plugins).
+
+## Install system-wide (Arch / pacman)
+
+The repo ships a `PKGBUILD`, so on Arch-based systems you can build and install under pacman management:
+
+```bash
+makepkg -si                      # builds and installs /usr/bin/herrscherd
+```
+
+The packaged binary is named **`herrscherd`**. A pacman-installed binary has its plugins already compiled in and typically has no source checkout, so the self-management verbs run in config-only mode (see [Managing plugins](/en/guide/managing-plugins)).
+
+## Run it directly (foreground)
+
+The shortest way to see it live is to run `serve` in the foreground with the health endpoint enabled:
+
+```bash
+export DISCORD_BOT_TOKEN=...      # required
+export DCTL_OWNER_ID=...          # optional: seeds the allowlist with you
+
+./herrscher serve --health-addr :8787
+```
+
+When `serve` runs on an interactive TTY it also brings up the in-tree terminal gateway (a Bubbletea TUI) in the foreground as a first-class peer of Discord. A background service with no TTY runs headless, hub-driven only. See [The two run modes](/en/architecture/run-modes).
+
+### The health endpoint
+
+`GET /health` returns JSON liveness plus a `metrics` object:
+
+| Metric group | Contents |
+|--------------|----------|
+| Turn counters | turns started / completed / abandoned |
+| Supervision | bridge restarts |
+| Remote transport | remote resolve attempts / failures |
+| Latency | remote-call latency: count, p50 / p95 |
+
+The 60s status embed carries the turn and restart counts too. See [Configuration](/en/guide/configuration) for the precedence and the `.env` / `config.json` sources of `--health-addr`.
+
+### First moves in Discord
+
+Once the bot is online:
+
+```text
+/set home #your-category
+/session create name:hello
+```
+
+Then start talking in the session channel. For the full first-session walkthrough (Discord and terminal), see [Quickstart](/en/guide/quickstart).
+
+## Install as a boot-started service (recommended)
+
+For an always-on deployment, don't run in the foreground — install a native OS service. `herrscher service install` writes a native unit plus a `0600` secrets template and never bakes the token into the unit file:
+
+```bash
+./herrscher service install \
+  --cmd "claude --model claude-opus-4-8 --effort low" \
+  --health-addr :8787
+```
+
+The per-OS details, scaffolded files, and the restart / update / uninstall lifecycle are documented on the dedicated [System service](/en/guide/service) page.
+
+## Next steps
+
+- [Quickstart](/en/guide/quickstart) — the shortest path to a working session.
+- [Configuration](/en/guide/configuration) — precedence, the root `.env`, and `config.json`.
+- [System service](/en/guide/service) — run it 24/7 as a native OS service.
+- [CLI reference](/en/guide/cli) — every command and flag.

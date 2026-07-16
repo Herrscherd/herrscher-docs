@@ -1,0 +1,84 @@
+# Configuration
+
+Herrscher résout chaque réglage via une **chaîne de précédence** stricte, et charge ses secrets depuis un fichier env `0600` que le service source — ainsi les tokens ne vivent jamais dans l'unité.
+
+## Précédence
+
+Du plus fort au plus faible :
+
+```text
+flag CLI  →  environnement  →  config.json  →  défaut intégré
+```
+
+| Source | L'emporte sur | Exemple |
+|--------|---------------|---------|
+| **Flag CLI** | tout | `serve --health-addr :9000` |
+| **Environnement** | `config.json`, défaut | `DISCORD_BOT_TOKEN`, `HERRSCHER_LOG` |
+| **`config.json`** | défaut | `"healthAddr": ":8787"` |
+| **Défaut intégré** | — | le repli inscrit dans le binaire |
+
+Une vraie variable d'environnement l'emporte toujours sur le fichier `.env` (le fichier ne comble que les trous).
+
+## Le `.env` racine
+
+Au démarrage, l'hôte auto-charge un **`.env`** à la racine du projet pour que chaque commande — et la résolution de config de chaque plugin — voie ses variables sans `--env-file` explicite.
+
+| Propriété | Comportement |
+|-----------|--------------|
+| **Auto-chargé** | L'hôte lit `./.env` au démarrage pour toutes les commandes. |
+| **L'env gagne** | Une vraie variable d'environnement bat toujours une valeur du fichier. |
+| **Chemin surchargeable** | `$HERRSCHER_ENV_FILE` surcharge quel fichier est chargé. |
+| **Ré-export absolu** | Le chemin choisi est résolu en absolu et ré-exporté, ainsi chaque sous-processus `bridge` — qui tourne avec son répertoire de travail réglé sur un worktree par session — charge le **même** fichier plutôt qu'un `.env` égaré dans cet arbre. |
+| **Implicite best-effort** | Le `./.env` implicite est best-effort : un fichier manquant n'est **pas** une erreur. |
+| **Explicite autoritaire** | Un `$HERRSCHER_ENV_FILE` explicite est autoritaire : un échec de chargement y est **fatal**. |
+
+Un `.env.example` est fourni comme squelette à remplir ; `herrscher init` amorce `.env` à partir de lui (voir [Gérer les plugins](/fr/guide/managing-plugins)). Quelles clés sont requises dépend du plugin gateway actif — le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. Le catalogue complet des variables est dans la [Référence environnement](/fr/reference/env).
+
+```mermaid
+flowchart TB
+    ENV[".env ou $HERRSCHER_ENV_FILE<br/>(résolu absolu, ré-exporté)"]
+    HOST["processus hôte"]
+    BR["sous-processus bridge<br/>(cwd = worktree de session)"]
+    ENV --> HOST
+    HOST -- "même chemin absolu" --> BR
+```
+
+## `config.json`
+
+Le service scaffolde `~/.config/dctl/config.json` (voir [Service système](/fr/guide/service)). Un template complet :
+
+```json
+{
+  "cmd": "claude --model claude-opus-4-8 --effort low",
+  "healthAddr": ":8787",
+  "statusChannel": "",
+  "instance": "",
+  "owner": "",
+  "home": { "id": "category_or_forum_id", "type": "category" },
+  "workspace": "/path/to/projects",
+  "source": "/path/to/herrscher/checkout"
+}
+```
+
+| Champ | Signification |
+|-------|---------------|
+| `cmd` | La commande bridgée de base pour les nouvelles sessions (un `cmd:` par session la surcharge). |
+| `healthAddr` | Adresse de bind pour l'endpoint `/health`. |
+| `statusChannel` | Salon pour l'embed de statut périodique. |
+| `instance` | Slug de namespace pour les ressources partagées (`DCTL_INSTANCE_ID`). |
+| `owner` | L'id du propriétaire amorçant l'allowlist. |
+| `home` | Où `/session create` place les salons (une catégorie ou un forum), défini via `/set home`. `{ "id": …, "type": "category" }`. |
+| `workspace` | Racine scannée pour `project:` — le sous-répertoire sur lequel le backend d'une session travaille. |
+| `source` | La checkout depuis laquelle `service update` recompile. |
+
+Chacun est surchargeable par le flag CLI ou la variable d'environnement correspondante, selon la chaîne de précédence ci-dessus. Par exemple `healthAddr` cède à `serve --health-addr`, et `home` est défini au runtime par la commande gateway `/set home`.
+
+## Secrets vs config
+
+Gardez les secrets hors de `config.json`. Le service les source depuis un fichier env `0600` séparé (`~/.config/dctl/dctl.env`) tenant `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` et `DCTL_OWNER_ID`. `herrscher service install` scaffolde ce fichier et n'inscrit jamais le token dans l'unité — voir [Service système](/fr/guide/service).
+
+## Voir aussi
+
+- [Référence environnement](/fr/reference/env) — chaque variable d'environnement, y compris le logging (`HERRSCHER_LOG`) et le transport distant (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
+- [Service système](/fr/guide/service) — où `config.json` et `dctl.env` sont scaffoldés.
+- [Référence CLI](/fr/guide/cli) — les flags qui surchargent ces valeurs.

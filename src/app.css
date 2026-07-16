@@ -1,0 +1,252 @@
+/* ============================================================
+   Herrscher docs — design system
+   DA inspirée d'Elysia (hero fluide, gradients, generous whitespace,
+   code coloré) revisitée aux couleurs souveraines de Herrscher :
+   or/ambre (#f59e0b) en primaire, violet (#8b5cf6) en secondaire.
+   ============================================================ */
+
+:root {
+	/* Brand ramp */
+	--gold-300: #fcd34d;
+	--gold-400: #fbbf24;
+	--gold-500: #f59e0b;
+	--gold-600: #d97706;
+	--violet-400: #a78bfa;
+	--violet-500: #8b5cf6;
+	--violet-600: #7c3aed;
+
+	--brand-gradient: linear-gradient(120deg, var(--gold-400) 0%, var(--gold-500) 35%, var(--violet-500) 100%);
+	--brand-gradient-soft: linear-gradient(120deg, rgba(245, 158, 11, 0.16), rgba(139, 92, 246, 0.16));
+
+	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-display: 'Sora', var(--font-sans);
+	--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+
+	--radius: 14px;
+	--radius-sm: 9px;
+	--maxw: 1320px;
+	--sidebar-w: 264px;
+	--toc-w: 220px;
+
+	--shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
+	--shadow-lg: 0 20px 60px -20px rgba(124, 58, 237, 0.35);
+}
+
+:root[data-theme='light'] {
+	--bg: #fbfaf7;
+	--bg-soft: #f4f2ec;
+	--surface: #ffffff;
+	--surface-2: #f7f5f0;
+	--border: #e7e2d6;
+	--border-strong: #d8d1c0;
+	--text: #1a1408;
+	--text-soft: #4b4636;
+	--text-muted: #837c68;
+	--accent: var(--gold-600);
+	--accent-2: var(--violet-600);
+	--code-bg: #1c1810;
+	--code-text: #f4ecd8;
+	--glow: radial-gradient(60% 55% at 50% 0%, rgba(245, 158, 11, 0.14), transparent 70%);
+}
+
+:root[data-theme='dark'] {
+	--bg: #0d0b06;
+	--bg-soft: #14110a;
+	--surface: #17130b;
+	--surface-2: #1f1a10;
+	--border: #2b2416;
+	--border-strong: #3a3120;
+	--text: #f5efe0;
+	--text-soft: #cec5ad;
+	--text-muted: #948b72;
+	--accent: var(--gold-400);
+	--accent-2: var(--violet-400);
+	--code-bg: #0a0803;
+	--code-text: #f0e7d2;
+	--glow: radial-gradient(60% 55% at 50% 0%, rgba(245, 158, 11, 0.18), transparent 70%);
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
+	scroll-padding-top: 90px;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-sans);
+	font-size: 16px;
+	line-height: 1.7;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+a {
+	color: var(--accent);
+	text-decoration: none;
+	transition: color 0.15s ease;
+}
+a:hover {
+	color: var(--accent-2);
+}
+
+.brand-text {
+	background: var(--brand-gradient);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	color: transparent;
+}
+
+/* ---- Prose ---- */
+.prose {
+	max-width: 760px;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+	font-family: var(--font-display);
+	line-height: 1.25;
+	letter-spacing: -0.02em;
+	scroll-margin-top: 90px;
+	color: var(--text);
+}
+.prose h1 {
+	font-size: 2.4rem;
+	margin: 0 0 0.6em;
+}
+.prose h2 {
+	font-size: 1.6rem;
+	margin: 2.2em 0 0.7em;
+	padding-top: 0.4em;
+}
+.prose h3 {
+	font-size: 1.22rem;
+	margin: 1.8em 0 0.5em;
+}
+.prose p,
+.prose li {
+	color: var(--text-soft);
+}
+.prose ul,
+.prose ol {
+	padding-left: 1.3em;
+}
+.prose li {
+	margin: 0.35em 0;
+}
+.prose strong {
+	color: var(--text);
+	font-weight: 650;
+}
+.prose blockquote {
+	margin: 1.4em 0;
+	padding: 0.2em 1.1em;
+	border-left: 3px solid var(--accent);
+	background: var(--brand-gradient-soft);
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+	color: var(--text-soft);
+}
+.prose blockquote p {
+	margin: 0.5em 0;
+}
+.prose hr {
+	border: none;
+	border-top: 1px solid var(--border);
+	margin: 2.4em 0;
+}
+
+/* inline code */
+.prose :not(pre) > code {
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	padding: 0.12em 0.4em;
+	border-radius: 6px;
+	color: var(--accent);
+}
+
+/* code blocks */
+.prose pre {
+	background: var(--code-bg);
+	color: var(--code-text);
+	padding: 1.1em 1.3em;
+	border-radius: var(--radius);
+	overflow-x: auto;
+	font-family: var(--font-mono);
+	font-size: 0.86rem;
+	line-height: 1.6;
+	border: 1px solid var(--border-strong);
+	box-shadow: var(--shadow-sm);
+	margin: 1.4em 0;
+}
+.prose pre code {
+	background: none;
+	border: none;
+	padding: 0;
+	color: inherit;
+	font-size: inherit;
+}
+
+/* tables */
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 1.6em 0;
+	font-size: 0.92rem;
+	display: block;
+	overflow-x: auto;
+}
+.prose th,
+.prose td {
+	text-align: left;
+	padding: 0.6em 0.9em;
+	border-bottom: 1px solid var(--border);
+	vertical-align: top;
+}
+.prose thead th {
+	background: var(--surface-2);
+	color: var(--text);
+	font-weight: 650;
+	border-bottom: 2px solid var(--border-strong);
+	white-space: nowrap;
+}
+.prose tbody tr:hover {
+	background: var(--surface-2);
+}
+.prose td code {
+	white-space: nowrap;
+}
+
+/* mermaid host */
+.mermaid-block {
+	margin: 1.6em 0;
+	padding: 1.2em;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	overflow-x: auto;
+	text-align: center;
+	box-shadow: var(--shadow-sm);
+}
+.mermaid-block svg {
+	max-width: 100%;
+	height: auto;
+}
+
+::selection {
+	background: rgba(245, 158, 11, 0.3);
+}
+
+/* scrollbars */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-strong) transparent;
+}

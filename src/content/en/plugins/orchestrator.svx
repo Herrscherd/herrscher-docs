@@ -1,0 +1,81 @@
+# Orchestrator
+
+The orchestrator is the official **conversation-policy** edge: it decides *how* a
+turn is run. The host drives it around each turn — `Context` primes the backend
+before a turn, `Observe` records the turn after — and it owns whatever curation
+strategy sits over Memory.
+
+## Role · Category · Ports · Config · Status · Repo
+
+| Aspect | Value |
+|--------|-------|
+| **Role** | Decide how a turn is run: prime the backend before, record after, own the curation over Memory. |
+| **Category** | 🪢 Orchestrator (conversation policy). |
+| **Kind** | `basic`. |
+| **Ports implemented** | `Orchestrator` (+ `CurationHook` internally to drive `Memory.Record`). |
+| **Config & env** | Session-scoped: the host passes the session name in the factory's `PluginConfig` (key `session`). Learning: `memory.extractor`, `memory.journal`, `memory.consolidate-every`. |
+| **Status** | ✅ live. |
+| **Repo** | [herrscher-orchestrator](https://github.com/Herrscherd/herrscher-orchestrator). |
+
+## The `Orchestrator` port
+
+`Orchestrator` is the conversation-policy port: it decides how a turn is run. The
+host drives it around each turn — **`Context`** primes the backend before a turn,
+**`Observe`** records the turn after — and it owns whatever curation strategy sits
+over Memory (a rolling transcript, summarisation, multi-agent routing, …). It is
+the edge where conversation behaviour is swapped without touching the gateway,
+backend, or memory ports.
+
+## Session-scoped
+
+An `Orchestrator` is **session-scoped**: the host builds one per session and
+passes the session name in the factory's `PluginConfig` (key `session`). It
+composes the `Memory` port the factory receives — a nil `Memory` means
+recall/record are no-ops, so an orchestrator still answers, just without
+continuity.
+
+```mermaid
+sequenceDiagram
+    participant HUB as Hub (host)
+    participant ORCH as Orchestrator
+    participant MEM as Memory
+    participant BE as Backend
+    HUB->>ORCH: Context(prompt)  %% before the turn
+    ORCH->>MEM: RecallScoped / RecallRelevant
+    MEM-->>ORCH: scoped subgraph
+    ORCH-->>HUB: primed Prompt.Context
+    HUB->>BE: Respond(prompt)
+    BE-->>HUB: reply
+    HUB->>ORCH: Observe(turn)  %% after the turn
+    ORCH->>MEM: Record (if Learner)
+```
+
+## Curator by default, Learner with an extractor
+
+- **Curator (default).** With no extractor configured, the orchestrator stays the
+  plain `Curator`: it only **recalls** durable memory and manages the rolling
+  transcript. A deployment is byte-for-byte unchanged. Learning is **opt-in and
+  off by default**.
+- **Learner (extractor named).** When an extractor is named, the orchestrator
+  becomes a `Learner`: every `consolidate-every` turns it runs the extractor over
+  the journal and persists each candidate under the right scope — **facts** under
+  the shared project root (`RecordShared`) and **skills** under the private agent
+  root (`RecordPrivate`).
+
+| `session create` param | bridge flag | config key | meaning |
+|---|---|---|---|
+| `extractor` | `--extractor NAME` | `memory.extractor` | names a registered curation extractor — the learning switch |
+| `journal` | `--journal PATH` | `memory.journal` | the journal `Consolidate` reads |
+| `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | run `Consolidate` every N turns (`0` = manual) |
+
+**No default extractor ships**: the heuristics that decide *what is worth
+remembering* are the closed part of the moat. This repo wires only the seam; an
+empty or unknown extractor name fails open to the `Curator` (no learning) rather
+than erroring. A concrete extractor is plugged in by blank import.
+
+## See also
+
+- [Learning (the write side)](/en/architecture/learning) — Curator vs Learner in detail.
+- [Memory (architecture)](/en/architecture/memory) — scopes, recall.
+- [The plugin model](/en/plugins/model) — discovery, factories.
+- [Memory (Obsidian)](/en/plugins/memory) — the port the orchestrator drives.

@@ -1,0 +1,98 @@
+# Le flux d'un message
+
+Cette page suit un message de bout en bout : d'un humain qui tape sur un canal
+jusqu'à la réponse du modèle repostée. Elle relie le [core](/fr/architecture/core),
+le [host](/fr/architecture/host) et les deux [run modes](/fr/architecture/run-modes).
+
+## Qui possède quoi
+
+Le **daemon (hub)** possède **toute** l'I/O gateway. Le driver de chaque session
+poll chaque gateway lié pour de l'entrée, sérialise ces entrées à travers un
+**FIFO par session**, et remet une frame d'entrée par tour à un **bridge
+pure-runner** sur une socket de contrôle persistante. Le bridge ne parle qu'au
+backend ; il streame les événements du tour sur la même socket, et le hub les
+fan-out vers chaque gateway lié.
+
+**Un seul tour est actif à la fois** : la prochaine entrée en file n'est envoyée
+qu'après la fin du tour courant — soit son `reply{done}` terminal, soit un abandon
+(déconnexion du bridge ou shutdown), qui fan-out un signal abstrait `abandoned`
+pour que les gateways smart finalisent leur accusé de réception live.
+
+## La séquence
+
+```mermaid
+sequenceDiagram
+    actor U as Humain
+    participant CH as Canal (Discord / terminal)
+    participant GW as Plugin Gateway
+    participant HUB as Driver de session du hub (core/host)
+    participant BR as Bridge (runner pur)
+    participant BE as Plugin Backend
+    participant M as Modèle (Claude)
+
+    U->>CH: tape un message
+    HUB->>GW: Read(canal, after=lastID)
+    GW-->>HUB: [Message{content, author, attachments}]
+    Note over HUB: enqueue sur le FIFO de session<br/>(un seul tour actif à la fois)
+    HUB->>BR: frame d'entrée (sur la socket de contrôle)
+    BR->>BE: Respond(Prompt, onEvent)
+    BE->>M: stream le prompt
+    loop streaming
+        M-->>BE: appels d'outils · texte · coût
+        BE-->>BR: onEvent(BackendEvent)
+        BR-->>HUB: événements chunk / status
+        HUB->>GW: fan-out vers chaque gateway lié<br/>(gateway smart : se rend lui-même — gateway plain : reçoit seulement la réponse finale)
+    end
+    M-->>BE: réponse finale (+ coût total)
+    BE-->>BR: chaîne de sortie
+    BR-->>HUB: reply{Done:true, Cost}
+    HUB->>GW: délivre l'événement reply<br/>(smart : rendu in-gateway — plain : posté, découpé à 2000)
+    GW->>CH: affiche la réponse
+    Note over HUB: fin du tour → la prochaine entrée du FIFO peut démarrer
+```
+
+## Gateway smart vs plain
+
+Les gateways viennent en deux saveurs. La bascule est l'implémentation (ou non)
+du port optionnel `EventSink`.
+
+| | Gateway **plain** | Gateway **smart** |
+|---|-------------------|-------------------|
+| Ports | seulement les ports read/post | + `EventSink` (ou `RoutedEventSink`) |
+| Ce que le host envoie | **seulement la réponse finale** (chunkée, découpée à 2000) | le flux d'événements brut du tour |
+| Présentation | aucune (host gateway-agnostique) | progrès live, emojis, résumé de coût — rendu dans le gateway |
+
+Les deux gateways livrés sont smart : le **terminal** in-tree (un TUI Bubbletea que
+`serve` amène au premier plan) et le **Discord** (qui rend son propre message de
+progrès, l'accusé ⏳ et le résumé via DCTL). La présentation riche vit dans le
+gateway — jamais dans le host, qui n'émet que des événements sémantiques abstraits.
+Voir [plugins/gateway](/fr/plugins/gateway).
+
+## Le chemin de dégradation PendingChoice / MenuRouter
+
+Si le modèle bute sur un prompt de permission mi-tour, le backend expose un
+`PendingChoice` (via la capability `ChoiceAware`). Le host peut alors rendre un
+menu de sélection — mais seulement si le gateway sait le faire :
+
+```mermaid
+flowchart TB
+    PC["backend expose PendingChoice"] --> Q{"gateway a<br/>MenuRouter ?"}
+    Q -->|oui| MENU["gateway poste un select menu<br/>clé sur la session"]
+    MENU --> PICK["hub route le clic vers le FIFO (Pick)"]
+    PICK --> INJ["bridge injecte le choix (InjectChoice)<br/>hors-bande dans la session live"]
+    Q -->|non| TXT["dégrade vers un prompt texte brut"]
+```
+
+Quand la capability `MenuRouter` est présente, le gateway poste un **select menu**
+clé sur la session, le hub route le clic vers le FIFO de la session (`Pick`), et le
+bridge injecte le choix dans la session live (`InjectChoice` / `ChoiceInjector`)
+hors-bande, sérialisé avec les tours normaux. Sinon il **dégrade** vers un prompt
+texte brut — grâce au décorateur [`Degrade`](/fr/architecture/contracts).
+
+## Pour aller plus loin
+
+- [Les deux run modes](/fr/architecture/run-modes) — le hub `serve` et le `bridge`.
+- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) — le FIFO et
+  la supervision dans le temps.
+- [plugins/gateway](/fr/plugins/gateway) — smart vs plain, `EventSink`.
+- [plugins/backend](/fr/plugins/backend) — `Respond`, `PendingChoice`, `InjectChoice`.

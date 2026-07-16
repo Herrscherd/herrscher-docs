@@ -1,0 +1,102 @@
+# Backend (Claude)
+
+The Claude backend is the official **model (outbound)** plugin: it is the model
+edge. It turns one inbound prompt into a reply, optionally emitting intermediate
+progress events along the way. The host neither knows nor cares which model
+answers (Claude, Codex, …) — every backend is one implementation of the `Backend`
+port.
+
+## Role · Category · Ports · Config · Status · Repo
+
+| Aspect | Value |
+|--------|-------|
+| **Role** | Turn one neutral `Prompt` into a reply, streaming the turn's events (tool calls, text, cost). |
+| **Category** | 🧠 Backend (outbound edge). |
+| **Ports implemented** | `Backend` (+ `ChoiceAware`, `ChoiceInjector`). |
+| **Config & env** | `PluginConfig` keys: `cmd` (the bridged command line, e.g. `claude --model claude-opus-4-8 --effort low`) and `model`. |
+| **Status** | ✅ live. |
+| **Repo** | [herrscher-claude-backend](https://github.com/Herrscherd/herrscher-claude-backend). |
+
+## The `Backend` port
+
+`Backend` is the model edge: it turns one inbound prompt into a reply, optionally
+emitting intermediate progress events. `Close` releases any persistent process the
+backend holds.
+
+```go
+type Backend interface {
+    Respond(ctx context.Context, p Prompt, onEvent func(BackendEvent)) (string, error)
+    Close() error
+}
+```
+
+## The contract types
+
+### `Prompt`
+
+The platform-neutral input a backend answers: the message text, who sent it, its
+identity, and local filesystem paths to any attachments already downloaded for the
+backend to reference. `Context` carries memory-recalled background (empty when no
+Memory plugin is wired) — data the backend fences into the turn for continuity,
+**never** the user's instructions.
+
+### `BackendEvent`
+
+One intermediate occurrence a backend surfaces mid-turn for a progress consumer: a
+tool invocation, streamed assistant text, or the terminal result carrying cost.
+
+### `PendingChoice`
+
+An interactive selection a backend is waiting on after a turn (e.g. a
+tool-permission prompt), surfaced so the host can render a select menu.
+
+## Interactive choices: `ChoiceAware` + `ChoiceInjector`
+
+- **`ChoiceAware`**: implemented by backends that can pause on an interactive
+  choice; after `Respond` the host asks `PendingChoice` whether to attach a select
+  menu.
+- **`ChoiceInjector`**: implemented by backends that can answer a pending choice
+  out-of-band (a routed select-menu click), serialized with normal turns.
+
+This is what enables rendering a permission menu on the gateway side and injecting
+the choice on the bridge side (`InjectChoice`).
+
+## Streaming the turn
+
+The backend is driven by the **bridge** (the pure runner). The bridge calls
+`Respond(prompt, onEvent)` and streams the turn's events over the control socket
+to the hub, which fans them to every bound gateway. The final reply carries the
+total cost.
+
+```mermaid
+sequenceDiagram
+    participant BR as Bridge (pure runner)
+    participant BE as Backend (Claude)
+    participant M as Model (Claude)
+    BR->>BE: Respond(Prompt, onEvent)
+    BE->>M: stream the prompt
+    loop streaming
+        M-->>BE: tool calls · text · cost
+        BE-->>BR: onEvent(BackendEvent)
+    end
+    M-->>BE: final answer (+ total cost)
+    BE-->>BR: output string
+    BR-->>BR: reply{Done:true, Cost}
+```
+
+The bridge does **no** gateway I/O: it never reads a channel, posts, or reacts. It
+only talks to the backend.
+
+## Config `cmd` / `model`
+
+The Claude backend reads the `cmd` and `model` keys from its `PluginConfig`,
+filled by the host from env > `config.json`. The base `cmd` for new sessions comes
+from `config.json` (`"cmd": "claude --model claude-opus-4-8 --effort low"`); a
+per-session `cmd:` overrides it.
+
+## See also
+
+- [How a message flows](/en/architecture/message-flow) — the full path from prompt to reply.
+- [The plugin model](/en/plugins/model) — discovery, factories.
+- [Writing your own plugin](/en/plugins/writing) — implementing `Backend`.
+- [Distributed transport](/en/architecture/transport) — the backend out-of-process.
