@@ -21,12 +21,14 @@
 			startOnLoad: false,
 			theme,
 			securityLevel: 'loose',
-			fontFamily: "'Inter', system-ui, sans-serif",
+			fontFamily: "'Chakra Petch', system-ui, sans-serif",
 			themeVariables: {
-				primaryColor: '#1f2937',
-				primaryBorderColor: '#f59e0b',
-				primaryTextColor: theme === 'dark' ? '#f5efe0' : '#1a1408',
-				lineColor: '#8b5cf6',
+				primaryColor: theme === 'dark' ? '#181232' : '#f2f0fb',
+				primaryBorderColor: '#5fe8ff',
+				primaryTextColor: theme === 'dark' ? '#f2f0ff' : '#171331',
+				lineColor: '#b18bff',
+				secondaryColor: theme === 'dark' ? '#110c26' : '#ffffff',
+				tertiaryColor: theme === 'dark' ? '#0b0820' : '#efeefa',
 				fontSize: '15px'
 			}
 		});

@@ -1,84 +1,85 @@
 /* ============================================================
    Herrscher docs — design system
-   DA « Elysia » : fond iridescent pastel, gros titres arrondis en
-   dégradé ciel→violet, boutons pills, sparkles & anneaux orbitaux.
-   Palette pastel (ciel / lilas / violet / rose) avec une pointe d'or
-   souverain gardée pour l'accent chaud du crown Herrscher.
+   DA « Honkai / anime key-art » : void cosmique, aurore cyan →
+   violet → rose, kanji 支配者 en fond, emblème cristallin.
+   Sombre par défaut (l'identité), variante claire cohérente.
    ============================================================ */
 
 :root {
-	/* Pastel ramp — the Elysia iridescence */
-	--sky-300: #7dd3fc;
-	--sky-400: #38bdf8;
-	--sky-500: #0ea5e9;
-	--lilac-300: #c4b5fd;
-	--violet-400: #a78bfa;
-	--violet-500: #8b5cf6;
-	--violet-600: #7c3aed;
-	--pink-300: #f9a8d4;
-	--pink-400: #f472b6;
+	/* Honkai energy ramp */
+	--cy-300: #8fefff;
+	--cy-400: #5fe8ff;
+	--cy-500: #22d3ee;
+	--vi-300: #cbb6ff;
+	--vi-400: #b18bff;
+	--vi-500: #8b5cf6;
+	--pink-300: #ffb0e0;
+	--pink-400: #ff8ad0;
 	--pink-500: #ec4899;
-	--mint-300: #a7f3d0;
-	--gold-400: #fbbf24;
+	--mint-400: #5df0b0;
+	--gold-400: #ffcf6b;
 
-	/* Heading gradient — sky → violet → pink, like Elysia's hero */
-	--brand-gradient: linear-gradient(100deg, var(--sky-400) 0%, var(--violet-500) 55%, var(--pink-400) 100%);
-	--brand-gradient-soft: linear-gradient(100deg, rgba(56, 189, 248, 0.14), rgba(139, 92, 246, 0.12), rgba(244, 114, 182, 0.12));
+	/* Aurora heading gradient — cyan → violet → pink */
+	--brand-gradient: linear-gradient(100deg, var(--cy-400) 0%, var(--vi-400) 55%, var(--pink-400) 100%);
+	--brand-gradient-soft: linear-gradient(100deg, rgba(95, 232, 255, 0.14), rgba(177, 139, 255, 0.13), rgba(255, 138, 208, 0.12));
 
-	/* Iridescent holographic aura for the hero background */
-	--aura:
-		radial-gradient(40% 45% at 18% 8%, rgba(249, 168, 212, 0.55), transparent 60%),
-		radial-gradient(45% 50% at 82% 6%, rgba(125, 211, 252, 0.55), transparent 62%),
-		radial-gradient(50% 55% at 50% 0%, rgba(196, 181, 253, 0.6), transparent 65%),
-		radial-gradient(45% 60% at 65% 30%, rgba(167, 243, 208, 0.35), transparent 60%);
+	/* Void bloom for hero backgrounds */
+	--sky-bloom:
+		radial-gradient(60% 70% at 68% 18%, rgba(177, 139, 255, 0.42), transparent 55%),
+		radial-gradient(46% 60% at 28% 88%, rgba(95, 232, 255, 0.30), transparent 60%),
+		radial-gradient(38% 44% at 72% 22%, rgba(255, 138, 208, 0.26), transparent 60%);
 
-	--font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	--font-display: 'Nunito', var(--font-sans);
+	--font-sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-display: 'Zen Kaku Gothic New', var(--font-sans);
+	--font-serif: 'Shippori Mincho', serif;
+	--font-label: 'Chakra Petch', var(--font-sans);
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
 
-	--radius: 16px;
-	--radius-sm: 10px;
+	--radius: 14px;
+	--radius-sm: 8px;
 	--maxw: 1320px;
 	--sidebar-w: 264px;
 	--toc-w: 220px;
 
-	--shadow-sm: 0 1px 2px rgba(76, 29, 149, 0.05), 0 6px 20px -12px rgba(76, 29, 149, 0.18);
-	--shadow-lg: 0 24px 70px -24px rgba(139, 92, 246, 0.5);
-	--shadow-pink: 0 14px 34px -12px rgba(236, 72, 153, 0.55);
+	--shadow-sm: 0 1px 2px rgba(10, 6, 32, 0.3), 0 8px 26px -14px rgba(95, 232, 255, 0.25);
+	--shadow-lg: 0 30px 80px -28px rgba(177, 139, 255, 0.55);
+	--glow: 0 0 26px rgba(150, 180, 255, 0.45);
 }
 
-:root[data-theme='light'] {
-	--bg: #ffffff;
-	--bg-soft: #f7f7fb;
-	--surface: #ffffff;
-	--surface-2: #f5f4fb;
-	--border: #ece9f6;
-	--border-strong: #ddd8ef;
-	--text: #1b1830;
-	--text-soft: #4a4667;
-	--text-muted: #8b87a3;
-	--accent: var(--violet-600);
-	--accent-2: var(--pink-500);
-	--code-bg: #1a1730;
-	--code-text: #ece9ff;
-	--aura-opacity: 1;
-}
-
+/* ---- Dark : the identity (default) ---- */
 :root[data-theme='dark'] {
-	--bg: #0c0a1a;
-	--bg-soft: #120f24;
-	--surface: #15122a;
-	--surface-2: #1c1838;
-	--border: #272247;
-	--border-strong: #362f5e;
-	--text: #f1eeff;
-	--text-soft: #c8c2e6;
-	--text-muted: #8b85ad;
-	--accent: var(--violet-400);
-	--accent-2: var(--pink-400);
+	--bg: #070512;
+	--bg-soft: #0b0820;
+	--surface: #110c26;
+	--surface-2: #181232;
+	--border: #241c46;
+	--border-strong: #362a63;
+	--text: #f2f0ff;
+	--text-soft: #c6bfe6;
+	--text-muted: #8b83b3;
+	--accent: var(--cy-400);
+	--accent-2: var(--vi-400);
 	--code-bg: #08061a;
-	--code-text: #ece9ff;
-	--aura-opacity: 0.55;
+	--code-text: #e7e3ff;
+	--bloom-opacity: 1;
+}
+
+/* ---- Light : « day », même énergie ---- */
+:root[data-theme='light'] {
+	--bg: #f6f5fd;
+	--bg-soft: #efeefa;
+	--surface: #ffffff;
+	--surface-2: #f2f0fb;
+	--border: #e5e1f5;
+	--border-strong: #d6cff0;
+	--text: #171331;
+	--text-soft: #453f66;
+	--text-muted: #7a7399;
+	--accent: var(--vi-500);
+	--accent-2: var(--pink-500);
+	--code-bg: #14102b;
+	--code-text: #e7e3ff;
+	--bloom-opacity: 0.5;
 }
 
 * {
@@ -96,7 +97,7 @@ body {
 	color: var(--text);
 	font-family: var(--font-sans);
 	font-size: 16px;
-	line-height: 1.7;
+	line-height: 1.72;
 	-webkit-font-smoothing: antialiased;
 	text-rendering: optimizeLegibility;
 }
@@ -127,25 +128,45 @@ a:hover {
 .prose h3,
 .prose h4 {
 	font-family: var(--font-display);
-	font-weight: 800;
-	line-height: 1.2;
-	letter-spacing: -0.015em;
+	font-weight: 900;
+	line-height: 1.18;
+	letter-spacing: -0.01em;
 	scroll-margin-top: 90px;
 	color: var(--text);
 }
 .prose h1 {
 	font-size: 2.5rem;
-	font-weight: 900;
-	margin: 0 0 0.6em;
+	margin: 0 0 0.5em;
+	letter-spacing: -0.02em;
+}
+/* lead paragraph right after the h1 — digest / résumé */
+.prose h1 + p {
+	font-size: 1.16rem;
+	line-height: 1.6;
+	color: var(--text-soft);
+	font-weight: 500;
 }
 .prose h2 {
-	font-size: 1.6rem;
-	margin: 2.2em 0 0.7em;
+	font-size: 1.55rem;
+	margin: 2.4em 0 0.7em;
 	padding-top: 0.4em;
+	position: relative;
+}
+/* aurora tick before every h2 */
+.prose h2::before {
+	content: '';
+	position: absolute;
+	left: -1.1rem;
+	top: 0.9em;
+	width: 4px;
+	height: 1.1em;
+	border-radius: 2px;
+	background: var(--brand-gradient);
+	opacity: 0.85;
 }
 .prose h3 {
-	font-size: 1.22rem;
-	margin: 1.8em 0 0.5em;
+	font-size: 1.2rem;
+	margin: 1.9em 0 0.5em;
 }
 .prose p,
 .prose li {
@@ -159,36 +180,42 @@ a:hover {
 	margin: 0.35em 0;
 }
 .prose li::marker {
-	color: var(--accent-2);
+	color: var(--accent);
 }
 .prose strong {
 	color: var(--text);
 	font-weight: 700;
 }
+.prose a {
+	border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.prose a:hover {
+	border-bottom-color: var(--accent-2);
+}
 .prose blockquote {
-	margin: 1.4em 0;
-	padding: 0.2em 1.1em;
-	border-left: 3px solid var(--accent-2);
+	margin: 1.5em 0;
+	padding: 0.8em 1.2em;
+	border-left: 3px solid var(--accent);
 	background: var(--brand-gradient-soft);
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 	color: var(--text-soft);
 }
 .prose blockquote p {
-	margin: 0.5em 0;
+	margin: 0.4em 0;
 }
 .prose hr {
 	border: none;
 	border-top: 1px solid var(--border);
-	margin: 2.4em 0;
+	margin: 2.6em 0;
 }
 
 /* inline code */
 .prose :not(pre) > code {
 	font-family: var(--font-mono);
-	font-size: 0.86em;
+	font-size: 0.85em;
 	background: var(--surface-2);
 	border: 1px solid var(--border);
-	padding: 0.12em 0.4em;
+	padding: 0.12em 0.42em;
 	border-radius: 6px;
 	color: var(--accent);
 }
@@ -201,11 +228,11 @@ a:hover {
 	border-radius: var(--radius);
 	overflow-x: auto;
 	font-family: var(--font-mono);
-	font-size: 0.86rem;
-	line-height: 1.6;
+	font-size: 0.85rem;
+	line-height: 1.65;
 	border: 1px solid var(--border-strong);
 	box-shadow: var(--shadow-sm);
-	margin: 1.4em 0;
+	margin: 1.5em 0;
 }
 .prose pre code {
 	background: none;
@@ -234,7 +261,9 @@ a:hover {
 .prose thead th {
 	background: var(--surface-2);
 	color: var(--text);
-	font-weight: 700;
+	font-family: var(--font-label);
+	font-weight: 600;
+	letter-spacing: 0.02em;
 	border-bottom: 2px solid var(--border-strong);
 	white-space: nowrap;
 }
@@ -262,7 +291,7 @@ a:hover {
 }
 
 ::selection {
-	background: rgba(244, 114, 182, 0.28);
+	background: rgba(177, 139, 255, 0.32);
 }
 
 /* scrollbars */
