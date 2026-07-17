@@ -89,6 +89,7 @@
 html {
 	scroll-behavior: smooth;
 	scroll-padding-top: 90px;
+	overflow-x: clip;
 }
 
 body {
@@ -100,6 +101,9 @@ body {
 	line-height: 1.72;
 	-webkit-font-smoothing: antialiased;
 	text-rendering: optimizeLegibility;
+	/* full-bleed diagrams break out to 100vw; clip prevents a horizontal
+	   scrollbar without creating a scroll container (keeps sidebar sticky). */
+	overflow-x: clip;
 }
 
 a {
@@ -274,20 +278,66 @@ a:hover {
 	white-space: nowrap;
 }
 
-/* mermaid host */
+/* mermaid host — full-bleed "reactor" band spanning the whole page width */
 .mermaid-block {
-	margin: 1.6em 0;
-	padding: 1.2em;
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: var(--radius);
+	/* break out of the 760px reading column to the full viewport */
+	width: 100vw;
+	margin-left: calc(50% - 50vw);
+	margin-top: 2.4em;
+	margin-bottom: 2.4em;
+	padding: clamp(1.6rem, 4vw, 3.4rem) clamp(1rem, 6vw, 5rem);
+	display: flex;
+	justify-content: center;
+	position: relative;
+	background:
+		radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--cy-400) 9%, transparent), transparent 60%),
+		radial-gradient(120% 140% at 50% 100%, color-mix(in srgb, var(--vi-400) 9%, transparent), transparent 60%),
+		var(--surface);
+	border-block: 1px solid var(--border);
 	overflow-x: auto;
 	text-align: center;
-	box-shadow: var(--shadow-sm);
+}
+/* aurora hairline top & bottom */
+.mermaid-block::before,
+.mermaid-block::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 1px;
+	background: var(--brand-gradient);
+	opacity: 0.55;
+}
+.mermaid-block::before {
+	top: 0;
+}
+.mermaid-block::after {
+	bottom: 0;
 }
 .mermaid-block svg {
-	max-width: 100%;
+	width: 100%;
+	max-width: 1080px;
 	height: auto;
+	filter: drop-shadow(0 10px 30px color-mix(in srgb, var(--vi-400) 20%, transparent));
+}
+/* neon-glass nodes on the rendered diagram */
+.mermaid-block :is(.node, .cluster) rect,
+.mermaid-block :is(.node, .cluster) polygon,
+.mermaid-block .node circle,
+.mermaid-block .node path {
+	rx: 10px;
+	filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cy-400) 22%, transparent));
+}
+.mermaid-block .edgeLabel {
+	backdrop-filter: blur(2px);
+}
+@media (max-width: 900px) {
+	.mermaid-block {
+		padding: 1.4rem 0.9rem;
+	}
+	.mermaid-block svg {
+		min-width: 520px;
+	}
 }
 
 ::selection {
