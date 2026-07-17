@@ -2,6 +2,15 @@
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import Emblem from '$lib/components/Emblem.svelte';
 	import { Plug, BrainCircuit, GitBranch, Network, Database, Package, ArrowRight, ArrowUpRight } from '@lucide/svelte';
+	import { onMount } from 'svelte';
+	import { preferredLang, rememberLang } from '$lib/lang.js';
+
+	// The docs entry auto-follows the visitor's remembered / browser language.
+	let docLang = 'fr';
+	$: otherLang = docLang === 'fr' ? 'en' : 'fr';
+	onMount(() => {
+		docLang = preferredLang();
+	});
 
 	// Réacteur atome : 6 « électrons » posés aux apex des orbitales, position en % du stage 900×720.
 	const nodes = [
@@ -76,8 +85,12 @@
 				sans jamais le toucher.
 			</p>
 			<div class="cta">
-				<a class="btn primary" href="/fr/overview/introduction">Entrer dans la doc <ArrowRight size={16} /></a>
-				<a class="btn ghost" href="/en/overview/introduction">Read in English</a>
+				<a class="btn primary" href={`/${docLang}/overview/introduction`} on:click={() => rememberLang(docLang)}>
+					{docLang === 'fr' ? 'Entrer dans la doc' : 'Enter the docs'} <ArrowRight size={16} />
+				</a>
+				<a class="btn ghost" href={`/${otherLang}/overview/introduction`} on:click={() => rememberLang(otherLang)}>
+					{docLang === 'fr' ? 'Read in English' : 'Lire en français'}
+				</a>
 			</div>
 			<div class="trust">
 				<span><b>contracts</b> · l’autorité</span>
@@ -267,14 +280,16 @@
 			<h2 class="sec big">Écris un port. <span class="grad">Règne sur le reste.</span></h2>
 			<p class="sec-sub center">Lis la doc, implémente un contrat, rebuild le binaire.</p>
 			<div class="cta center">
-				<a class="btn primary" href="/fr/overview/introduction">Lire la doc <ArrowRight size={16} /></a>
+				<a class="btn primary" href={`/${docLang}/overview/introduction`} on:click={() => rememberLang(docLang)}>
+					{docLang === 'fr' ? 'Lire la doc' : 'Read the docs'} <ArrowRight size={16} />
+				</a>
 				<a class="btn ghost" href="https://github.com/Herrscherd/herrscher" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15} /></a>
 			</div>
 		</section>
 
 		<footer class="foot">
 			<span>Herrscher · <em>« le souverain »</em></span>
-			<span><a href="/fr/overview/introduction">FR</a> · <a href="/en/overview/introduction">EN</a> · MIT</span>
+			<span><a href="/fr/overview/introduction" on:click={() => rememberLang('fr')}>FR</a> · <a href="/en/overview/introduction" on:click={() => rememberLang('en')}>EN</a> · MIT</span>
 		</footer>
 	</div>
 </div>

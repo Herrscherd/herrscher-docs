@@ -3,6 +3,7 @@
 	import Header from '$lib/components/Header.svelte';
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import Toc from '$lib/components/Toc.svelte';
+	import LangSwitch from '$lib/components/LangSwitch.svelte';
 	import { ui, neighbors, titleFor } from '$lib/nav.js';
 
 	export let data;
@@ -50,6 +51,17 @@
 		<Toc label={t.onThisPage} />
 	</aside>
 </div>
+
+<footer class="doc-foot">
+	<a class="foot-home" href="/">Herrscher <span class="foot-jp">支配者</span></a>
+	<div class="foot-right">
+		<LangSwitch {lang} />
+		<span class="foot-sep">·</span>
+		<a href="https://github.com/Herrscherd/herrscher" target="_blank" rel="noreferrer">GitHub</a>
+		<span class="foot-sep">·</span>
+		<span class="foot-mit">MIT</span>
+	</div>
+</footer>
 
 <style>
 	.shell {
@@ -103,6 +115,49 @@
 	.pager-title {
 		font-weight: 600;
 		color: var(--text);
+	}
+	.doc-foot {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		padding: 1.5rem 1.6rem 2.5rem;
+		border-top: 1px solid var(--border);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.8rem;
+		font-size: 0.85rem;
+		color: var(--text-muted);
+	}
+	.foot-home {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.45rem;
+		font-family: var(--font-display);
+		font-weight: 900;
+		color: var(--text-soft);
+	}
+	.foot-home:hover {
+		color: var(--accent);
+	}
+	.foot-jp {
+		font-family: var(--font-label);
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.18em;
+		color: var(--accent);
+		opacity: 0.75;
+	}
+	.foot-right {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.foot-right a:hover {
+		color: var(--accent);
+	}
+	.foot-sep {
+		opacity: 0.4;
 	}
 	.scrim {
 		display: none;

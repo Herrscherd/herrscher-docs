@@ -1,5 +1,6 @@
 <script>
 	import { page } from '$app/stores';
+	import { rememberLang } from '$lib/lang.js';
 	export let lang = 'fr';
 
 	// swap the leading /fr or /en of the current path, keeping the rest.
@@ -11,9 +12,9 @@
 </script>
 
 <div class="lang" role="group" aria-label="Language">
-	<a class:active={lang === 'fr'} href={href('fr')}>FR</a>
+	<a class:active={lang === 'fr'} href={href('fr')} on:click={() => rememberLang('fr')}>FR</a>
 	<span>·</span>
-	<a class:active={lang === 'en'} href={href('en')}>EN</a>
+	<a class:active={lang === 'en'} href={href('en')} on:click={() => rememberLang('en')}>EN</a>
 </div>
 
 <style>

@@ -12,7 +12,7 @@
 		{#if onMenu}
 			<button class="menu-btn" on:click={onMenu} aria-label="Menu"><Menu size={20} /></button>
 		{/if}
-		<a class="logo" href={'/' + lang + '/overview/introduction'}>
+		<a class="logo" href="/" aria-label="Accueil">
 			<Emblem size={30} wings={false} />
 			<span class="name brand-text">Herrscher</span>
 			<span class="jp">ヘルシャー</span>
