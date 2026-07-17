@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Configuration
 
 Herrscher résout chaque réglage via une **chaîne de précédence** stricte, et charge ses secrets depuis un fichier env `0600` que le service source — ainsi les tokens ne vivent jamais dans l'unité.
@@ -34,14 +38,7 @@ Au démarrage, l'hôte auto-charge un **`.env`** à la racine du projet pour que
 
 Un `.env.example` est fourni comme squelette à remplir ; `herrscher init` amorce `.env` à partir de lui (voir [Gérer les plugins](/fr/guide/managing-plugins)). Quelles clés sont requises dépend du plugin gateway actif — le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. Le catalogue complet des variables est dans la [Référence environnement](/fr/reference/env).
 
-```mermaid
-flowchart TB
-    ENV[".env ou $HERRSCHER_ENV_FILE<br/>(résolu absolu, ré-exporté)"]
-    HOST["processus hôte"]
-    BR["sous-processus bridge<br/>(cwd = worktree de session)"]
-    ENV --> HOST
-    HOST -- "même chemin absolu" --> BR
-```
+<Diagram name="config-flow" lang="fr" />
 
 ## `config.json`
 

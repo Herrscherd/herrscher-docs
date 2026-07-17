@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Backend (Claude)
 
 The Claude backend is the official **model (outbound)** plugin: it is the model
@@ -68,21 +72,7 @@ The backend is driven by the **bridge** (the pure runner). The bridge calls
 to the hub, which fans them to every bound gateway. The final reply carries the
 total cost.
 
-```mermaid
-sequenceDiagram
-    participant BR as Bridge (pure runner)
-    participant BE as Backend (Claude)
-    participant M as Model (Claude)
-    BR->>BE: Respond(Prompt, onEvent)
-    BE->>M: stream the prompt
-    loop streaming
-        M-->>BE: tool calls · text · cost
-        BE-->>BR: onEvent(BackendEvent)
-    end
-    M-->>BE: final answer (+ total cost)
-    BE-->>BR: output string
-    BR-->>BR: reply{Done:true, Cost}
-```
+<Diagram name="backend-stream" lang="en" />
 
 The bridge does **no** gateway I/O: it never reads a channel, posts, or reacts. It
 only talks to the backend.

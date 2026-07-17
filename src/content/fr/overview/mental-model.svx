@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Le modèle mental
 
 Herrscher a exactement **un seul travail** : router. Quelqu'un dit quelque chose
@@ -6,15 +10,7 @@ conversation appartient → transmet le message à un modèle → publie la rép
 retour. Le domaine au milieu (`core`) ne sait jamais *qui* parle ni *quel*
 modèle répond. Il ne connaît que les **ports** déclarés dans `contracts`.
 
-```mermaid
-flowchart LR
-    U["Humain"] -->|parle| CH["Canal<br/>(Discord / terminal)"]
-    CH -->|quelle session ?| ROUTE["Herrscher<br/>(le routeur)"]
-    ROUTE -->|transmet le prompt| M["Modèle<br/>(Claude, …)"]
-    M -->|réponse| ROUTE
-    ROUTE -->|publie| CH
-    CH --> U
-```
+<Diagram name="mental-loop" lang="fr" />
 
 ## Les deux faits qui tiennent tout le design
 
@@ -35,17 +31,7 @@ Le cœur (`core`) ne dépend d'aucun edge ; les edges ne dépendent d'aucun cœu
 Seul l'hôte (le `main` du binaire) voit les deux types concrets à la fois, dans
 un unique fichier de câblage.
 
-```mermaid
-flowchart TB
-    GW["Gateway<br/>(canal)"] -- implémente --> C{{"contracts<br/>ports + types neutres"}}
-    BE["Backend<br/>(modèle)"] -- implémente --> C
-    MEM["Memory"] -- implémente --> C
-    ORCH["Orchestrator"] -- implémente --> C
-    CORE["core<br/>le domaine agnostique"] -- consomme --> C
-    HOST["herrscher<br/>l'unique main()"] -- câble --> CORE
-    HOST -- "blank-import + rebuild" --> GW
-    HOST -- "blank-import + rebuild" --> BE
-```
+<Diagram name="mental-deps" lang="fr" />
 
 C'est **la règle d'or** : tout pointe *vers l'intérieur*, vers `contracts`.
 C'est ce qui rend les edges interchangeables et le domaine stable. Ni l'hôte ni

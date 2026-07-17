@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # The two run modes
 
 The same binary runs in two shapes. **`serve`** is the always-on daemon (the
@@ -21,18 +25,7 @@ Discord (quitting it stops the daemon). `serve` never imports a concrete fronten
 any plugin can implement `Foreground` and replace the default. A background service
 (no TTY) runs **headless**, hub-driven only.
 
-```mermaid
-flowchart TB
-    START(["herrscher serve"]) --> INIT["load state.json · seed allowlist<br/>build supervisor + command registry<br/>build the multi-gateway hub (host.RunHub)"]
-    INIT --> HEALTH["start /health endpoint<br/>+ ping loop (30s) + status embed (60s)"]
-    INIT --> BIND["bind each gateway · BindSessionControl(hub)<br/>(Discord registers its slash tree itself)"]
-    INIT --> LIVE["bring persisted sessions live<br/>(control socket + RunSession loop each)"]
-    BIND -->|neutral argv| DISPATCH["hub.Dispatch(argv) — serialized<br/>reg.Dispatch + reconcile live set"]
-    DISPATCH --> CMDS["session create·close·list·who<br/>set home·source · service restart·update"]
-    CMDS -->|session create| SUP["supervisor.Start(session)"]
-    SUP --> CHILD["spawn child:<br/>herrscher bridge -c CHANNEL --cmd ...<br/>(in the session worktree)"]
-    CHILD -->|exits| RESTART["restart w/ backoff+jitter"] --> CHILD
-```
+<Diagram name="run-serve" lang="en" />
 
 The hub serializes operator commands via `hub.Dispatch(argv)`: it dispatches the
 neutral argv into the registry then reconciles the live session set. On `session
@@ -45,18 +38,7 @@ restarts it with backoff+jitter if it exits.
 the backend, emits events, and signals `reply{Done:true}`. It does **no** gateway
 I/O: it never reads a channel, posts, or reacts.
 
-```mermaid
-flowchart TB
-    P(["herrscher bridge -c CHANNEL --hub-socket …"]) --> DIAL["Dial the hub control socket"]
-    DIAL --> WAIT{"read next frame from the hub"}
-    WAIT -->|input| RESP["backend.Respond(prompt, onEvent)"]
-    WAIT -->|pick| INJ["backend.InjectChoice(value)"]
-    RESP --> EV["onEvent → emit chunk / status events over the socket"]
-    EV --> DONE["emit reply{Done:true}"]
-    INJ --> DONE
-    DONE --> WAIT
-    WAIT -->|socket closed| EXIT["exit → supervisor restarts + reconnects"]
-```
+<Diagram name="run-bridge" lang="en" />
 
 It is a **stateless** backend runner driven entirely by the hub's input frames.
 The hub owns the FIFO and connection lifecycle: if the bridge crashes the

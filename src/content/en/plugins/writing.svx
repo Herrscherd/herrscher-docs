@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Writing your own plugin
 
 Adding a capability to Herrscher means writing a Go module that **implements a
@@ -6,14 +10,7 @@ no domain change. This page is the full step-by-step.
 
 ## The step-by-step
 
-```mermaid
-flowchart LR
-    A["1. implement<br/>a contracts port"]
-    B["2. register<br/>in init()"]
-    C["3. blank import<br/>in plugins.go"]
-    D["4. go build"]
-    A --> B --> C --> D
-```
+<Diagram name="plugin-writing" lang="en" />
 
 ### 1. Implement a `contracts` port
 

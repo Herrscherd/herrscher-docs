@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Gateway (Discord)
 
 Le gateway Discord est le plugin **canal (entrant)** officiel : il ponte Discord
@@ -43,19 +47,7 @@ une interaction arrive, il la traduit en **argv neutre** et la dispatche à trav
 le seam `contracts.SessionControl`, pour que le core n'apprenne jamais la surface
 de commandes Discord :
 
-```mermaid
-sequenceDiagram
-    actor U as Humain
-    participant D as Discord
-    participant GW as Gateway plugin
-    participant SC as SessionControl (hub)
-    U->>D: /session create name:hello
-    D->>GW: interaction
-    GW->>GW: traduit en argv neutre<br/>["session","create","--name","hello"]
-    GW->>SC: Dispatch(argv)
-    SC-->>GW: SessionInfo / erreur
-    GW->>D: rend la réponse
-```
+<Diagram name="gateway-dispatch" lang="fr" />
 
 Tout le traitement des slash (y compris les listes de permission `/allow` /
 `/session allow`) vit dans le plugin gateway ; le daemon ne voit jamais que de

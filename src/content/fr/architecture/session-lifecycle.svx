@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Cycle de vie d'une session
 
 Une **session** est l'unité de travail dans Herrscher : un canal + un agent +
@@ -10,16 +14,7 @@ configuration avec lesquelles une session s'exécute peuvent provenir d'un
 
 ## La machine à états
 
-```mermaid
-stateDiagram-v2
-    [*] --> Created: /session create name:x
-    Created --> Worktree: branch session/x + isolated tree<br/>(unless shared:true)
-    Worktree --> Channel: CreateUnder(home) or ForumPost(home)
-    Channel --> Running: supervisor spawns the bridge child
-    Running --> Running: restart w/ backoff+jitter if the bridge exits
-    Running --> Closed: /session close name:x
-    Closed --> [*]: stop bridge · remove worktree · archive channel
-```
+<Diagram name="session-lifecycle" lang="fr" />
 
 | État | Ce qui se passe | Responsable |
 |------|-----------------|-------------|

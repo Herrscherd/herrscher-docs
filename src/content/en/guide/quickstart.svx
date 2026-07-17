@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Quickstart
 
 The shortest path from a built binary to a working, talking session. If you have not built yet, see [Installation](/en/guide/installation) first. Herrscher runs the same binary in two shapes — an always-on daemon and per-session bridge runners — but for a first session you only need `serve`.
@@ -60,13 +64,7 @@ Tab markers: `•` = unread background activity, `⟳` = streaming. The footer s
 
 ## What just happened
 
-```mermaid
-flowchart LR
-    A["set DISCORD_BOT_TOKEN"] --> B["herrscher serve"]
-    B --> C["/set home"]
-    C --> D["/session create"]
-    D --> E["talk → turn → model → reply"]
-```
+<Diagram name="quickstart" lang="en" />
 
 A session is a channel + an agent + (optionally) an isolated git worktree, supervised by a long-lived bridge. One turn is active at a time per session; the next queued input starts only after the current turn ends.
 

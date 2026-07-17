@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Hexagonal architecture & the golden rule
 
 Herrscher is built with **hexagonal architecture** (ports & adapters): a narrow
@@ -32,39 +36,7 @@ center, between the domain and the adapters. An adapter (an edge plugin)
 implements a port; the domain and the host consume the port without ever knowing
 the concrete implementation behind it.
 
-```mermaid
-flowchart TB
-    subgraph plugins_in["INBOUND EDGE · channel plugins"]
-        GW["<b>Gateway</b><br/>herrscher-discord-gateway<br/><i>Discord ⇄ ports</i>"]
-    end
-
-    subgraph plugins_out["OUTBOUND EDGE · model plugins"]
-        BE["<b>Backend</b><br/>herrscher-claude-backend<br/><i>Claude ⇄ ports</i>"]
-    end
-
-    subgraph plugins_aux["AUX EDGES · recall + policy"]
-        MEM["<b>Memory</b><br/>herrscher-obsidian-memory<br/><i>recall / persistence</i>"]
-        ORCH["<b>Orchestrator</b><br/>herrscher-orchestrator<br/><i>conversation policy</i>"]
-    end
-
-    CONTRACTS{{"<b>contracts</b><br/>ports + neutral types<br/>zero deps · zero logic"}}
-    CORE["<b>core</b><br/>the agnostic domain<br/>sessions · worktrees · supervision"]
-    HOST["<b>herrscher</b><br/>the only main()<br/>composition root + daemon"]
-
-    GW       -- implements --> CONTRACTS
-    BE       -- implements --> CONTRACTS
-    MEM      -- implements --> CONTRACTS
-    ORCH     -- implements --> CONTRACTS
-    CORE     -- consumes   --> CONTRACTS
-    HOST     -- wires      --> CORE
-    HOST     -- "blank-imports + rebuilds" --> GW
-    HOST     -- "blank-imports + rebuilds" --> BE
-    HOST     -- "blank-imports + rebuilds" --> MEM
-    HOST     -- "blank-imports + rebuilds" --> ORCH
-
-    classDef hub fill:#1f2937,stroke:#f59e0b,stroke-width:3px,color:#fff;
-    class CONTRACTS hub;
-```
+<Diagram name="hexagonal" lang="en" />
 
 ## The golden rule
 

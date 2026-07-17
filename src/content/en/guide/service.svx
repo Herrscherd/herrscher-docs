@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # System service
 
 For an always-on deployment, don't run `serve` in the foreground — install a native OS service. `herrscher service install` writes a native unit for your OS and a `0600` secrets template. **It never bakes the token into the unit file.**
@@ -78,15 +82,7 @@ Uninstall disables and removes the unit but **leaves your `config.json` and `dct
 
 ## Lifecycle at a glance
 
-```mermaid
-flowchart LR
-    I["service install"] --> E["fill dctl.env<br/>(0600 secrets)"]
-    E --> R["service restart"]
-    R --> S["service status"]
-    S -.->|new code| U["service update<br/>(out-of-band restart)"]
-    U --> S
-    S -.->|remove| X["service uninstall<br/>(keeps config/secrets)"]
-```
+<Diagram name="service-lifecycle" lang="en" />
 
 ## See also
 

@@ -17,6 +17,29 @@ export function node(id, x, y, data) {
 	};
 }
 
+// Lay out a linear chain of numbered steps. `steps` is an array of
+// { title, sub?, c? }. Returns { nodes, edges } wired head-to-tail.
+// dir 'lr' (default) lays horizontally, 'tb' vertically.
+export function chain(steps, opts = {}) {
+	const dir = opts.dir ?? 'lr';
+	const gap = opts.gap ?? (dir === 'lr' ? 250 : 150);
+	const x0 = opts.x ?? 0;
+	const y0 = opts.y ?? 0;
+	const color = opts.color ?? CY;
+	const nodes = steps.map((s, i) =>
+		node(`s${i}`, dir === 'lr' ? x0 + i * gap : x0, dir === 'lr' ? y0 : y0 + i * gap, {
+			badge: i + 1,
+			c: s.c ?? color,
+			title: s.title,
+			sub: s.sub
+		})
+	);
+	const edges = steps.slice(1).map((s, i) =>
+		edge(`e${i}`, `s${i}`, `s${i + 1}`, s.label ?? '', s.c ?? color, { dashed: s.dashed })
+	);
+	return { nodes, edges };
+}
+
 // A styled edge. `color` tints the stroke + arrowhead; `dashed` animates it.
 export function edge(id, source, target, label, color, opts = {}) {
 	return {

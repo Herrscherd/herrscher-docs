@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # The plugin model
 
 Plugins are compiled **into** the single binary (the [xcaddy] pattern): you add a
@@ -113,15 +117,7 @@ host never picks an emoji itself.
 
 ## The flow: author → build → register → discover
 
-```mermaid
-flowchart LR
-    A["author a plugin<br/>(implements a contracts port)"]
-    B["add blank import<br/>in plugins.go<br/>between the markers"]
-    C["go build -o herrscher ."]
-    D["plugin self-registers<br/>via init() → contracts.Default"]
-    E["host discovers it<br/>at startup"]
-    A --> B --> C --> D --> E
-```
+<Diagram name="plugin-lifecycle" lang="en" />
 
 ## See also
 

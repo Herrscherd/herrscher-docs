@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Écrire ton propre plugin
 
 Ajouter une capacité à Herrscher, c'est écrire un module Go qui **implémente un
@@ -6,14 +10,7 @@ dynamique, aucune modification du domaine. Cette page est le pas-à-pas complet.
 
 ## Le pas-à-pas
 
-```mermaid
-flowchart LR
-    A["1. implémenter<br/>un port contracts"]
-    B["2. s'enregistrer<br/>dans init()"]
-    C["3. blank import<br/>dans plugins.go"]
-    D["4. go build"]
-    A --> B --> C --> D
-```
+<Diagram name="plugin-writing" lang="fr" />
 
 ### 1. Implémenter un port `contracts`
 

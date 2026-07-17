@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Orchestrator
 
 The orchestrator is the official **conversation-policy** edge: it decides *how* a
@@ -34,21 +38,7 @@ composes the `Memory` port the factory receives — a nil `Memory` means
 recall/record are no-ops, so an orchestrator still answers, just without
 continuity.
 
-```mermaid
-sequenceDiagram
-    participant HUB as Hub (host)
-    participant ORCH as Orchestrator
-    participant MEM as Memory
-    participant BE as Backend
-    HUB->>ORCH: Context(prompt)  %% before the turn
-    ORCH->>MEM: RecallScoped / RecallRelevant
-    MEM-->>ORCH: scoped subgraph
-    ORCH-->>HUB: primed Prompt.Context
-    HUB->>BE: Respond(prompt)
-    BE-->>HUB: reply
-    HUB->>ORCH: Observe(turn)  %% after the turn
-    ORCH->>MEM: Record (if Learner)
-```
+<Diagram name="orchestrator-turn" lang="en" />
 
 ## Curator by default, Learner with an extractor
 

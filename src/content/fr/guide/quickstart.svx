@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Quickstart
 
 Le chemin le plus court d'un binaire compilé à une session fonctionnelle et bavarde. Si vous n'avez pas encore compilé, voir d'abord [Installation](/fr/guide/installation). Herrscher lance le même binaire sous deux formes — un daemon toujours actif et des runners bridge par session — mais pour une première session vous n'avez besoin que de `serve`.
@@ -60,13 +64,7 @@ Marqueurs d'onglet : `•` = activité de fond non lue, `⟳` = streaming. Le pi
 
 ## Ce qui vient de se passer
 
-```mermaid
-flowchart LR
-    A["set DISCORD_BOT_TOKEN"] --> B["herrscher serve"]
-    B --> C["/set home"]
-    C --> D["/session create"]
-    D --> E["parler → tour → modèle → réponse"]
-```
+<Diagram name="quickstart" lang="fr" />
 
 Une session est un salon + un agent + (optionnellement) un worktree git isolé, supervisé par un bridge à longue durée de vie. Un seul tour est actif à la fois par session ; l'entrée suivante en file ne démarre qu'après la fin du tour courant.
 

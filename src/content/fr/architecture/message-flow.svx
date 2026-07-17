@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Le flux d'un message
 
 Cette page suit un message de bout en bout : d'un humain qui tape sur un canal
@@ -20,36 +24,7 @@ pour que les gateways smart finalisent leur accusé de réception live.
 
 ## La séquence
 
-```mermaid
-sequenceDiagram
-    actor U as Humain
-    participant CH as Canal (Discord / terminal)
-    participant GW as Plugin Gateway
-    participant HUB as Driver de session du hub (core/host)
-    participant BR as Bridge (runner pur)
-    participant BE as Plugin Backend
-    participant M as Modèle (Claude)
-
-    U->>CH: tape un message
-    HUB->>GW: Read(canal, after=lastID)
-    GW-->>HUB: [Message{content, author, attachments}]
-    Note over HUB: enqueue sur le FIFO de session<br/>(un seul tour actif à la fois)
-    HUB->>BR: frame d'entrée (sur la socket de contrôle)
-    BR->>BE: Respond(Prompt, onEvent)
-    BE->>M: stream le prompt
-    loop streaming
-        M-->>BE: appels d'outils · texte · coût
-        BE-->>BR: onEvent(BackendEvent)
-        BR-->>HUB: événements chunk / status
-        HUB->>GW: fan-out vers chaque gateway lié<br/>(gateway smart : se rend lui-même — gateway plain : reçoit seulement la réponse finale)
-    end
-    M-->>BE: réponse finale (+ coût total)
-    BE-->>BR: chaîne de sortie
-    BR-->>HUB: reply{Done:true, Cost}
-    HUB->>GW: délivre l'événement reply<br/>(smart : rendu in-gateway — plain : posté, découpé à 2000)
-    GW->>CH: affiche la réponse
-    Note over HUB: fin du tour → la prochaine entrée du FIFO peut démarrer
-```
+<Diagram name="message-flow" lang="fr" />
 
 ## Gateway smart vs plain
 
@@ -74,14 +49,7 @@ Si le modèle bute sur un prompt de permission mi-tour, le backend expose un
 `PendingChoice` (via la capability `ChoiceAware`). Le host peut alors rendre un
 menu de sélection — mais seulement si le gateway sait le faire :
 
-```mermaid
-flowchart TB
-    PC["backend expose PendingChoice"] --> Q{"gateway a<br/>MenuRouter ?"}
-    Q -->|oui| MENU["gateway poste un select menu<br/>clé sur la session"]
-    MENU --> PICK["hub route le clic vers le FIFO (Pick)"]
-    PICK --> INJ["bridge injecte le choix (InjectChoice)<br/>hors-bande dans la session live"]
-    Q -->|non| TXT["dégrade vers un prompt texte brut"]
-```
+<Diagram name="pending-choice" lang="fr" />
 
 Quand la capability `MenuRouter` est présente, le gateway poste un **select menu**
 clé sur la session, le hub route le clic vers le FIFO de la session (`Pick`), et le

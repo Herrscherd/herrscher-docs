@@ -1,3 +1,7 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Distributed transport
 
 Plugins run **in-process by default**: they are compiled into the single binary and
@@ -24,25 +28,7 @@ wire lives in the separate **`herrscher-transport`** module and uses:
 Remote mode needs a NATS server; its URL is `HERRSCHER_NATS` (default
 `nats://127.0.0.1:4222`).
 
-```mermaid
-flowchart LR
-    HOST["herrscher host"]
-    subgraph inproc["in-process (default)"]
-        GW["Gateway"]
-    end
-    subgraph remote["out-of-process (HERRSCHER_REMOTE)"]
-        MEM["memory"]
-        ORCH["orchestrator"]
-        BE["backend"]
-    end
-    NATS[("NATS<br/>discovery")]
-    HOST -->|calls| GW
-    HOST -->|"discover"| NATS
-    NATS -->|"resolve"| MEM
-    HOST -->|"gRPC calls"| MEM
-    HOST -->|"gRPC calls"| ORCH
-    HOST -->|"gRPC calls"| BE
-```
+<Diagram name="transport" lang="en" />
 
 ## Multi-machine — off loopback + mTLS
 

@@ -1,18 +1,14 @@
+<script>
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
+</script>
+
 # Managing plugins
 
 The same binary manages its own plugin composition (the `manage/` package). Four verbs — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do **not** run the runtime; they edit **`plugins.go`** (the blank-import list between the `herrscher:plugins` / `herrscher:end` markers) and rebuild.
 
 Plugins are compiled **into** the single binary (the xcaddy pattern): you add a blank import and rebuild — there is no dynamic loading. Each plugin self-registers into the global `contracts.Default` registry from its `init()`. For authoring your own plugin, see [Writing a plugin](/en/plugins/writing).
 
-```mermaid
-flowchart LR
-    A["author a plugin<br/>(implements a contracts port)"]
-    B["add blank import<br/>in plugins.go<br/>between the markers"]
-    C["go build -o herrscher ."]
-    D["plugin self-registers<br/>via init() → contracts.Default"]
-    E["host discovers it<br/>at startup"]
-    A --> B --> C --> D --> E
-```
+<Diagram name="plugin-lifecycle" lang="en" />
 
 ## `init` — compose the stack from a catalog
 
