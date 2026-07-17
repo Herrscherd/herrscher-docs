@@ -7,22 +7,26 @@
 </script>
 
 <nav class="sidebar">
-	{#each sections as section}
+	{#each sections as section (section[lang])}
 		{@const meta = sectionMetaFor(section.items[0].slug)}
 		<div class="group">
 			<div class="group-title">
-				<span class="group-ico"><svelte:component this={meta.icon} size={14} strokeWidth={2} /></span>
+				<span class="group-ico"
+					><svelte:component this={meta.icon} size={14} strokeWidth={2} /></span
+				>
 				{section[lang]}
 			</div>
 			<ul>
-				{#each section.items as item}
+				{#each section.items as item (item.slug)}
 					<li>
 						<a
 							href={'/' + lang + '/' + item.slug}
 							class:active={current === item.slug}
 							on:click={onNavigate}
 						>
-							<span class="item-ico"><svelte:component this={iconFor(item.slug)} size={15} strokeWidth={1.8} /></span>
+							<span class="item-ico"
+								><svelte:component this={iconFor(item.slug)} size={15} strokeWidth={1.8} /></span
+							>
 							<span class="item-lbl">{item[lang]}</span>
 						</a>
 					</li>
@@ -71,7 +75,9 @@
 		border-radius: 8px;
 		color: var(--text-soft);
 		border-left: 2px solid transparent;
-		transition: background 0.12s ease, color 0.12s ease;
+		transition:
+			background 0.12s ease,
+			color 0.12s ease;
 	}
 	.item-ico {
 		display: grid;

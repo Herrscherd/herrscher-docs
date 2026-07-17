@@ -37,7 +37,9 @@
 			},
 			{ rootMargin: '-80px 0px -70% 0px' }
 		);
-		document.querySelectorAll('article.prose h2, article.prose h3').forEach((h) => observer.observe(h));
+		document
+			.querySelectorAll('article.prose h2, article.prose h3')
+			.forEach((h) => observer.observe(h));
 	}
 
 	onMount(() => {
@@ -61,7 +63,7 @@
 	<aside class="toc">
 		<div class="toc-title">{label}</div>
 		<ul>
-			{#each items as it}
+			{#each items as it (it.id)}
 				<li class:sub={it.level === 3}>
 					<a href={'#' + it.id} class:active={active === it.id}>{it.text}</a>
 				</li>

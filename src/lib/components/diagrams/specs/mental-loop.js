@@ -31,7 +31,13 @@ export default function mentalLoop(lang) {
 	const nodes = [
 		node('u', 200, 0, { icon: User, c: PINK, title: t.u[0], sub: t.u[1] }),
 		node('ch', 200, 130, { icon: MessageSquare, c: CY, title: t.ch[0], sub: t.ch[1] }),
-		node('route', 200, 270, { kind: 'host', icon: Boxes, c: CY, title: t.route[0], sub: t.route[1] }),
+		node('route', 200, 270, {
+			kind: 'host',
+			icon: Boxes,
+			c: CY,
+			title: t.route[0],
+			sub: t.route[1]
+		}),
 		node('m', 200, 410, { icon: BrainCircuit, c: VI, title: t.m[0], sub: t.m[1] }),
 		node('ret', 180, 550, { kind: 'terminal', icon: CornerUpLeft, c: PINK, title: t.back })
 	];

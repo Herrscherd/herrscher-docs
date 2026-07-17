@@ -45,14 +45,30 @@ export const sections = [
 		fr: 'Architecture',
 		en: 'Architecture',
 		items: [
-			{ slug: 'architecture/hexagonal', fr: 'Architecture hexagonale', en: 'Hexagonal architecture' },
-			{ slug: 'architecture/contracts', fr: 'contracts — l’autorité', en: 'contracts — the authority' },
+			{
+				slug: 'architecture/hexagonal',
+				fr: 'Architecture hexagonale',
+				en: 'Hexagonal architecture'
+			},
+			{
+				slug: 'architecture/contracts',
+				fr: 'contracts — l’autorité',
+				en: 'contracts — the authority'
+			},
 			{ slug: 'architecture/core', fr: 'core — le domaine', en: 'core — the domain' },
 			{ slug: 'architecture/host', fr: 'host — la composition', en: 'host — the composition root' },
 			{ slug: 'architecture/message-flow', fr: 'Le flux d’un message', en: 'How a message flows' },
 			{ slug: 'architecture/run-modes', fr: 'Les deux run modes', en: 'The two run modes' },
-			{ slug: 'architecture/session-lifecycle', fr: 'Cycle de vie d’une session', en: 'Session lifecycle' },
-			{ slug: 'architecture/coordination', fr: 'Coordination inter-sessions', en: 'Inter-session coordination' },
+			{
+				slug: 'architecture/session-lifecycle',
+				fr: 'Cycle de vie d’une session',
+				en: 'Session lifecycle'
+			},
+			{
+				slug: 'architecture/coordination',
+				fr: 'Coordination inter-sessions',
+				en: 'Inter-session coordination'
+			},
 			{ slug: 'architecture/durable-agents', fr: 'Agents durables', en: 'Durable agents' },
 			{ slug: 'architecture/memory', fr: 'Mémoire & vault', en: 'Memory & vault' },
 			{ slug: 'architecture/learning', fr: 'Apprentissage', en: 'Learning' },

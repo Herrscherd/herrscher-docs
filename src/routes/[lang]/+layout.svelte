@@ -98,7 +98,9 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		max-width: 48%;
-		transition: border-color 0.15s ease, transform 0.15s ease;
+		transition:
+			border-color 0.15s ease,
+			transform 0.15s ease;
 	}
 	.pager-link.next {
 		text-align: right;

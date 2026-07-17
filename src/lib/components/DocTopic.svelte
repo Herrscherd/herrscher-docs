@@ -17,7 +17,9 @@
 	<div class="topic" style="--sc:{meta.c}">
 		<span class="topic-chip"><svelte:component this={PageIcon} size={22} strokeWidth={1.7} /></span>
 		<span class="topic-meta">
-			<span class="topic-sec">{section[lang]}{#if meta.jp}<b> · {meta.jp}</b>{/if}</span>
+			<span class="topic-sec"
+				>{section[lang]}{#if meta.jp}<b> · {meta.jp}</b>{/if}</span
+			>
 			{#if pos}<span class="topic-pos">{pos} <i>/</i> {String(total).padStart(2, '0')}</span>{/if}
 		</span>
 	</div>
@@ -40,7 +42,8 @@
 		color: var(--sc);
 		background: var(--brand-gradient-soft);
 		border: 1px solid color-mix(in srgb, var(--sc) 45%, var(--border));
-		box-shadow: inset 0 0 18px color-mix(in srgb, var(--sc) 14%, transparent),
+		box-shadow:
+			inset 0 0 18px color-mix(in srgb, var(--sc) 14%, transparent),
 			0 10px 24px -14px color-mix(in srgb, var(--sc) 60%, transparent);
 	}
 	.topic-meta {

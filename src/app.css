@@ -20,13 +20,23 @@
 	--gold-400: #ffcf6b;
 
 	/* Aurora heading gradient — cyan → violet → pink */
-	--brand-gradient: linear-gradient(100deg, var(--cy-400) 0%, var(--vi-400) 55%, var(--pink-400) 100%);
-	--brand-gradient-soft: linear-gradient(100deg, rgba(95, 232, 255, 0.14), rgba(177, 139, 255, 0.13), rgba(255, 138, 208, 0.12));
+	--brand-gradient: linear-gradient(
+		100deg,
+		var(--cy-400) 0%,
+		var(--vi-400) 55%,
+		var(--pink-400) 100%
+	);
+	--brand-gradient-soft: linear-gradient(
+		100deg,
+		rgba(95, 232, 255, 0.14),
+		rgba(177, 139, 255, 0.13),
+		rgba(255, 138, 208, 0.12)
+	);
 
 	/* Void bloom for hero backgrounds */
 	--sky-bloom:
 		radial-gradient(60% 70% at 68% 18%, rgba(177, 139, 255, 0.42), transparent 55%),
-		radial-gradient(46% 60% at 28% 88%, rgba(95, 232, 255, 0.30), transparent 60%),
+		radial-gradient(46% 60% at 28% 88%, rgba(95, 232, 255, 0.3), transparent 60%),
 		radial-gradient(38% 44% at 72% 22%, rgba(255, 138, 208, 0.26), transparent 60%);
 
 	--font-sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -276,83 +286,6 @@ a:hover {
 }
 .prose td code {
 	white-space: nowrap;
-}
-
-/* mermaid host — "reactor" band that breaks out of the 760px reading column.
-   Default (≥1100px, sidebar + TOC visible): span exactly the gap→gap gutter so
-   the band fills the main column + both gaps, stopping short of sidebar & TOC. */
-.mermaid-block {
-	width: calc(100% + 5rem);
-	margin-left: -2.5rem;
-	margin-right: -2.5rem;
-	margin-top: 2.4em;
-	margin-bottom: 2.4em;
-	padding: clamp(1.6rem, 4vw, 3.4rem) clamp(1rem, 6vw, 5rem);
-	display: flex;
-	justify-content: center;
-	position: relative;
-	background:
-		radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--cy-400) 9%, transparent), transparent 60%),
-		radial-gradient(120% 140% at 50% 100%, color-mix(in srgb, var(--vi-400) 9%, transparent), transparent 60%),
-		var(--surface);
-	border-block: 1px solid var(--border);
-	overflow-x: auto;
-	text-align: center;
-}
-/* aurora hairline top & bottom */
-.mermaid-block::before,
-.mermaid-block::after {
-	content: '';
-	position: absolute;
-	left: 0;
-	right: 0;
-	height: 1px;
-	background: var(--brand-gradient);
-	opacity: 0.55;
-}
-.mermaid-block::before {
-	top: 0;
-}
-.mermaid-block::after {
-	bottom: 0;
-}
-.mermaid-block svg {
-	width: 100%;
-	max-width: 1080px;
-	height: auto;
-	filter: drop-shadow(0 10px 30px color-mix(in srgb, var(--vi-400) 20%, transparent));
-}
-/* neon-glass nodes on the rendered diagram */
-.mermaid-block :is(.node, .cluster) rect,
-.mermaid-block :is(.node, .cluster) polygon,
-.mermaid-block .node circle,
-.mermaid-block .node path {
-	rx: 10px;
-	filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cy-400) 22%, transparent));
-}
-.mermaid-block .edgeLabel {
-	backdrop-filter: blur(2px);
-}
-/* TOC hidden (≤1100px): the right side is free — extend the band to the
-   viewport's right edge; keep the left tucked just past the sidebar. */
-@media (max-width: 1100px) {
-	.mermaid-block {
-		width: auto;
-		margin-left: -2.5rem;
-		margin-right: calc(50% - 50vw);
-	}
-}
-/* sidebar becomes an off-canvas drawer (≤900px): safe to full-bleed both sides. */
-@media (max-width: 900px) {
-	.mermaid-block {
-		width: 100vw;
-		margin-left: calc(50% - 50vw);
-		margin-right: calc(50% - 50vw);
-		padding: 1.4rem 0.9rem;
-	}
-	.mermaid-block svg {
-		min-width: 520px;
-	}
 }
 
 ::selection {

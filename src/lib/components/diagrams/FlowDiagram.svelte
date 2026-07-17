@@ -19,7 +19,12 @@
 
 	// shallow-clone so the fullscreen instance can pan/zoom without
 	// disturbing the inline one (they keep independent viewports)
-	const clone = (arr) => arr.map((o) => ({ ...o, position: o.position ? { ...o.position } : undefined, data: { ...o.data } }));
+	const clone = (arr) =>
+		arr.map((o) => ({
+			...o,
+			position: o.position ? { ...o.position } : undefined,
+			data: { ...o.data }
+		}));
 
 	let mounted = $state(false);
 	let open = $state(false);
@@ -109,8 +114,16 @@
 		padding: clamp(1rem, 3vw, 2rem) clamp(0.5rem, 2vw, 1.6rem) 0.6rem;
 		position: relative;
 		background:
-			radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--cy-400) 9%, transparent), transparent 60%),
-			radial-gradient(120% 140% at 50% 100%, color-mix(in srgb, var(--vi-400) 9%, transparent), transparent 60%),
+			radial-gradient(
+				120% 140% at 50% 0%,
+				color-mix(in srgb, var(--cy-400) 9%, transparent),
+				transparent 60%
+			),
+			radial-gradient(
+				120% 140% at 50% 100%,
+				color-mix(in srgb, var(--vi-400) 9%, transparent),
+				transparent 60%
+			),
 			var(--surface);
 		border-block: 1px solid var(--border);
 	}
@@ -171,7 +184,10 @@
 		backdrop-filter: blur(6px);
 		color: var(--text-soft);
 		cursor: pointer;
-		transition: color 0.15s, border-color 0.15s, box-shadow 0.15s;
+		transition:
+			color 0.15s,
+			border-color 0.15s,
+			box-shadow 0.15s;
 	}
 	.dgm-expand:hover {
 		color: var(--cy-400);
@@ -204,8 +220,16 @@
 		border: 1px solid var(--border);
 		overflow: hidden;
 		background:
-			radial-gradient(100% 120% at 50% 0%, color-mix(in srgb, var(--cy-400) 8%, transparent), transparent 55%),
-			radial-gradient(100% 120% at 50% 100%, color-mix(in srgb, var(--vi-400) 8%, transparent), transparent 55%),
+			radial-gradient(
+				100% 120% at 50% 0%,
+				color-mix(in srgb, var(--cy-400) 8%, transparent),
+				transparent 55%
+			),
+			radial-gradient(
+				100% 120% at 50% 100%,
+				color-mix(in srgb, var(--vi-400) 8%, transparent),
+				transparent 55%
+			),
 			var(--surface);
 		box-shadow: 0 40px 120px -30px color-mix(in srgb, var(--vi-400) 55%, transparent);
 	}
@@ -223,7 +247,9 @@
 		background: var(--surface-2);
 		color: var(--text-soft);
 		cursor: pointer;
-		transition: color 0.15s, border-color 0.15s;
+		transition:
+			color 0.15s,
+			border-color 0.15s;
 	}
 	.dgm-close:hover {
 		color: var(--pink-400);

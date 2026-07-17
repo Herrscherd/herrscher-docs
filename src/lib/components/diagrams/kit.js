@@ -34,9 +34,11 @@ export function chain(steps, opts = {}) {
 			sub: s.sub
 		})
 	);
-	const edges = steps.slice(1).map((s, i) =>
-		edge(`e${i}`, `s${i}`, `s${i + 1}`, s.label ?? '', s.c ?? color, { dashed: s.dashed })
-	);
+	const edges = steps
+		.slice(1)
+		.map((s, i) =>
+			edge(`e${i}`, `s${i}`, `s${i + 1}`, s.label ?? '', s.c ?? color, { dashed: s.dashed })
+		);
 	return { nodes, edges };
 }
 

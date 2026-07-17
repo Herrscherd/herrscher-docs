@@ -43,9 +43,20 @@ export default function sessionLifecycle(lang) {
 	const nodes = [
 		node('start', 180, 0, { kind: 'start', icon: Circle, c: CY, title: t.start }),
 		node('created', 160, 110, { icon: FilePlus2, c: CY, title: t.created[0] }),
-		node('worktree', 160, 240, { icon: GitBranch, c: VI, title: t.worktree[0], sub: t.worktree[1] }),
+		node('worktree', 160, 240, {
+			icon: GitBranch,
+			c: VI,
+			title: t.worktree[0],
+			sub: t.worktree[1]
+		}),
 		node('channel', 160, 370, { icon: Hash, c: CY, title: t.channel[0], sub: t.channel[1] }),
-		node('running', 160, 500, { kind: 'state', icon: Activity, c: PINK, title: t.running[0], sub: t.running[1] }),
+		node('running', 160, 500, {
+			kind: 'state',
+			icon: Activity,
+			c: PINK,
+			title: t.running[0],
+			sub: t.running[1]
+		}),
 		node('closed', 160, 640, { icon: Archive, c: VI, title: t.closed[0] }),
 		node('end', 180, 760, { kind: 'terminal', icon: CircleDot, c: PINK, title: t.end })
 	];

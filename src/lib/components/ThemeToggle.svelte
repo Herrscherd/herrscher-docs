@@ -12,13 +12,18 @@
 		document.documentElement.setAttribute('data-theme', theme);
 		try {
 			localStorage.setItem('theme', theme);
-		} catch (e) {
+		} catch {
 			/* ignore */
 		}
 	}
 </script>
 
-<button class="theme-toggle" on:click={toggle} aria-label="Toggle theme" title="Thème clair / sombre">
+<button
+	class="theme-toggle"
+	on:click={toggle}
+	aria-label="Toggle theme"
+	title="Thème clair / sombre"
+>
 	{#if theme === 'dark'}
 		<Sun size={17} />
 	{:else}
@@ -37,7 +42,10 @@
 		display: grid;
 		place-items: center;
 		color: var(--text-soft);
-		transition: border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+		transition:
+			border-color 0.15s ease,
+			transform 0.15s ease,
+			color 0.15s ease;
 	}
 	.theme-toggle:hover {
 		border-color: var(--accent);

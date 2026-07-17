@@ -1,4 +1,14 @@
-import { Play, Settings, HeartPulse, Link2, Radio, Send, ListChecks, Rocket, Baby, RefreshCw } from '@lucide/svelte';
+import {
+	Play,
+	Settings,
+	HeartPulse,
+	Link2,
+	Radio,
+	Send,
+	ListChecks,
+	Rocket,
+	Baby
+} from '@lucide/svelte';
 import { CY, VI, PINK, node, edge } from '../kit.js';
 
 const COPY = {
@@ -38,7 +48,13 @@ export default function runServe(lang) {
 	const t = COPY[lang] ?? COPY.fr;
 	const nodes = [
 		node('start', 250, 0, { kind: 'start', icon: Play, c: CY, title: t.start[0] }),
-		node('init', 230, 110, { kind: 'host', icon: Settings, c: CY, title: t.init[0], sub: t.init[1] }),
+		node('init', 230, 110, {
+			kind: 'host',
+			icon: Settings,
+			c: CY,
+			title: t.init[0],
+			sub: t.init[1]
+		}),
 		node('health', -40, 240, { icon: HeartPulse, c: PINK, title: t.health[0], sub: t.health[1] }),
 		node('bind', 190, 240, { icon: Link2, c: CY, title: t.bind[0], sub: t.bind[1] }),
 		node('live', 420, 240, { icon: Radio, c: VI, title: t.live[0], sub: t.live[1] }),

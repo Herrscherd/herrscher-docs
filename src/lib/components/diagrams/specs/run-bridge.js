@@ -1,4 +1,13 @@
-import { Terminal, PlugZap, HelpCircle, MessageCircle, MousePointerClick, Radio, CheckCircle2, LogOut } from '@lucide/svelte';
+import {
+	Terminal,
+	PlugZap,
+	HelpCircle,
+	MessageCircle,
+	MousePointerClick,
+	Radio,
+	CheckCircle2,
+	LogOut
+} from '@lucide/svelte';
 import { CY, VI, PINK, node, edge } from '../kit.js';
 
 const COPY = {
@@ -39,12 +48,24 @@ export default function runBridge(lang) {
 	const nodes = [
 		node('p', 200, 0, { kind: 'start', icon: Terminal, c: CY, title: t.p[0], sub: t.p[1] }),
 		node('dial', 210, 110, { icon: PlugZap, c: CY, title: t.dial[0], sub: t.dial[1] }),
-		node('wait', 210, 235, { kind: 'state', icon: HelpCircle, c: VI, title: t.wait[0], sub: t.wait[1] }),
+		node('wait', 210, 235, {
+			kind: 'state',
+			icon: HelpCircle,
+			c: VI,
+			title: t.wait[0],
+			sub: t.wait[1]
+		}),
 		node('resp', 0, 375, { icon: MessageCircle, c: CY, title: t.resp[0], sub: t.resp[1] }),
 		node('inj', 440, 375, { icon: MousePointerClick, c: PINK, title: t.inj[0], sub: t.inj[1] }),
 		node('ev', 0, 500, { icon: Radio, c: CY, title: t.ev[0], sub: t.ev[1] }),
 		node('done', 210, 625, { icon: CheckCircle2, c: VI, title: t.done[0] }),
-		node('exit', 500, 235, { kind: 'terminal', icon: LogOut, c: PINK, title: t.exit[0], sub: t.exit[1] })
+		node('exit', 500, 235, {
+			kind: 'terminal',
+			icon: LogOut,
+			c: PINK,
+			title: t.exit[0],
+			sub: t.exit[1]
+		})
 	];
 	const edges = [
 		edge('p-d', 'p', 'dial', '', CY, { dashed: true }),

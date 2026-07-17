@@ -3,8 +3,7 @@
 	import { SPECS } from './specs/index.js';
 
 	let { name, lang = 'fr' } = $props();
-	const build = SPECS[name];
-	const spec = build ? build(lang) : null;
+	const spec = $derived(SPECS[name] ? SPECS[name](lang) : null);
 </script>
 
 {#if spec}

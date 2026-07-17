@@ -34,7 +34,13 @@ export default function serviceLifecycle(lang) {
 		node('restart', 200, 250, { icon: RotateCw, c: CY, title: t.restart[0] }),
 		node('status', 200, 380, { kind: 'state', icon: Activity, c: PINK, title: t.status[0] }),
 		node('update', 470, 380, { icon: ArrowUpCircle, c: VI, title: t.update[0], sub: t.update[1] }),
-		node('uninstall', 200, 520, { kind: 'terminal', icon: Trash2, c: PINK, title: t.uninstall[0], sub: t.uninstall[1] })
+		node('uninstall', 200, 520, {
+			kind: 'terminal',
+			icon: Trash2,
+			c: PINK,
+			title: t.uninstall[0],
+			sub: t.uninstall[1]
+		})
 	];
 	const edges = [
 		edge('i-e', 'install', 'env', '', CY),

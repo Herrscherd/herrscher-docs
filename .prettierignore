@@ -1,0 +1,8 @@
+# build output & deps
+.svelte-kit
+build
+node_modules
+package-lock.json
+
+# MDsveX content — hand-formatted prose, keep Prettier out
+src/content

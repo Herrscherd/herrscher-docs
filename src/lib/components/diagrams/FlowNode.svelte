@@ -2,14 +2,11 @@
 	import { Handle, Position } from '@xyflow/svelte';
 
 	let { data } = $props();
-	const Icon = data.icon;
-	const kind = data.kind ?? 'default';
+	const Icon = $derived(data.icon);
+	const kind = $derived(data.kind ?? 'default');
 </script>
 
-<div
-	class="fnode {kind}"
-	style="--c:{data.c}"
->
+<div class="fnode {kind}" style="--c:{data.c}">
 	<Handle type="target" position={Position.Top} />
 	<Handle type="target" position={Position.Left} />
 	{#if data.badge != null}
@@ -33,7 +30,11 @@
 		width: 190px;
 		padding: 0.7rem 0.85rem;
 		border-radius: 13px;
-		background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--surface)), var(--surface));
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--c) 12%, var(--surface)),
+			var(--surface)
+		);
 		border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border));
 		box-shadow:
 			inset 0 0 16px color-mix(in srgb, var(--c) 12%, transparent),
@@ -84,7 +85,11 @@
 	/* the sovereign root */
 	.fnode.host {
 		width: 210px;
-		background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, var(--surface)), var(--surface));
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--c) 20%, var(--surface)),
+			var(--surface)
+		);
 		border-color: color-mix(in srgb, var(--c) 70%, var(--border));
 	}
 	.fnode.host .txt b {
@@ -109,7 +114,11 @@
 		width: 210px;
 		justify-content: center;
 		text-align: center;
-		background: linear-gradient(180deg, color-mix(in srgb, var(--vi-400) 16%, var(--surface)), var(--surface));
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--vi-400) 16%, var(--surface)),
+			var(--surface)
+		);
 		border: 1px solid transparent;
 		background-origin: border-box;
 		box-shadow:
@@ -125,6 +134,9 @@
 		padding: 1px;
 		background: var(--brand-gradient);
 		-webkit-mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask:
 			linear-gradient(#000 0 0) content-box,
 			linear-gradient(#000 0 0);
 		-webkit-mask-composite: xor;

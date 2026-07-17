@@ -1,4 +1,12 @@
-import { Boxes, MessageSquare, BrainCircuit, Database, Network, CircleDot, ScrollText } from '@lucide/svelte';
+import {
+	Boxes,
+	MessageSquare,
+	BrainCircuit,
+	Database,
+	Network,
+	CircleDot,
+	ScrollText
+} from '@lucide/svelte';
 import { CY, VI, PINK, node, edge } from '../kit.js';
 
 const COPY = {
@@ -41,7 +49,13 @@ export default function arch(lang) {
 		node('mem', 500, 120, { icon: Database, c: CY, title: t.mem[0], sub: t.mem[1] }),
 		node('orch', 555, 255, { icon: Network, c: PINK, title: t.orch[0], sub: t.orch[1] }),
 		node('core', 730, 165, { icon: CircleDot, c: VI, title: t.core[0], sub: t.core[1] }),
-		node('contracts', 330, 400, { kind: 'contract', icon: ScrollText, c: VI, title: t.contracts[0], sub: t.contracts[1] })
+		node('contracts', 330, 400, {
+			kind: 'contract',
+			icon: ScrollText,
+			c: VI,
+			title: t.contracts[0],
+			sub: t.contracts[1]
+		})
 	];
 	const edges = [
 		edge('h-gw', 'host', 'gw', t.build, CY, { dashed: true }),
