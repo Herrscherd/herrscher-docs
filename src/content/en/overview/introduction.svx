@@ -1,3 +1,7 @@
+<script>
+	import ArchGlance from '$lib/components/diagrams/ArchGlance.svelte';
+</script>
+
 # Herrscher
 
 **A self-hosted bridge between a chat platform and an AI agent.** You run one
@@ -22,30 +26,7 @@ guarded by purity tests (`TestHostPurity`, `TestCorePurity`).
 
 ## Architecture at a glance
 
-```mermaid
-flowchart TB
-    subgraph plugins_in["INBOUND EDGE · channel plugins"]
-        GW["Gateway<br/>herrscher-discord-gateway"]
-    end
-    subgraph plugins_out["OUTBOUND EDGE · model plugins"]
-        BE["Backend<br/>herrscher-claude-backend"]
-    end
-    subgraph plugins_aux["AUX EDGES · recall + policy"]
-        MEM["Memory<br/>herrscher-obsidian-memory"]
-        ORCH["Orchestrator<br/>herrscher-orchestrator"]
-    end
-    CONTRACTS{{"contracts<br/>ports + neutral types"}}
-    CORE["core<br/>the agnostic domain"]
-    HOST["herrscher<br/>the only main()"]
-    GW -- implements --> CONTRACTS
-    BE -- implements --> CONTRACTS
-    MEM -- implements --> CONTRACTS
-    ORCH -- implements --> CONTRACTS
-    CORE -- consumes --> CONTRACTS
-    HOST -- wires --> CORE
-    HOST -- "blank-imports + rebuilds" --> GW
-    HOST -- "blank-imports + rebuilds" --> BE
-```
+<ArchGlance lang="en" />
 
 **The golden rule** is the arrows above: everything points *in* toward
 `contracts`. That is what makes the edges swappable and the domain stable.

@@ -1,3 +1,7 @@
+<script>
+	import ArchGlance from '$lib/components/diagrams/ArchGlance.svelte';
+</script>
+
 # Herrscher
 
 **Un pont auto-hébergé entre un salon de chat et un agent IA.** Tu lances un
@@ -24,30 +28,7 @@ port `Gateway` de `contracts` — un invariant gardé par des tests de pureté
 
 ## Architecture en un coup d’œil
 
-```mermaid
-flowchart TB
-    subgraph plugins_in["BORD ENTRANT · plugins de salon"]
-        GW["Gateway<br/>herrscher-discord-gateway"]
-    end
-    subgraph plugins_out["BORD SORTANT · plugins de modèle"]
-        BE["Backend<br/>herrscher-claude-backend"]
-    end
-    subgraph plugins_aux["BORDS AUX · recall + policy"]
-        MEM["Memory<br/>herrscher-obsidian-memory"]
-        ORCH["Orchestrator<br/>herrscher-orchestrator"]
-    end
-    CONTRACTS{{"contracts<br/>ports + types neutres"}}
-    CORE["core<br/>le domaine agnostique"]
-    HOST["herrscher<br/>la seule main()"]
-    GW -- implémente --> CONTRACTS
-    BE -- implémente --> CONTRACTS
-    MEM -- implémente --> CONTRACTS
-    ORCH -- implémente --> CONTRACTS
-    CORE -- consomme --> CONTRACTS
-    HOST -- câble --> CORE
-    HOST -- "blank-import + rebuild" --> GW
-    HOST -- "blank-import + rebuild" --> BE
-```
+<ArchGlance lang="fr" />
 
 **La règle d’or**, ce sont les flèches ci-dessus : tout pointe *vers* `contracts`.
 C’est ce qui rend les bords interchangeables et le domaine stable. Ni le host ni
