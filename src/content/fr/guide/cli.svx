@@ -67,7 +67,9 @@ Gérer les sessions : créer un salon bridgé + worktree + backend (optionnellem
 ```text
 herrscher session <create|close|list|who>
     [--name N] [--project P] [--clone R] [--cmd '…']
-    [--backend stream|oneshot] [--shared] [--agent NAME] [--force]
+    [--backend stream|oneshot] [--vendor claude|codex|cursor]
+    [--gateways discord,terminal] [--terminal_only]
+    [--shared] [--agent NAME] [--force]
 ```
 
 | Sous-commande | Effet |
@@ -84,6 +86,9 @@ herrscher session <create|close|list|who>
 | `--clone R` | Forger un repo d'abord (gh/glab), puis l'utiliser. |
 | `--cmd '…'` | Commande par session (surcharge le `cmd` de `config.json`). |
 | `--backend stream\|oneshot` | Mode backend pour cette session. |
+| `--vendor claude\|codex\|cursor` | Vendor du backend agent. Précédence : `--vendor` de la session → `HERRSCHER_BACKEND` → défaut. |
+| `--gateways discord,terminal` | Kinds de gateway à lier (liste séparée par des virgules). |
+| `--terminal_only` | Lier la session au seul gateway terminal. |
 | `--shared` | Sauter le worktree ; tourner dans la checkout principale. |
 | `--agent NAME` | Provisionner depuis un agent compagnon durable (nécessite un worktree isolé). |
 | `--force` | Sur `close`, supprimer un worktree avec du travail non committé. |
@@ -96,6 +101,7 @@ Gérer les [agents](/fr/architecture/durable-agents) compagnons durables : un ho
 
 ```text
 herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
+    [--backend claude|codex|cursor]
 ```
 
 | Flag | Signification |
@@ -103,6 +109,7 @@ herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
 | `--name N` | Le nom de l'agent (son home est `<stateDir>/agents/<name>/`). |
 | `--soul '…'` | Amorce la persona (`SOUL.md`) ; une persona compagnon par défaut si omise. |
 | `--mcp '…'` | Une ligne de commande de serveur MCP stdio ; le premier token est à la fois le nom du serveur et la commande. `{{WORKTREE}}` est substitué au moment du provisioning. |
+| `--backend claude\|codex\|cursor` | Vendor du backend agent hérité par les sessions provisionnées depuis cet agent. |
 
 Le gateway Discord lie les mêmes verbes que `/agent create` / `/agent list`.
 
@@ -142,7 +149,7 @@ Le plugin gateway actif déclare lui-même ses variables requises (le gateway Di
 
 Les commandes opérateur passent par un registre neutre `contracts.Cmd`, accessible de deux façons :
 
-- Le **CLI** opérateur (`herrscher session create|close|list|who`, `herrscher service restart|update`, `herrscher set home|source`) les dispatche directement.
+- Le **CLI** opérateur (`herrscher session create|close|list|who`, `herrscher service restart|update`) les dispatche directement. `set home` / `set source` sont des commandes gateway (`/set home`), pas des verbes du binaire.
 - Le **gateway Discord** lie les mêmes commandes comme slash : il traduit chaque interaction en un argv neutre et le dispatche via le seam `contracts.SessionControl`, donc le core n'apprend jamais la surface de commandes Discord.
 
 Le daemon ne voit jamais qu'un argv neutre. Voir [Ports & contrats](/fr/reference/ports).

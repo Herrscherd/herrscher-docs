@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { SvelteFlow, Background, Controls } from '@xyflow/svelte';
 	import '@xyflow/svelte/dist/style.css';
 	import { Maximize2, X } from '@lucide/svelte';
@@ -28,15 +28,27 @@
 
 	let mounted = $state(false);
 	let open = $state(false);
+	let modalEl = $state(null);
+	let trigger = null;
 	onMount(() => (mounted = true));
 
-	function expand() {
+	// Never leave the page scroll-locked if the component unmounts while open
+	// (e.g. client-side navigation from a link inside the doc).
+	onDestroy(() => {
+		document.body.style.overflow = '';
+	});
+
+	async function expand() {
+		trigger = document.activeElement;
 		open = true;
 		document.body.style.overflow = 'hidden';
+		await tick();
+		modalEl?.focus();
 	}
 	function close() {
 		open = false;
 		document.body.style.overflow = '';
+		trigger?.focus?.();
 	}
 	function onKey(e) {
 		if (e.key === 'Escape') close();
@@ -80,7 +92,7 @@
 {#if open}
 	<div class="dgm-overlay" role="dialog" aria-modal="true" aria-label="Schéma agrandi">
 		<button class="dgm-backdrop" aria-label="Fermer" onclick={close}></button>
-		<div class="dgm-modal">
+		<div class="dgm-modal" bind:this={modalEl} tabindex="-1">
 			<SvelteFlow
 				nodes={clone(nodes)}
 				edges={clone(edges)}

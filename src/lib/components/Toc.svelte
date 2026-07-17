@@ -19,8 +19,16 @@
 		if (!article) return;
 		const hs = article.querySelectorAll('h2, h3');
 		const list = [];
+		const used = Object.create(null);
 		hs.forEach((h) => {
-			if (!h.id) h.id = slugify(h.textContent);
+			if (!h.id || used[h.id]) {
+				const base = slugify(h.textContent) || 'section';
+				let id = base;
+				let n = 2;
+				while (used[id]) id = `${base}-${n++}`;
+				h.id = id;
+			}
+			used[h.id] = true;
 			list.push({ id: h.id, text: h.textContent, level: h.tagName === 'H3' ? 3 : 2 });
 		});
 		items = list;
@@ -29,11 +37,17 @@
 	let observer;
 	function observe() {
 		if (observer) observer.disconnect();
+		// Track every heading's visibility and light up the topmost visible one,
+		// not whichever entry the observer happened to report last.
+		const visible = Object.create(null);
 		observer = new IntersectionObserver(
 			(entries) => {
 				for (const e of entries) {
-					if (e.isIntersecting) active = e.target.id;
+					if (e.isIntersecting) visible[e.target.id] = true;
+					else delete visible[e.target.id];
 				}
+				const top = items.find((it) => visible[it.id]);
+				if (top) active = top.id;
 			},
 			{ rootMargin: '-80px 0px -70% 0px' }
 		);
@@ -43,7 +57,6 @@
 	}
 
 	onMount(() => {
-		// rebuild whenever the route changes
 		const rebuild = () => {
 			setTimeout(() => {
 				build();

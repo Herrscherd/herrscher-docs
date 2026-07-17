@@ -1,8 +1,6 @@
 // Language preference: remembered choice wins, else browser language, else FR.
 // Client-only (reads localStorage / navigator); safe no-op during SSR.
 
-export const LANGS = ['fr', 'en'];
-
 export function preferredLang() {
 	if (typeof window === 'undefined') return 'fr';
 	try {
