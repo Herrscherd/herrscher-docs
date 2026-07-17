@@ -3,21 +3,26 @@
 
 	let { data } = $props();
 	const Icon = data.icon;
+	const kind = data.kind ?? 'default';
 </script>
 
 <div
-	class="fnode"
-	class:host={data.kind === 'host'}
-	class:contract={data.kind === 'contract'}
+	class="fnode {kind}"
 	style="--c:{data.c}"
 >
 	<Handle type="target" position={Position.Top} />
-	<span class="ico"><Icon size={19} strokeWidth={1.8} /></span>
+	<Handle type="target" position={Position.Left} />
+	{#if data.badge != null}
+		<span class="badge">{data.badge}</span>
+	{:else if Icon}
+		<span class="ico"><Icon size={19} strokeWidth={1.8} /></span>
+	{/if}
 	<span class="txt">
 		<b>{data.title}</b>
 		{#if data.sub}<i>{data.sub}</i>{/if}
 	</span>
 	<Handle type="source" position={Position.Bottom} />
+	<Handle type="source" position={Position.Right} />
 </div>
 
 <style>
@@ -28,8 +33,7 @@
 		width: 190px;
 		padding: 0.7rem 0.85rem;
 		border-radius: 13px;
-		background:
-			linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--surface)), var(--surface));
+		background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--surface)), var(--surface));
 		border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border));
 		box-shadow:
 			inset 0 0 16px color-mix(in srgb, var(--c) 12%, transparent),
@@ -38,7 +42,8 @@
 		font-family: var(--font-sans);
 		text-align: left;
 	}
-	.ico {
+	.ico,
+	.badge {
 		display: grid;
 		place-items: center;
 		width: 2rem;
@@ -48,6 +53,11 @@
 		color: var(--c);
 		background: color-mix(in srgb, var(--c) 14%, transparent);
 		border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+	}
+	.badge {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 0.95rem;
 	}
 	.txt {
 		display: flex;
@@ -74,21 +84,32 @@
 	/* the sovereign root */
 	.fnode.host {
 		width: 210px;
-		background:
-			linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, var(--surface)), var(--surface));
+		background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, var(--surface)), var(--surface));
 		border-color: color-mix(in srgb, var(--c) 70%, var(--border));
 	}
 	.fnode.host .txt b {
 		font-size: 1rem;
 	}
 
-	/* contracts = the authority: brand-gradient hairline + hex clip */
+	/* start / terminal pills for state diagrams */
+	.fnode.start,
+	.fnode.terminal {
+		width: auto;
+		min-width: 0;
+		justify-content: center;
+		border-radius: 999px;
+		padding: 0.5rem 1.1rem;
+	}
+	.fnode.terminal {
+		border-style: dashed;
+	}
+
+	/* contracts = the authority: brand-gradient hairline */
 	.fnode.contract {
 		width: 210px;
 		justify-content: center;
 		text-align: center;
-		background:
-			linear-gradient(180deg, color-mix(in srgb, var(--vi-400) 16%, var(--surface)), var(--surface));
+		background: linear-gradient(180deg, color-mix(in srgb, var(--vi-400) 16%, var(--surface)), var(--surface));
 		border: 1px solid transparent;
 		background-origin: border-box;
 		box-shadow:

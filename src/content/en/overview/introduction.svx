@@ -1,5 +1,5 @@
 <script>
-	import ArchGlance from '$lib/components/diagrams/ArchGlance.svelte';
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
 </script>
 
 # Herrscher
@@ -26,7 +26,7 @@ guarded by purity tests (`TestHostPurity`, `TestCorePurity`).
 
 ## Architecture at a glance
 
-<ArchGlance lang="en" />
+<Diagram name="arch" lang="en" />
 
 **The golden rule** is the arrows above: everything points *in* toward
 `contracts`. That is what makes the edges swappable and the domain stable.

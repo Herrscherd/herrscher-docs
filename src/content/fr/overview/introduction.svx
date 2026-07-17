@@ -1,5 +1,5 @@
 <script>
-	import ArchGlance from '$lib/components/diagrams/ArchGlance.svelte';
+	import Diagram from '$lib/components/diagrams/Diagram.svelte';
 </script>
 
 # Herrscher
@@ -28,7 +28,7 @@ port `Gateway` de `contracts` — un invariant gardé par des tests de pureté
 
 ## Architecture en un coup d’œil
 
-<ArchGlance lang="fr" />
+<Diagram name="arch" lang="fr" />
 
 **La règle d’or**, ce sont les flèches ci-dessus : tout pointe *vers* `contracts`.
 C’est ce qui rend les bords interchangeables et le domaine stable. Ni le host ni
