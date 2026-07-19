@@ -4,7 +4,15 @@
 router un message mais ne sait jamais *qui* parle ni *quel* modèle répond. Il
 **consomme** [`contracts`](/fr/architecture/contracts) et n'importe **aucun** bord
 concret — un invariant appliqué par `TestCorePurity`, qui échoue le build si un
-adaptateur (comme `dctl`) fuit dans le domaine.
+adaptateur (comme `dctl`) fuit dans le domaine. Il va même plus loin : le core ne
+doit pas même *nommer* une plateforme concrète. Les kinds de gateway sont injectés
+à la composition root et traversent le core comme des données opaques — le set par
+défaut du daemon, les kinds liés à une session, l'allowlist SSRF des téléchargements
+de pièces jointes, et jusqu'au template de secrets `.env` (rendu depuis les
+variables déclarées par le manifeste de chaque gateway) restent tous aveugles à la
+plateforme. `TestCoreNamesNoConcretePlatform` l'applique à la lettre : il grep
+chaque fichier de `core/` et échoue si la chaîne `discord` apparaît où que ce soit
+— code, commentaire ou fixture de test.
 
 Voir [l'architecture hexagonale](/fr/architecture/hexagonal) pour la vue
 d'ensemble ; cette page détaille ce qui vit *dans* le core.
@@ -37,7 +45,7 @@ La frontière est nette et importante :
 | Voit un bord concret | **jamais** | seulement au câblage |
 | Contient un `main()` | non | **le seul** `main()` |
 | Choisit un emoji / réaction | jamais | jamais (le gateway le fait) |
-| Test de pureté | `TestCorePurity` | `TestHostPurity` |
+| Test de pureté | `TestCorePurity` + `TestCoreNamesNoConcretePlatform` | `TestHostPurity` |
 
 Le core décrit *comment une session se comporte* ; le host décrit *comment on
 assemble un binaire qui fait tourner des sessions*. Le core n'instancie jamais un

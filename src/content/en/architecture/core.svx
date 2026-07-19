@@ -4,7 +4,14 @@
 route a message but never knows *who* is speaking or *which* model answers. It
 **consumes** [`contracts`](/en/architecture/contracts) and imports **no** concrete
 edge — an invariant enforced by `TestCorePurity`, which fails the build if an
-adapter (like `dctl`) leaks into the domain.
+adapter (like `dctl`) leaks into the domain. It goes further still: the core may
+not even *name* a concrete platform. Gateway kinds are injected at the composition
+root and flow through the core as opaque data — the daemon's default set, a
+session's bound kinds, the SSRF allowlist for attachment downloads, even the
+`.env` secrets template (rendered from each gateway manifest's declared vars) all
+stay platform-blind. `TestCoreNamesNoConcretePlatform` enforces this to the
+letter, greping every `core/` file and failing if the string `discord` appears
+anywhere — code, comment, or test fixture.
 
 See [the hexagonal architecture](/en/architecture/hexagonal) for the big picture;
 this page details what lives *inside* the core.
@@ -37,7 +44,7 @@ The boundary is sharp and important:
 | Sees a concrete edge | **never** | only at wiring |
 | Holds a `main()` | no | **the only** `main()` |
 | Picks an emoji / reaction | never | never (the gateway does) |
-| Purity test | `TestCorePurity` | `TestHostPurity` |
+| Purity test | `TestCorePurity` + `TestCoreNamesNoConcretePlatform` | `TestHostPurity` |
 
 The core describes *how a session behaves*; the host describes *how you assemble
 a binary that runs sessions*. The core never instantiates a plugin — the host

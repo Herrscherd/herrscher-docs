@@ -58,15 +58,17 @@ vit que dans le plugin gateway Discord. Le host parle à toute plateforme de cha
 ## Les tests de pureté
 
 L'invariant n'est pas qu'une convention : il est **appliqué par la compilation**.
-Deux tests de pureté échouent le build si un client concret fuit :
+Trois tests de pureté échouent le build si un client concret fuit :
 
 | Test | Emplacement | Garantit |
 |------|-------------|----------|
 | `TestHostPurity` | racine | le host ne référence aucun `dctl` ou adaptateur concret directement |
 | `TestCorePurity` | `core/` | le domaine n'importe aucun bord |
+| `TestCoreNamesNoConcretePlatform` | `core/` | le domaine ne *nomme* même jamais une plateforme concrète — grep chaque fichier et échoue si `discord` apparaît dans le code, un commentaire ou une fixture |
 
-Si un `import` de `dctl` fuit dans le host ou le core, le build devient rouge.
-C'est ce qui rend la golden rule vérifiable plutôt qu'aspirationnelle.
+Si un `import` de `dctl` fuit dans le host ou le core — ou si le core épelle ne
+serait-ce que le nom d'une plateforme — le build devient rouge. C'est ce qui rend
+la golden rule vérifiable plutôt qu'aspirationnelle.
 
 ## Pourquoi les bords sont interchangeables
 

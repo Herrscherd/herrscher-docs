@@ -56,16 +56,18 @@ contracts `Gateway` port.
 
 ## The purity tests
 
-The invariant is not just a convention: it is **enforced by compilation**. Two
+The invariant is not just a convention: it is **enforced by compilation**. Three
 purity tests fail the build if a concrete client leaks in:
 
 | Test | Location | Guarantees |
 |------|----------|------------|
 | `TestHostPurity` | root | the host references no `dctl` or concrete adapter directly |
 | `TestCorePurity` | `core/` | the domain imports no edge |
+| `TestCoreNamesNoConcretePlatform` | `core/` | the domain never even *names* a concrete platform — greps every source file and fails if `discord` appears in code, comment, or fixture |
 
-If a `dctl` import ever leaks into the host or core, the build goes red. That is
-what makes the golden rule verifiable rather than aspirational.
+If a `dctl` import ever leaks into the host or core — or the core so much as spells
+a platform's name — the build goes red. That is what makes the golden rule
+verifiable rather than aspirational.
 
 ## Why the edges are swappable
 
