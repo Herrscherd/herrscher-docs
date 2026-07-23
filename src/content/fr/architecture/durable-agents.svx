@@ -79,6 +79,14 @@ façon déterministe en confrontant le texte de la tâche au fichier `TAGS` de c
 agent (une liste de capacités optionnelle séparée par espaces/virgules dans le home
 de l'agent).
 
+Chaque agent porte aussi un **backend** (`claude`, `codex`, `cursor`) — le modèle qui
+répond quand une session est provisionnée depuis lui. Le bridge présente le roster
+complet (name · backend · tags) au modèle à chaque tour, si bien que la délégation
+peut être **consciente et cross-model** : le modèle peut sciemment confier une mission
+à un worker sur un autre backend. Le daemon auto-provisionne un agent **`codex`** par
+défaut (backend `codex`, tags `refactor tests mechanical`) pour que cette voie existe
+d'entrée.
+
 ## Liens connexes
 
 - [Mémoire & vault](/fr/architecture/memory) — la racine mémoire **privée** d'un agent

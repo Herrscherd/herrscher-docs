@@ -12,6 +12,25 @@ L'agent ne fait que *signaler* l'intention ; le **host valide** et le **Coordina
 exécute**. Aucun jugement LLM n'entre jamais dans le host — voir le routage par
 capacité plus bas.
 
+## Le modèle connaît son roster (délégation consciente)
+
+Les trailers ne servent que si le modèle **sait qu'ils existent et qui il peut
+appeler**. À chaque tour, le bridge injecte donc un bloc `<delegation>` dans le
+prompt : un court énoncé rappelant qu'une mission complète peut être confiée à un
+autre agent — qui tourne de façon autonome dans son propre worktree isolé, **sur son
+propre backend**, et rapporte de manière asynchrone — suivi du **roster vivant** (le
+`name`, le `backend` et les `TAGS` de chaque agent). C'est ce qui rend la délégation
+*cross-model* : le roster porte le backend de chaque agent (`claude`, `codex`,
+`cursor`), si bien que le modèle peut consciemment router un refactor mécanique vers
+un worker Codex tout en continuant à parler à l'humain.
+
+Le roster est lu depuis le même store de homes d'agents que celui d'où le
+Coordinator provisionne : le menu que voit le modèle ne peut donc jamais diverger de
+ce qui est réellement lancé. Quand aucun agent n'existe, le bloc est entièrement
+omis. Un agent **`codex`** par défaut (backend `codex`, tags
+`refactor tests mechanical`) est auto-provisionné par le daemon pour que la voie
+cross-backend soit disponible d'entrée.
+
 ## Les trailers
 
 | Trailer | Forme | Effet |

@@ -10,6 +10,23 @@ maps one-to-one onto a method of the `Coordinator` port in
 The agent only *signals* intent; the **host validates** and the **Coordinator
 executes**. No LLM judgment ever enters the host — see capability routing below.
 
+## The model knows its roster (conscious delegation)
+
+The trailers are only useful if the model **knows they exist and who it can call**.
+So every turn the bridge injects a `<delegation>` block into the prompt: a short
+statement that a full mission can be handed to another agent — which runs
+autonomously in its own isolated worktree, **on its own backend**, and reports back
+asynchronously — followed by the **live roster** (each agent's `name`, `backend`,
+and `TAGS`). This is what makes delegation *cross-model*: the roster carries each
+agent's backend (`claude`, `codex`, `cursor`), so the model can consciously route a
+mechanical refactor to a Codex worker while it keeps talking to the human.
+
+The roster is read from the same agent-home store the Coordinator spawns from, so
+the menu the model sees can never diverge from what actually gets provisioned. When
+no agents exist the block is omitted entirely. A default **`codex`** agent (backend
+`codex`, tags `refactor tests mechanical`) is auto-provisioned by the daemon so the
+cross-backend path is available out of the box.
+
 ## The trailers
 
 | Trailer | Shape | Effect |

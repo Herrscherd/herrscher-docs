@@ -10,6 +10,11 @@ trailer maps one-to-one onto a method of the `Coordinator` port (in
 For how the coordination layer works end to end, see
 [Coordination](/en/architecture/coordination).
 
+The model doesn't have to guess these markers: every turn the bridge injects a
+`<delegation>` block naming the live roster (each agent's name, backend, and tags)
+and the `⟢ delegate:` / `⟢ route:` markers, so delegation is a **conscious,
+cross-model** choice rather than a hidden convention.
+
 ## The trailer catalogue
 
 | Trailer | Shape | Effect |

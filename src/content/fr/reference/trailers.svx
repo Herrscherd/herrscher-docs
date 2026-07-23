@@ -11,6 +11,11 @@ l'exécute. Chaque trailer correspond un-pour-un à une méthode du port
 Pour le fonctionnement complet de la couche de coordination, voir
 [Coordination](/fr/architecture/coordination).
 
+Le modèle n'a pas à deviner ces marqueurs : à chaque tour, le bridge injecte un bloc
+`<delegation>` nommant le roster vivant (le name, le backend et les tags de chaque
+agent) ainsi que les marqueurs `⟢ delegate:` / `⟢ route:`, si bien que la délégation
+est un choix **conscient et cross-model** plutôt qu'une convention cachée.
+
 ## Le catalogue des trailers
 
 | Trailer | Forme | Effet |

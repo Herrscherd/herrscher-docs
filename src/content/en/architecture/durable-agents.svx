@@ -77,6 +77,13 @@ Durable agents are the targets of [inter-session coordination](/en/architecture/
 one deterministically by matching the task text against each agent's `TAGS` file (an
 optional whitespace/comma-separated capability list in the agent home).
 
+Each agent also carries a **backend** (`claude`, `codex`, `cursor`) — the model that
+answers when a session is provisioned from it. The bridge surfaces the full roster
+(name · backend · tags) to the model every turn, so delegation can be **conscious and
+cross-model**: the model can knowingly hand a mission to a worker on a different
+backend. The daemon auto-provisions a default **`codex`** agent (backend `codex`,
+tags `refactor tests mechanical`) so that path exists out of the box.
+
 ## Related
 
 - [Memory & vault](/en/architecture/memory) — an agent's **private** memory root
