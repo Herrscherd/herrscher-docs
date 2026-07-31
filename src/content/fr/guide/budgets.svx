@@ -1,0 +1,138 @@
+# Plafonds de budget
+
+Une session peut recevoir un **plafond de dépense**. Quand il est atteint, la session se
+**met en pause** à la frontière du tour suivant au lieu de brûler plus de votre argent. Les
+plafonds sont vérifiés par un gate injecté dans la boucle de tours de l'hôte, et
+l'application est entièrement à la granularité du tour : un tour déjà commencé va toujours
+jusqu'au bout.
+
+## Deux unités, deux portées
+
+Il y a quatre plafonds. Chacun d'eux : **`0` = sans plafond**.
+
+| Plafond | Unité | Portée |
+|---------|-------|--------|
+| `cost_cap` | USD (un flottant, replié depuis le coût rapporté à chaque tour) | Cette session. |
+| `token_cap` | Tokens totaux — entrée **+** sortie | Cette session. |
+| `cohort_cost_cap` | USD | Toute la cohorte. |
+| `cohort_token_cap` | Tokens totaux | Toute la cohorte. |
+
+Une **cohorte** est toute la forêt de parents de la session : le gate remonte `Parent`
+jusqu'à l'ancêtre racine, puis parcourt tout le sous-arbre depuis là, en sommant l'usage de
+chaque membre. Une session lead et tout ce qu'elle a délégué partagent donc un seul budget
+de cohorte. La remontée comme le parcours portent un ensemble de visités, donc un cycle de
+`Parent` ne peut pas boucler.
+
+L'usage n'est jamais suivi à part : le gate le **re-dérive du repli du transcript** à chaque
+vérification, pour que le transcript reste la source unique de vérité.
+
+## Poser des plafonds
+
+À la création, sur `session create` :
+
+```text
+herrscher session create --name refactor --project app \
+    --cost_cap 5 --token_cap 2000000
+```
+
+Ou sur une session vivante, avec `session set-budget` :
+
+```text
+herrscher session set-budget --name refactor
+    [--cost_cap USD] [--token_cap N]
+    [--cohort_cost_cap USD] [--cohort_token_cap N]
+    [--scope session|cohort]
+```
+
+| Paramètre | Signification |
+|-----------|---------------|
+| `--name N` | La session à patcher (requis). |
+| `--cost_cap USD` | Plafond USD (`0` = sans plafond). |
+| `--token_cap N` | Plafond de tokens (`0` = sans plafond). |
+| `--cohort_cost_cap USD` | Plafond USD de cohorte (`0` = sans plafond). |
+| `--cohort_token_cap N` | Plafond de tokens de cohorte (`0` = sans plafond). |
+| `--scope session\|cohort` | `session` (défaut) patche cette session ; `cohort` patche **chaque membre** de sa cohorte. |
+
+Seuls les paramètres que vous fournissez vraiment sont patchés — un flag omis (ou vide) laisse
+ce plafond inchangé. Passer `0` explicitement, c'est comme ça que vous **retirez** le plafond.
+
+Comme toute commande opérateur, `session set-budget` est un `contracts.Cmd` neutre, donc le
+même verbe est joignable depuis le CLI comme depuis la surface de commandes d'un gateway.
+
+## Ce qui se passe quand un plafond est atteint
+
+Le `CheckAfterTurn` du gate renvoie la première raison qui saute, dans un ordre fixe — les
+plafonds de session avant ceux de cohorte, pour qu'un déclenchement au niveau session nomme
+sa propre unité :
+
+| Raison | Condition |
+|--------|-----------|
+| `cost` | `cost_cap > 0` et coût de la session **≥** plafond. |
+| `tokens` | `token_cap > 0` et tokens de la session **≥** plafond. |
+| `cohort_cost` | `cohort_cost_cap > 0` et coût de la cohorte **≥** plafond. |
+| `cohort_tokens` | `cohort_token_cap > 0` et tokens de la cohorte **≥** plafond. |
+
+La comparaison est `>=`, donc un plafond saute dès que l'usage l'*atteint*.
+
+Le gate est consulté à **deux** endroits de la boucle de tours :
+
+1. **Après un tour terminé** (sur le `reply{done}` terminal). En cas de déclenchement le
+   driver appelle `emitPaused`, qui diffuse un événement `paused` portant la raison par le
+   même chemin que toute autre frame visible des abonnés — donc un abonné LIVE voit la pause
+   immédiatement plutôt qu'au prochain sondage de statut. Le tour s'arrête là.
+2. **Avant d'ouvrir un nouveau tour**, quand un événement `input` est défilé. Si la session
+   est hors budget, l'input est **refusé avant qu'aucun tour ne s'ouvre**, un événement
+   `paused` est réémis, et une ligne de statut dit à l'abonné que ce message précis a été
+   abandonné.
+
+> L'input refusé n'est **pas** remis en file. Il n'y a aucun chemin de rejeu automatique :
+> reprendre ne fait qu'effacer le drapeau de pause, rien ne réinjecte le tour. Le remettre
+> en file tournerait en boucle à l'infini, donc le message est abandonné honnêtement et vous
+> devez **le renvoyer** après avoir relevé le plafond.
+
+Un événement `pick` n'est délibérément **pas** gaté — il répond à un tour en vol ou déjà
+rendu plutôt que d'en ouvrir un nouveau.
+
+La raison est persistée comme `paused_reason` de la session à l'instant où elle saute, donc
+une session revient **en pause à travers les rechargements du daemon**. Elle apparaît dans
+`session list` en `status: "paused"`, et les plafonds plus la raison sont estampillés sur la
+ligne d'usage de la session.
+
+## Reprendre
+
+**Relever ou retirer le plafond est le mécanisme de reprise.** `session set-budget`
+réévalue la pause après avoir appliqué le patch : si l'usage courant de la session ne
+dépasse plus le plafond qui a sauté — ou si ce plafond est désormais `0` — la raison de
+pause est effacée et la session est de nouveau vivante.
+
+```text
+# relever le plafond et reprendre
+herrscher session set-budget --name refactor --cost_cap 10
+
+# ou retirer complètement le plafond
+herrscher session set-budget --name refactor --cost_cap 0
+
+# un déclenchement de cohorte : patcher toute la forêt d'un coup
+herrscher session set-budget --name refactor --cohort_cost_cap 50 --scope cohort
+```
+
+La réévaluation est par raison : seule une `paused_reason` correspondant au plafond que vous
+avez changé est effacée, donc relever le plafond de coût de la session ne dé-pause pas
+silencieusement une session en réalité bloquée sur un plafond de tokens de cohorte. Les
+raisons de cohorte sont réévaluées contre les totaux de cohorte dans la même passe.
+
+Ensuite **renvoyez le message qui a été refusé** — effacer la pause ne le rejoue pas.
+
+## À ne pas confondre avec le budget de nœud mémoire
+
+`contracts.EnforceBudget` / `contracts.BudgetError` sont un mécanisme sans rapport, d'une
+tout autre portée : ils bornent le **corps d'un seul nœud mémoire en runes** au moment du
+`Memory.Record`, pour qu'un écrivain consolide au lieu d'ajouter aveuglément. Une limite à
+`0` désactive aussi cette vérification, mais elle n'a rien à voir avec la dépense d'une
+session. Voir [le cycle de consolidation](/fr/architecture/learning).
+
+## Liens connexes
+
+- [Référence CLI](/fr/guide/cli) — le reste des verbes `session`.
+- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) — où `paused` se situe parmi les états.
+- [Coordination inter-sessions](/fr/architecture/coordination) — d'où vient le lien `Parent` à partir duquel une cohorte est construite.

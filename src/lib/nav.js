@@ -97,6 +97,8 @@ export const sections = [
 			{ slug: 'guide/cli', fr: 'Référence CLI', en: 'CLI reference' },
 			{ slug: 'guide/managing-plugins', fr: 'Gérer les plugins', en: 'Managing plugins' },
 			{ slug: 'guide/configuration', fr: 'Configuration', en: 'Configuration' },
+			{ slug: 'guide/skills', fr: 'Skills cross-backend', en: 'Cross-backend skills' },
+			{ slug: 'guide/budgets', fr: 'Plafonds de budget', en: 'Budget caps' },
 			{ slug: 'guide/service', fr: 'Service système', en: 'System service' },
 			{ slug: 'guide/layout', fr: 'Layout & wiring', en: 'Layout & wiring' }
 		]

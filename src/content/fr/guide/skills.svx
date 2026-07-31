@@ -1,0 +1,107 @@
+# Les skills cross-backend
+
+Un **skill** est un `SKILL.md` au format Anthropic : un bloc de frontmatter délimité par
+`---` portant `name` et `description`, puis un corps markdown d'instructions. Herrscher
+rend n'importe quel skill utilisable sur **tous** les backends — y compris codex et cursor,
+qui n'ont aucun chargeur de skills natif — en répliquant la divulgation progressive de
+Claude au niveau du seam bridge.
+
+Le moteur vit dans le paquet sans dépendances `core/skills` (`Discover` + `Engine`) ; le
+bridge le câble dans `core/bridge/skills.go`.
+
+## Où les skills sont découverts
+
+Le chemin de recherche est ordonné, et la **déduplication se fait par `name`, les racines
+les plus tôt gagnant** — donc un skill du dépôt surcharge un skill global du même nom.
+
+| Ordre | Racine | Pourquoi |
+|-------|--------|----------|
+| 1 | `<workspace>/.claude/skills/<name>/SKILL.md` | Le dépôt de la session — le bridge tourne avec `cwd = workspace`. |
+| 2 | `~/.claude/skills/<name>/SKILL.md` | Les skills globaux de l'utilisateur. |
+| 3 | `skills.roots` de `config.json` | Racines supplémentaires, ajoutées après les deux défauts. |
+
+`Discover` ne scanne que les entrées **immédiates** `<root>/<name>/SKILL.md`. Une racine
+absente, une entrée illisible, ou un `SKILL.md` qui ne commence pas par une clôture `---`
+ou qui n'a pas de `name` est ignoré — jamais fatal.
+
+## Divulgation progressive, en deux tours
+
+À chaque tour le hub (`core/bridge/hub.go:runOneTurn`) ajoute le contexte skills au
+contexte mémoire avant d'appeler le backend :
+
+1. **Le menu, à chaque tour.** `Engine.Menu()` rend un bloc `<skills data-only="true">` :
+   une instruction d'activation, puis une ligne `- name: description` par skill découvert.
+   Il est bon marché par construction — que des descriptions, aucun corps. Sans skill
+   découvert le menu est vide et rien n'est injecté.
+2. **Le marqueur.** Quand le modèle décide qu'il a besoin d'un skill, il émet
+   `<use-skill>NAME</use-skill>` dans sa réponse. `Engine.Detect` active tous les noms
+   *connus* qu'il y trouve (les noms inconnus sont ignorés), et `Engine.Strip` retire les
+   marqueurs de la réponse **avant sa livraison** — le marqueur est un signal interne
+   modèle→moteur et n'atteint jamais le message visible par l'humain.
+3. **L'expansion, au tour suivant.** `Engine.Expansions()` émet le corps complet de chaque
+   skill actif, chacun clôturé en `<skill name="…" dir="…">` avec son **répertoire absolu**,
+   pour que le modèle puisse `Read` les fichiers de ressources embarqués par chemin. Un
+   corps qui échoue au chargement est sauté.
+
+L'aller-retour en deux tours reflète le tool-call → tool-result natif de Claude.
+
+> La reconnaissance du marqueur est tolérante : insensible à la casse, et les espaces
+> autour des balises et du nom sont admis.
+
+## Rechargement à chaud
+
+Les racines sont re-scannées au début de chaque tour (`Engine.Refresh`), donc un `SKILL.md`
+que vous ajoutez ou éditez en cours de session est pris en compte **sans la redémarrer**. Les
+skills que le modèle a déjà activés restent actifs ; un skill qui disparaît des racines
+sort de l'ensemble actif.
+
+## Les backends qui chargent les skills nativement
+
+Un backend qui découvre et charge les skills lui-même se retire via la capability
+`SkillNative` de [contracts](/fr/reference/ports) :
+
+```go
+type SkillNative interface {
+	NativeSkills() bool
+}
+```
+
+Le backend **claude** renvoie `true` (le CLI `claude` lit `.claude/skills` et
+`~/.claude/skills` tout seul), donc `newSkillEngine` renvoie un moteur **nil** et le hub
+n'injecte rien — pas de double chargement. Les backends qui n'implémentent pas la
+capability, comme codex et cursor, obtiennent le moteur côté hôte.
+
+Le moteur est aussi nil quand la fonctionnalité est coupée en config. Un moteur nil signifie
+que le contexte mémoire traverse `withSkills` inchangé.
+
+## Le panneau `/skills` dans la TUI
+
+Dans la TUI terminal, **`/skills`** ouvre un panneau modal en lecture seule listant les
+skills découverts — nom et description par ligne, `↑↓` pour déplacer la sélection, `Esc`
+pour fermer. Il affiche au plus 10 lignes puis une ligne `… +N more`.
+
+Le panneau est **agnostique de la session** (la TUI est un gateway au-dessus de plusieurs
+sessions), donc il liste depuis `~/.claude/skills` plus les racines supplémentaires
+configurées et omet délibérément les racines workspace par session. Les lignes sont triées
+par nom.
+
+## Config
+
+Dans `~/.config/herrscher/config.json` — tout est optionnel :
+
+```jsonc
+"skills": {
+  "enabled": true,                 // omis ou true = actif ; false désactive l'injection
+  "roots": ["/opt/team-skills"]    // racines supplémentaires, après les deux défauts
+}
+```
+
+Un objet `skills` absent, ou un `enabled` absent, signifie que la fonctionnalité est
+**active**.
+
+## Liens connexes
+
+- [Backend (Claude)](/fr/plugins/backend) — le backend qui se retire via `SkillNative`.
+- [Les ports contracts](/fr/reference/ports) — là où la capability est déclarée.
+- [Configuration](/fr/guide/configuration) — la chaîne de précédence de `config.json`.
+- [Terminal (in-tree)](/fr/plugins/terminal) — le gateway qui héberge le panneau `/skills`.
