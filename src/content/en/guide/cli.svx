@@ -113,6 +113,31 @@ herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
 
 The Discord gateway binds the same verbs as `/agent create` / `/agent list`.
 
+## `memory`
+
+Operate on the durable [memory vault](/en/architecture/memory) directly — inspect,
+edit, and reverse curation decisions from outside a turn. Every verb no-ops
+gracefully when no memory plugin is compiled in (or the backend lacks the
+capability). Output stays one-line by design.
+
+```text
+herrscher memory <locate|forget|record|restore|unlink|search> [flags]
+```
+
+| Subcommand | Flags | Effect |
+|------------|-------|--------|
+| `locate` | `--key K` | Print openable URIs (`obsidian://`, `file://`) of a node's note. |
+| `forget` | `--key K` | Delete a node by key (idempotent). |
+| `record` | `--key K --kind KIND [--title T] [--body MD]` | Upsert a node (`kind` ∈ `decision`, `project`, …). |
+| `restore` | `--key K [--force]` | Reactivate an archived node; bare `--force` also detaches a **merged** node from its umbrella. |
+| `unlink` | `--from A --to B` | Remove the edge `A → B` (the inverse of an auto-created link). |
+| `search` | `--text Q [--raw] [--limit N]` | Full-text search; `--raw` also searches the raw per-turn transcript tier (`limit` defaults to 10). |
+
+`restore` and `unlink` reverse the [consolidation lifecycle](/en/architecture/learning):
+every maintenance pass only relabels or links nodes, so its effect is undoable.
+`search --raw` reaches the otherwise-invisible full-text tier written when
+`raw-archive` is on.
+
 ## `service`
 
 Manage the daemon as a native OS service.

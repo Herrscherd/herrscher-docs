@@ -11,7 +11,7 @@ passive `Memory` port and, optionally, `Provisioner`.
 | **Role** | Persist and recall a durable knowledge graph; auto-provision the Obsidian vault. |
 | **Category** | Memory (recall / persistence edge). |
 | **Ports implemented** | `Memory` (+ `Provisioner`). |
-| **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional** — auto-provisioned at `~/.herrscher/memory` if unset). |
+| **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional** — auto-provisioned at `~/.herrscher/memory` if unset); `OBSIDIAN_NODE_BUDGET` (per-node Body budget in runes, default 2000, `0` disables). |
 | **Status** | live. |
 | **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
 
@@ -42,7 +42,10 @@ remote memory proxy that cannot create roots is simply skipped.
 ## The Node / Link / Query / Subgraph model
 
 The contract is storage-neutral: it says **nothing** about files. The Obsidian
-plugin maps `Meta` to frontmatter and `Links` to `[[wikilinks]]`.
+plugin maps `Meta` to frontmatter and `Links` to `[[wikilinks]]` — so an edge is
+literally wikilink text in the node body. `Links` appends one; **`Unlink`** (its
+inverse) surgically excises the `[[to|rel]]` token from the body, leaving the rest
+of the human-co-owned note byte-for-byte intact.
 
 | Type | Role |
 |------|------|

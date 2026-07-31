@@ -17,7 +17,7 @@ strategy sits over Memory.
 | **Category** | Orchestrator (conversation policy). |
 | **Kind** | `basic`. |
 | **Ports implemented** | `Orchestrator` (+ `CurationHook` internally to drive `Memory.Record`). |
-| **Config & env** | Session-scoped: the host passes the session name in the factory's `PluginConfig` (key `session`). Learning: `memory.extractor`, `memory.journal`, `memory.consolidate-every`. |
+| **Config & env** | Session-scoped: the host passes the session name in the factory's `PluginConfig` (key `session`). Learning: `memory.extractor`, `memory.journal`, `memory.consolidate-every`. Maintenance-pass knobs (`AGENT_STALE_DAYS`, `MEMORY_MERGE_MIN`, `MEMORY_PROMOTE_MIN_AGE_DAYS`, `MEMORY_IDLE_DAYS`, `MEMORY_RAW_ARCHIVE`, …) — see the [environment reference](/en/reference/env). |
 | **Status** | live. |
 | **Repo** | [herrscher-orchestrator](https://github.com/Herrscherd/herrscher-orchestrator). |
 
@@ -62,6 +62,15 @@ continuity.
 remembering* are the closed part of the moat. This repo wires only the seam; an
 empty or unknown extractor name fails open to the `Curator` (no learning) rather
 than erroring. A concrete extractor is plugged in by blank import.
+
+## Maintenance passes
+
+With learning on, each `Consolidate` also runs the graph-maintenance lifecycle —
+staleness sweep, semantic merge, cross-agent promotion, and an audit report — plus
+an out-of-band **idle trigger** and an optional **raw transcript tier**. Every pass
+is best-effort (it **never breaks the turn**), reversible (labels, not deletes), and
+gated off or conservative by default. See
+[Learning → the consolidation lifecycle](/en/architecture/learning).
 
 ## See also
 

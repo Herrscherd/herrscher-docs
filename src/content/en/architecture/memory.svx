@@ -57,6 +57,10 @@ produces that view is `RecallScoped`:
 > A related helper, `RecallRelevant`, returns only the top-k nodes ranked by relevance
 > to the turn text — bounding how much is primed into a prompt.
 
+**Archived** nodes (aged out by the staleness pass) and **raw transcript** nodes
+(the full-text tier) are excluded from recall by default — they never enter a
+prompt. See [the consolidation lifecycle](/en/architecture/learning).
+
 ## Collision → shared wins (`mergeSubgraphs`)
 
 When the same `Key` is present in both the shared and the private subgraph,
@@ -68,7 +72,7 @@ of the write-side "shared wins" policy in [learning](/en/architecture/learning).
 
 | Port / helper | Role |
 |---------------|------|
-| `Memory` | Passive recall/record verbs; the Obsidian plugin implements it over a markdown vault. |
+| `Memory` | Recall/record verbs plus edge verbs `Links` / `Unlink` (create and remove a typed edge — `Unlink` is the exact inverse, identity by the `(from, to)` pair); the Obsidian plugin implements it over a markdown vault. |
 | `MemoryScope` | Names the two roots (project, agent) for one agent on one project. |
 | `RecallScoped` | Shared ∪ private subgraph, de-duped by Key. |
 | `mergeSubgraphs` | Union keeping the shared root; shared wins on Key collision. |
