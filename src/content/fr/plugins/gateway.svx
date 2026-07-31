@@ -16,7 +16,7 @@ que de laisser le host poster du texte brut.
 | **Rôle** | Ponter Discord ⇄ ports : lire les messages, poster les réponses, rendre la progression, binder les slash commands. |
 | **Catégorie** | Gateway (bord entrant). |
 | **Ports implémentés** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless côté Discord — c'est le terminal qui prend le foreground). |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_CHANNEL_ID` (canal par défaut), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (slug de namespace). |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_CHANNEL_ID` (canal par défaut), `HERRSCHER_OWNER_ID` (seed allowlist), `HERRSCHER_INSTANCE_ID` (slug de namespace). |
 | **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 

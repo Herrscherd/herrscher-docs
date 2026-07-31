@@ -12,18 +12,23 @@ Plugins are compiled **into** the single binary (the xcaddy pattern): you add a 
 
 ## `init` — compose the stack from a catalog
 
-`herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator).
+`herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator / extractor).
 
 With no flags it writes the batteries-included **default stack**:
 
-| Category | Default kind | Module |
-|----------|--------------|--------|
-| Gateway | `discord` | herrscher-discord-gateway |
-| Backend | `claude` | herrscher-claude-backend |
-| Memory | `obsidian` | herrscher-obsidian-memory |
-| Orchestrator | `basic` | herrscher-orchestrator |
+| Category | Kinds | Default kind | Module |
+|----------|-------|--------------|--------|
+| Gateway | `discord` | `discord` | herrscher-discord-gateway |
+| Backend | `claude` \| `codex` \| `cursor` | `claude` | herrscher-claude-backend |
+| Memory | `obsidian` | `obsidian` | herrscher-obsidian-memory |
+| Orchestrator | `basic` | `basic` | herrscher-orchestrator |
+| Extractor | `llm` | `llm` | herrscher-llm-extractor |
 
-It rewrites `plugins.go` to exactly that set, seeds a `.env` from `.env.example` (never clobbering an existing one), then `go get`s each module, runs `go mod tidy`, and rebuilds. **If the build fails it restores the original `plugins.go`.**
+The extractor is what turns the basic orchestrator into a **Learner** — without one the host keeps the plain persist-only `Curator`.
+
+**In-tree plugins are always re-emitted.** The terminal gateway (`github.com/Herrscherd/herrscher/plugins/terminal`) lives inside the host module itself, so `init` puts it back into `plugins.go` on every run — dropping it would silently remove a compiled-in gateway — and it is excluded from `go get`, since it is not an external module.
+
+It rewrites `plugins.go` to exactly that set, seeds a `.env` from `.env.example` (never clobbering an existing one), then `go get`s each external module, runs `go mod tidy`, and rebuilds. **If the build fails it restores the original `plugins.go`.**
 
 ### Interactive wizard
 
@@ -54,6 +59,7 @@ herrscher init --no-build                          # rewrite plugins.go + seed .
 | `--backend K` | Choose the backend kind (or `none`). |
 | `--memory K` | Choose the memory kind (or `none`). |
 | `--orchestrator K` | Choose the orchestrator kind (or `none`). |
+| `--extractor K` | Choose the extractor kind (or `none`). |
 | `--with MODULE` | Pin an extra module path verbatim (repeatable). |
 | `--list` | Print the catalog and exit. |
 | `--no-build` | Stop after writing `plugins.go` (and seeding `.env`). |

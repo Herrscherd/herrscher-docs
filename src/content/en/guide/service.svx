@@ -27,9 +27,9 @@ For an always-on deployment, don't run `serve` in the foreground — install a n
 
 | OS | What it creates |
 |----|-----------------|
-| **Linux** | systemd **user** unit `~/.config/systemd/user/dctl.service` (`Restart=always`), enables it, runs `loginctl enable-linger` so it survives logout. |
-| **macOS** | launchd LaunchAgent `~/Library/LaunchAgents/com.vskstudio.dctl.plist` (`RunAtLoad`, `KeepAlive`). |
-| **Windows** | a Task Scheduler task `dctl` (on-logon trigger) wrapping `herrscher serve`. |
+| **Linux** | systemd **user** unit `~/.config/systemd/user/herrscher.service` (`Restart=always`), enables it, runs `loginctl enable-linger` so it survives logout. |
+| **macOS** | launchd LaunchAgent `~/Library/LaunchAgents/com.vskstudio.herrscher.plist` (`RunAtLoad`, `KeepAlive`). |
+| **Windows** | a Task Scheduler task `herrscher` (on-logon trigger) wrapping `herrscher serve`. |
 
 ## Scaffolded files
 
@@ -37,15 +37,15 @@ It also scaffolds these (**never clobbering existing files**):
 
 | File | Purpose |
 |------|---------|
-| `~/.config/dctl/dctl.env` | The `0600` secrets file the service sources: `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `DCTL_OWNER_ID=`. |
-| `~/.config/dctl/config.json` | The config template (see [Configuration](/en/guide/configuration)). |
+| `~/.config/herrscher/herrscher.env` | The `0600` secrets file the service sources: `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `HERRSCHER_OWNER_ID=`. |
+| `~/.config/herrscher/config.json` | The config template (see [Configuration](/en/guide/configuration)). |
 
-Because the token lives only in `dctl.env` (which the service sources at runtime) and never in the unit, the unit file is safe to inspect and commit patterns around.
+Because the token lives only in `herrscher.env` (which the service sources at runtime) and never in the unit, the unit file is safe to inspect and commit patterns around.
 
 ## Fill the token and start
 
 ```bash
-$EDITOR ~/.config/dctl/dctl.env      # set DISCORD_BOT_TOKEN
+$EDITOR ~/.config/herrscher/herrscher.env      # set DISCORD_BOT_TOKEN
 ./herrscher service restart
 ./herrscher service status
 ```
@@ -78,7 +78,7 @@ This is the host-side update. To refresh the **plugin** modules instead, use `he
 ./herrscher service uninstall        # disable + remove the unit (leaves your config/secrets)
 ```
 
-Uninstall disables and removes the unit but **leaves your `config.json` and `dctl.env`** in place, so a later reinstall picks up where you left off.
+Uninstall disables and removes the unit but **leaves your `config.json` and `herrscher.env`** in place, so a later reinstall picks up where you left off.
 
 ## Lifecycle at a glance
 

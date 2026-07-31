@@ -42,7 +42,7 @@ A `.env.example` ships as a fill-in skeleton; `herrscher init` seeds `.env` from
 
 ## `config.json`
 
-The service scaffolds `~/.config/dctl/config.json` (see [System service](/en/guide/service)). A full template:
+The service scaffolds `~/.config/herrscher/config.json` (see [System service](/en/guide/service)). A full template:
 
 ```json
 {
@@ -62,7 +62,7 @@ The service scaffolds `~/.config/dctl/config.json` (see [System service](/en/gui
 | `cmd` | The base bridged command for new sessions (a per-session `cmd:` overrides it). |
 | `healthAddr` | Bind address for the `/health` endpoint. |
 | `statusChannel` | Channel for the periodic status embed. |
-| `instance` | Namespace slug for shared resources (`DCTL_INSTANCE_ID`). |
+| `instance` | Namespace slug for shared resources (`HERRSCHER_INSTANCE_ID`). |
 | `owner` | The owner id seeding the allowlist. |
 | `home` | Where `/session create` puts channels (a category or a forum), set via `/set home`. `{ "id": …, "type": "category" }`. |
 | `workspace` | Root scanned for `project:` — the sub-dir a session's backend works on. |
@@ -72,7 +72,7 @@ Each of these is overridable by the corresponding CLI flag or environment variab
 
 ## Secrets vs config
 
-Keep secrets out of `config.json`. The service sources them from a separate `0600` env file (`~/.config/dctl/dctl.env`) holding `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, and `DCTL_OWNER_ID`. `herrscher service install` scaffolds that file and never bakes the token into the unit — see [System service](/en/guide/service).
+Keep secrets out of `config.json`. The service sources them from a separate `0600` env file (`~/.config/herrscher/herrscher.env`) holding `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, and `HERRSCHER_OWNER_ID`. `herrscher service install` scaffolds that file and never bakes the token into the unit — see [System service](/en/guide/service).
 
 ## See also
 

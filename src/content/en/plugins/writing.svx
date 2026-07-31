@@ -36,6 +36,7 @@ func init() {
         Manifest: contracts.Manifest{
             Kind:     "slack",
             Category: contracts.CategoryGateway,
+            Status:   contracts.StatusLive,
             Capabilities: contracts.Capabilities{ /* … */ },
         },
         GatewayFactory: New, // or BackendFactory for a backend
@@ -97,6 +98,30 @@ NATS self-registration payload; the shape stays identical). `Capabilities` are t
 actions (no separate `Capabilities()` method on the port). The optional ports of a
 `GatewaySet` (`Reader`, `Admin`, `Prober`) may be nil; the host degrades via
 `contracts.Degrade`.
+
+### `Status` — the maturity claim
+
+`Manifest.Status` (contracts **v0.2.13**) is a plugin's own claim about its
+maturity, declared at the source rather than inferred by a reader from test
+coverage or the presence of a CI file. It is **purely descriptive**: it never
+affects discovery or resolution — the host picks a plugin by category and kind
+exactly as before.
+
+| Constant | Renders as | Meaning |
+|----------|-----------|---------|
+| `contracts.StatusLive` | `live` | The **zero value**: a plugin that declares nothing is assumed ready to run. |
+| `contracts.StatusWIP` | `wip` | Compiles and registers, but a port it advertises may be unimplemented or unstable. |
+| `contracts.StatusExperimental` | `experimental` | Complete but unproven — its shape may still change. |
+| `contracts.StatusDeprecated` | `deprecated` | Still works, but scheduled for removal. |
+
+Because `StatusLive` is the zero value, adding the field left every pre-existing
+manifest correct as written. Even so, every official plugin now declares
+`Status: contracts.StatusLive` explicitly — say what you mean rather than lean on
+a zero value. The host echoes it at startup, once per compiled-in plugin:
+
+```
+plugin compiled in  kind=discord category=gateway status=live
+```
 
 ## `herrscher plugin add` and the other verbs
 

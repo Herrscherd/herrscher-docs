@@ -37,6 +37,7 @@ func init() {
         Manifest: contracts.Manifest{
             Kind:     "slack",
             Category: contracts.CategoryGateway,
+            Status:   contracts.StatusLive,
             Capabilities: contracts.Capabilities{ /* … */ },
         },
         GatewayFactory: New, // ou BackendFactory pour un backend
@@ -99,6 +100,31 @@ sont la **source unique de vérité** que le décorateur dégradant lit pour rab
 les actions non supportées (pas de méthode `Capabilities()` séparée sur le port).
 Les ports optionnels d'un `GatewaySet` (`Reader`, `Admin`, `Prober`) peuvent être
 nil ; le host dégrade via `contracts.Degrade`.
+
+### `Status` — la revendication de maturité
+
+`Manifest.Status` (contracts **v0.2.13**) est la revendication de maturité que le
+plugin fait sur lui-même, déclarée à la source plutôt que déduite par un lecteur
+depuis la couverture de tests ou la présence d'un fichier CI. Elle est **purement
+descriptive** : elle n'affecte jamais la découverte ni la résolution — le host
+choisit un plugin par catégorie et par kind, exactement comme avant.
+
+| Constante | Rendu | Signification |
+|-----------|-------|---------------|
+| `contracts.StatusLive` | `live` | La **valeur zéro** : un plugin qui ne déclare rien est supposé prêt à tourner. |
+| `contracts.StatusWIP` | `wip` | Compile et s'enregistre, mais un port qu'il annonce peut être non implémenté ou instable. |
+| `contracts.StatusExperimental` | `experimental` | Complet mais non éprouvé — sa forme peut encore changer. |
+| `contracts.StatusDeprecated` | `deprecated` | Fonctionne encore, mais son retrait est programmé. |
+
+Comme `StatusLive` est la valeur zéro, ajouter le champ a laissé correct tel quel
+chaque manifest préexistant. Malgré ça, chaque plugin officiel déclare désormais
+`Status: contracts.StatusLive` explicitement — dis ce que tu veux dire plutôt que
+de t'appuyer sur une valeur zéro. Le host le rappelle au démarrage, une fois par
+plugin compilé :
+
+```
+plugin compiled in  kind=discord category=gateway status=live
+```
 
 ## `herrscher plugin add` et les autres verbes
 

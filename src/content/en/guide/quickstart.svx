@@ -12,7 +12,7 @@ The default gateway is Discord, which declares `DISCORD_BOT_TOKEN` as its requir
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # required
-export DCTL_OWNER_ID=...          # optional: seeds the allowlist with you
+export HERRSCHER_OWNER_ID=...          # optional: seeds the allowlist with you
 ```
 
 ## 2. Start the daemon

@@ -14,7 +14,7 @@ An agent home lives at:
 <stateDir>/agents/<name>/
 ```
 
-where `<stateDir>` is `$DCTL_STATE_DIR` if set, else `~/.config/dctl` (the directory
+where `<stateDir>` is `$HERRSCHER_STATE_DIR` if set, else `~/.config/herrscher` (the directory
 holding `state.json`). Each home seeds three source files:
 
 | File in the home | Purpose |

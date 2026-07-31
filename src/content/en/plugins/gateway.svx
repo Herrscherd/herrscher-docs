@@ -16,7 +16,7 @@ letting the host post plain text.
 | **Role** | Bridge Discord ⇄ ports: read messages, post replies, render progress, bind slash commands. |
 | **Category** | Gateway (inbound edge). |
 | **Ports implemented** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless for Discord — the terminal owns the foreground). |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_CHANNEL_ID` (default channel), `DCTL_OWNER_ID` (seed allowlist), `DCTL_INSTANCE_ID` (namespace slug). |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_CHANNEL_ID` (default channel), `HERRSCHER_OWNER_ID` (seed allowlist), `HERRSCHER_INSTANCE_ID` (namespace slug). |
 | **Status** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 

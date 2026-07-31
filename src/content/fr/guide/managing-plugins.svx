@@ -12,18 +12,23 @@ Les plugins sont compilés **dans** le binaire unique (le pattern xcaddy) : vous
 
 ## `init` — composer la stack depuis un catalogue
 
-`herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur).
+`herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur / extracteur).
 
 Sans flags il écrit la **stack par défaut** batteries-included :
 
-| Catégorie | Kind par défaut | Module |
-|-----------|-----------------|--------|
-| Gateway | `discord` | herrscher-discord-gateway |
-| Backend | `claude` | herrscher-claude-backend |
-| Mémoire | `obsidian` | herrscher-obsidian-memory |
-| Orchestrateur | `basic` | herrscher-orchestrator |
+| Catégorie | Kinds | Kind par défaut | Module |
+|-----------|-------|-----------------|--------|
+| Gateway | `discord` | `discord` | herrscher-discord-gateway |
+| Backend | `claude` \| `codex` \| `cursor` | `claude` | herrscher-claude-backend |
+| Mémoire | `obsidian` | `obsidian` | herrscher-obsidian-memory |
+| Orchestrateur | `basic` | `basic` | herrscher-orchestrator |
+| Extracteur | `llm` | `llm` | herrscher-llm-extractor |
 
-Il réécrit `plugins.go` exactement pour cet ensemble, amorce un `.env` depuis `.env.example` (sans jamais écraser un existant), puis `go get` chaque module, lance `go mod tidy` et recompile. **Si la compilation échoue, il restaure le `plugins.go` d'origine.**
+L'extracteur est ce qui transforme l'orchestrateur basic en **Learner** — sans lui, l'hôte garde le `Curator` simple, qui ne fait que persister.
+
+**Les plugins in-tree sont toujours réémis.** Le gateway terminal (`github.com/Herrscherd/herrscher/plugins/terminal`) vit à l'intérieur du module hôte lui-même : `init` le réinscrit dans `plugins.go` à chaque exécution — le retirer supprimerait silencieusement un gateway compilé — et il est exclu du `go get`, puisque ce n'est pas un module externe.
+
+Il réécrit `plugins.go` exactement pour cet ensemble, amorce un `.env` depuis `.env.example` (sans jamais écraser un existant), puis `go get` chaque module externe, lance `go mod tidy` et recompile. **Si la compilation échoue, il restaure le `plugins.go` d'origine.**
 
 ### Assistant interactif
 
@@ -54,6 +59,7 @@ herrscher init --no-build                          # réécrire plugins.go + amo
 | `--backend K` | Choisir le kind de backend (ou `none`). |
 | `--memory K` | Choisir le kind de mémoire (ou `none`). |
 | `--orchestrator K` | Choisir le kind d'orchestrateur (ou `none`). |
+| `--extractor K` | Choisir le kind d'extracteur (ou `none`). |
 | `--with MODULE` | Épingler un chemin de module extra verbatim (répétable). |
 | `--list` | Afficher le catalogue et sortir. |
 | `--no-build` | S'arrêter après écriture de `plugins.go` (et amorçage `.env`). |

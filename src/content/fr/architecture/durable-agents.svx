@@ -14,7 +14,7 @@ Le home d'un agent vit à :
 <stateDir>/agents/<name>/
 ```
 
-où `<stateDir>` est `$DCTL_STATE_DIR` s'il est défini, sinon `~/.config/dctl` (le
+où `<stateDir>` est `$HERRSCHER_STATE_DIR` s'il est défini, sinon `~/.config/herrscher` (le
 répertoire contenant `state.json`). Chaque home sème trois fichiers source :
 
 | Fichier dans le home | Rôle |

@@ -46,7 +46,7 @@ Le moyen le plus court pour le voir tourner est de lancer `serve` au premier pla
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # requis
-export DCTL_OWNER_ID=...          # optionnel : amorce l'allowlist avec vous
+export HERRSCHER_OWNER_ID=...          # optionnel : amorce l'allowlist avec vous
 
 ./herrscher serve --health-addr :8787
 ```
