@@ -56,6 +56,23 @@ le défaut parce que ce bot est pingé dans des salons que d'autres lisent. Chaq
 réponse s'ouvre sur la @mention du propriétaire : un tour dure des minutes, et sa
 réponse est un post simple qui ne notifierait personne.
 
+L'env n'est que le **défaut** : `/verbosity level:<silent|quiet|actions|full>`
+retune la conversation où elle est tapée, et le niveau est retenu là. Il est stocké
+par **conversation** et non par session, parce qu'il décrit la pièce : le même
+opérateur veut la trace live des outils dans son propre fil, et rien que la réponse
+dans un salon que son équipe lit — `DISCORD_VERBOSITY` ne peut dire qu'une seule de
+ces deux choses, pour tout le daemon, jusqu'au redémarrage suivant.
+
+## `/stop` : couper un tour parti trop loin
+
+`/stop` annule le tour en cours **dans la conversation où la commande est tapée**.
+Il ne prend aucun nom de session exprès : on le tape dans la panique, depuis la
+pièce où le tour qui s'emballe parle, et cette pièce dit déjà de quelle session il
+s'agit. Sans lui, la seule sortie d'un tour parti de travers était `/session close`,
+qui jette aussi le worktree et tout ce qu'il contient.
+
+La conversation est gardée : le tour est interrompu, pas la session.
+
 ## Un smart gateway
 
 Un smart gateway implémente `EventSink` : le hub lui fane **chaque** événement de

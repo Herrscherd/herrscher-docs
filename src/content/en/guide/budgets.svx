@@ -1,9 +1,10 @@
 # Budget caps
 
-A session can be given a **spend ceiling**. When it is reached, the session **pauses** at
-the next turn boundary instead of burning more of your money. Caps are checked by a gate
-injected into the host turn loop, and enforcement is entirely turn-granular: a turn that
-has started always finishes.
+A session can be given a **spend ceiling**. When it is reached, the session **pauses**
+instead of burning more of your money. Caps are checked by a gate injected into the host
+turn loop. Cost caps are turn-granular — a turn that has started always finishes, because a
+backend only reports what it cost once it is done. **Token caps are also enforced
+mid-turn**: a turn that would spend past the ceiling is cut where it stands.
 
 ## Two units, two scopes
 
@@ -71,13 +72,15 @@ caps before cohort caps, so a session-level trip names its own unit:
 
 The comparison is `>=`, so a cap trips as soon as usage *reaches* it.
 
-The gate is consulted at **two** points in the turn loop:
+The gate is consulted at **three** points in the turn loop:
 
-1. **After a completed turn** (on the terminal `reply{done}`). On a trip the driver calls
+1. **At turn start**, for token caps only — the headroom read there is what the mid-turn
+   guard below watches.
+2. **After a completed turn** (on the terminal `reply{done}`). On a trip the driver calls
    `emitPaused`, which fans a `paused` event carrying the reason out through the same path
    as every other subscriber-visible frame — so a LIVE subscriber sees the pause
    immediately rather than on its next status poll. The turn ends there.
-2. **Before opening a new turn**, when an `input` event is dequeued. If the session is over
+3. **Before opening a new turn**, when an `input` event is dequeued. If the session is over
    budget the input is **refused before any turn opens**, a `paused` event is re-emitted,
    and a status line tells the subscriber that this specific message was dropped.
 
@@ -91,6 +94,36 @@ turn rather than opening a new one.
 The reason is persisted as the session's `paused_reason` the moment it trips, so a session
 comes back **paused across daemon reloads**. It surfaces in `session list` as
 `status: "paused"`, and the caps plus the reason are stamped onto the session's usage row.
+
+## Mid-turn: cutting a runaway turn
+
+Checking only at boundaries leaves one hole: a *single* turn can spend arbitrarily far past
+a cap, and the pause lands once the money is already gone. So token caps are also enforced
+while the turn runs.
+
+At turn start the gate answers **`TokenHeadroom`** — how many tokens this turn may spend
+before the tightest of the session and cohort token caps trips, i.e. the cap minus what the
+transcript says is already spent, floored at zero. It is read **once per turn**: re-deriving
+it per event would re-read the transcript hundreds of times a turn. A session with no token
+cap gets `(0, false)` back with no I/O at all, and the guard stays out of the way entirely.
+
+The bridge already stamps the backend's running token counts onto every rendered event
+(that is what a gateway's live token counter is built from), so the turn loop has the number
+it needs without asking anyone. When that counter reaches the headroom, the driver:
+
+- sends the **same out-of-band `interrupt` frame** `/stop` uses — the bridge cancels the
+  backend turn, which emits its terminal reply as usual, so the turn ends cleanly rather
+  than being severed;
+- fans **one** status event naming the cap (repeating it every chunk would flood the view);
+- lets the ordinary after-turn check pause the session, since the recorded turn now puts
+  usage over the cap. `CheckAfterTurn` stays the only writer of `paused_reason`.
+
+Two deliberate limits:
+
+- **Cost has no mid-turn equivalent.** A backend reports cost only in its terminal `result`
+  event, so there is no number to compare a cost cap against while the turn runs.
+- **A `pick` is not watched.** It answers a turn that is already rendered; cutting it would
+  leave that turn unanswered.
 
 ## Resuming
 
