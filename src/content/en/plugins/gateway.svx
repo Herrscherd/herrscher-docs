@@ -41,9 +41,39 @@ The first ping in an unknown channel decides two things:
   thread cannot be created, the job falls back to the channel and says so out
   loud — work asked for in private must never quietly land in a public room.
 
+Asking for a thread works in a channel that already has a session too: the job
+**forks** into a private thread of its own, on the same repo. That question was
+answered when the channel was bound, and asking it again for work the operator
+has just described is friction. The channel keeps its own session for the pings
+that stay there.
+
 `MESSAGE_CONTENT` is privileged and deliberately not requested, so Discord blanks
 the body of anything that does not mention the bot. Those messages are read back
 over REST, which the intent does not gate.
+
+## Replying to something is pointing at it
+
+Pinging the bot **as a reply** to another message makes that message the request:
+"look at this" under somebody's bug report says nothing on its own. The
+replied-to message is re-read by id — it arrives blanked like any other, and it
+is whatever the operator scrolled back to rather than something recent, so no
+window of channel history reaches it — and quoted at the head of the turn, right
+before the instruction it is about.
+
+Everything hanging off it comes too: its uploads, and the images inside its
+**embeds**, which is where a bot posts its screenshots. They reach the agent as
+attachments, ordered behind the operator's own uploads because the host caps how
+many files it downloads per message. An embed image Discord did not mirror onto
+its own CDN is named in the turn text but not handed over — the host's allowlist
+would refuse it, and the refusal would spend a download slot.
+
+The same reason keeps embeds in the channel context: a message with no text is
+not an empty message, and a channel where a bot reports through embeds used to
+read as a wall of blank lines.
+
+That last part rests on the gateway declaring its CDN in `Manifest.AttachmentHosts`.
+The host pins every attachment download to a gateway-supplied allowlist, so a
+gateway that declares nothing has nothing downloaded.
 
 ## How much a turn shows
 
