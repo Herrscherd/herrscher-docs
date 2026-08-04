@@ -71,7 +71,7 @@ self-registration with the **same** `Manifest` and the **same** query surface.
 
 | Category | Edge | Port(s) | Status | Official plugin |
 |----------|------|---------|--------|-----------------|
-| **Gateway** | channel (inbound) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], in-tree `terminal` |
+| **Gateway** | channel (inbound) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], in-tree `terminal` |
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |

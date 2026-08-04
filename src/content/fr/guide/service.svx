@@ -37,7 +37,7 @@ Il scaffolde aussi ceux-ci (**sans jamais écraser des fichiers existants**) :
 
 | Fichier | Rôle |
 |---------|------|
-| `~/.config/herrscher/herrscher.env` | Le fichier de secrets `0600` que le service source : `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `HERRSCHER_OWNER_ID=`. |
+| `~/.config/herrscher/herrscher.env` | Le fichier de secrets `0600` que le service source : `DISCORD_BOT_TOKEN=`, `DISCORD_USER_ID=`. |
 | `~/.config/herrscher/config.json` | Le template de config (voir [Configuration](/fr/guide/configuration)). |
 
 Comme le token ne vit que dans `herrscher.env` (que le service source au runtime) et jamais dans l'unité, le fichier d'unité est sûr à inspecter.

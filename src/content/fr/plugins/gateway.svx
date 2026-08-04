@@ -13,12 +13,48 @@ que de laisser le host poster du texte brut.
 
 | Aspect | Valeur |
 |--------|--------|
-| **Rôle** | Ponter Discord ⇄ ports : lire les messages, poster les réponses, rendre la progression, binder les slash commands. |
+| **Rôle** | Ponter Discord ⇄ ports : recevoir les mentions du propriétaire, poster les réponses, rendre la progression, binder les slash commands. |
 | **Catégorie** | Gateway (bord entrant). |
-| **Ports implémentés** | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (headless côté Discord — c'est le terminal qui prend le foreground). |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_CHANNEL_ID` (canal par défaut), `HERRSCHER_OWNER_ID` (seed allowlist), `HERRSCHER_INSTANCE_ID` (slug de namespace). |
+| **Ports implémentés** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis** — l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DCTL_STATE_DIR`. |
 | **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
+
+## Lié à une personne, pas à un salon
+
+Le gateway est lié à une **personne**, pas à une pièce. Il s'identifie sur le
+websocket Discord avec les deux intents message non privilégiés et n'agit sur un
+message que si le propriétaire configuré @mentionne le bot ou lui répond. Les
+messages des autres ne déclenchent jamais rien — mais les
+`DISCORD_CONTEXT_MESSAGES` derniers messages du salon sont lus en REST et
+embarqués dans le tour, pour que l'agent voie toute la conversation.
+
+Le premier ping dans un salon inconnu décide de deux choses :
+
+- **Quel repo.** Nommé dans le message, le travail démarre tout de suite ; nommé
+  de façon ambiguë ou pas du tout, un select menu demande — une seule fois. La
+  réponse crée une session qui adopte la conversation, mémorisée dans un
+  `discord-router.json` en `0600`.
+- **Où.** Demandez un fil et le travail obtient un fil **privé** : créé depuis le
+  salon pour n'y laisser aucune trace, `invitable: false`, avec le propriétaire
+  ajouté comme seul membre humain. Dedans, un message simple n'a plus besoin de
+  @mention. Si le fil ne peut pas être créé, le travail retombe sur le salon et le
+  dit à voix haute — du travail demandé en privé ne doit jamais atterrir
+  discrètement dans une pièce publique.
+
+`MESSAGE_CONTENT` est privilégié et volontairement non demandé : Discord vide donc
+le corps de tout message qui ne mentionne pas le bot. Ces messages sont relus en
+REST, que l'intent ne bride pas.
+
+## Ce qu'un tour montre
+
+`DISCORD_VERBOSITY` décide de ce qui arrive dans le salon : `silent` (défaut),
+c'est l'accusé ⏳ puis la réponse, rien d'autre ; `quiet` ajoute la liste live des
+noms d'outils, sans aucun chemin ni commande de la machine ; `actions` ajoute le
+détail de chaque outil ; `full` ajoute le raisonnement de l'assistant. Silent est
+le défaut parce que ce bot est pingé dans des salons que d'autres lisent. Chaque
+réponse s'ouvre sur la @mention du propriétaire : un tour dure des minutes, et sa
+réponse est un post simple qui ne notifierait personne.
 
 ## Un smart gateway
 
@@ -26,7 +62,10 @@ Un smart gateway implémente `EventSink` : le hub lui fane **chaque** événemen
 tour, et le gateway rend le flux live lui-même — message de progression, emoji
 d'accusé de réception, et un résumé de coût final. Pour un plain gateway, le host
 ne poste que la réponse finale (chunkée à 2000 caractères) ; ici, la présentation
-riche vit **dans** le gateway, jamais dans le host.
+riche vit **dans** le gateway, jamais dans le host. Il implémente aussi
+`RoutedEventSink`, que le host préfère : chaque événement porte la conversation à
+laquelle il appartient, si bien que chaque session rend dans son propre salon ou
+son propre fil plutôt que dans un unique salon par défaut.
 
 Le host n'émet que des **événements sémantiques abstraits** (tour reçu, réponse,
 reset de milieu de tour, `abandoned`). Le gateway Discord traduit ces événements
@@ -35,8 +74,9 @@ en son propre rendu Discord. Le host ne choisit jamais un emoji ou une réaction
 ## DCTL : le client REST pur qu'il consomme
 
 Le gateway consomme [`dctl`](https://github.com/Herrscherd/dctl) — le client REST
-Discord (v10) **pur, sans dépendance** : pas de socket gateway, pas de CLI, juste
-du HTTP à la demande. **Le host n'importe jamais `dctl`** ; il n'apparaît que
+Discord (v10) **pur, sans dépendance** : pas de CLI, juste du HTTP à la demande.
+Le websocket qui livre les messages et les interactions est celui du gateway, pas
+celui de dctl. **Le host n'importe jamais `dctl`** ; il n'apparaît que
 comme dépendance *indirecte*, tirée transitivement par le plugin gateway. C'est
 l'invariant de pureté (`TestHostPurity`, `TestCorePurity`) qui le garantit.
 

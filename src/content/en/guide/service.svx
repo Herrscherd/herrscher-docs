@@ -37,7 +37,7 @@ It also scaffolds these (**never clobbering existing files**):
 
 | File | Purpose |
 |------|---------|
-| `~/.config/herrscher/herrscher.env` | The `0600` secrets file the service sources: `DISCORD_BOT_TOKEN=`, `DISCORD_CHANNEL_ID=`, `HERRSCHER_OWNER_ID=`. |
+| `~/.config/herrscher/herrscher.env` | The `0600` secrets file the service sources: `DISCORD_BOT_TOKEN=`, `DISCORD_USER_ID=`. |
 | `~/.config/herrscher/config.json` | The config template (see [Configuration](/en/guide/configuration)). |
 
 Because the token lives only in `herrscher.env` (which the service sources at runtime) and never in the unit, the unit file is safe to inspect and commit patterns around.

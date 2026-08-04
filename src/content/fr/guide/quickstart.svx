@@ -12,7 +12,8 @@ Le gateway par défaut est Discord, qui déclare `DISCORD_BOT_TOKEN` comme varia
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # requis
-export HERRSCHER_OWNER_ID=...          # optionnel : amorce l'allowlist avec vous
+export DISCORD_USER_ID=...        # requis : l'utilisateur auquel le bot obéit
+export HERRSCHER_OWNER_ID=...     # optionnel : le repli pour l'instance-id
 ```
 
 ## 2. Démarrer le daemon

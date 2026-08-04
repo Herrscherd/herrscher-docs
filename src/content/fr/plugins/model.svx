@@ -72,7 +72,7 @@ requête.
 
 | Catégorie | Bord | Port(s) | Statut | Plugin officiel |
 |-----------|------|---------|--------|-----------------|
-| **Gateway** | canal (entrant) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], `terminal` in-tree |
+| **Gateway** | canal (entrant) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], `terminal` in-tree |
 | **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | live | [herrscher-orchestrator] |

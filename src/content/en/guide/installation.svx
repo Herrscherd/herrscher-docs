@@ -46,7 +46,8 @@ The shortest way to see it live is to run `serve` in the foreground with the hea
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # required
-export HERRSCHER_OWNER_ID=...          # optional: seeds the allowlist with you
+export DISCORD_USER_ID=...        # required: the user the bot obeys
+export HERRSCHER_OWNER_ID=...     # optional: the instance-id fallback
 
 ./herrscher serve --health-addr :8787
 ```
