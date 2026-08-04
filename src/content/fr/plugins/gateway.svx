@@ -42,9 +42,41 @@ Le premier ping dans un salon inconnu décide de deux choses :
   dit à voix haute — du travail demandé en privé ne doit jamais atterrir
   discrètement dans une pièce publique.
 
+Demander un fil marche aussi dans un salon qui a déjà une session : le travail
+**bifurque** dans un fil privé à lui, sur le même repo. Cette question-là a été
+répondue quand le salon a été lié, et la reposer pour un travail que
+l'opérateur vient de décrire n'est que de la friction. Le salon garde sa propre
+session pour les pings qui restent dedans.
+
 `MESSAGE_CONTENT` est privilégié et volontairement non demandé : Discord vide donc
 le corps de tout message qui ne mentionne pas le bot. Ces messages sont relus en
 REST, que l'intent ne bride pas.
+
+## Répondre à un message, c'est le désigner
+
+Pinger le bot **en réponse** à un autre message fait de ce message la demande :
+« regarde ça » sous le rapport de bug de quelqu'un ne dit rien tout seul. Le
+message cité est relu par son id — il arrive vidé comme n'importe quel autre, et
+c'est ce que l'opérateur a remonté chercher plutôt que quelque chose de récent,
+donc aucune fenêtre d'historique du salon ne l'atteint — puis cité en tête du
+tour, juste avant l'instruction qui parle de lui.
+
+Tout ce qui y est accroché suit : ses pièces jointes, et les images à l'intérieur
+de ses **embeds**, là où un bot poste ses captures. Elles arrivent à l'agent
+comme pièces jointes, derrière celles de l'opérateur : l'hôte plafonne le nombre
+de fichiers qu'il télécharge par message, et celles-là ont été choisies
+délibérément. Une image d'embed que Discord n'a pas recopiée sur son propre CDN
+est nommée dans le texte du tour mais pas transmise — la liste blanche de l'hôte
+la refuserait, et le refus consommerait un créneau de téléchargement.
+
+C'est la même raison qui garde les embeds dans le contexte du salon : un message
+sans texte n'est pas un message vide, et un salon où un bot rapporte par embeds
+se lisait comme un mur de lignes blanches.
+
+Ce dernier point repose sur le fait que le gateway déclare son CDN dans
+`Manifest.AttachmentHosts`. L'hôte épingle chaque téléchargement de pièce jointe
+sur une liste blanche fournie par le gateway : un gateway qui ne déclare rien ne
+fait rien télécharger.
 
 ## Ce qu'un tour montre
 
