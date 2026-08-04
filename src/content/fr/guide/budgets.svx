@@ -62,9 +62,9 @@ même verbe est joignable depuis le CLI comme depuis la surface de commandes d'u
 
 ## Ce qui se passe quand un plafond est atteint
 
-Le `CheckAfterTurn` du gate renvoie la première raison qui saute, dans un ordre fixe — les
-plafonds de session avant ceux de cohorte, pour qu'un déclenchement au niveau session nomme
-sa propre unité :
+Le `Check` du gate renvoie la première raison qui saute, dans un ordre fixe — les plafonds
+de session avant ceux de cohorte, pour qu'un déclenchement au niveau session nomme sa propre
+unité :
 
 | Raison | Condition |
 |--------|-----------|
@@ -75,23 +75,25 @@ sa propre unité :
 
 La comparaison est `>=`, donc un plafond saute dès que l'usage l'*atteint*.
 
-Le gate est consulté à **trois** endroits de la boucle de tours :
+Le gate est consulté à **deux** endroits de la boucle de tours. Un seul appel répond aux deux
+questions — la raison et la marge de tokens sortent du même repli de transcript, les demander
+séparément ne ferait que replier deux fois :
 
-1. **Au début du tour**, pour les plafonds de tokens seulement — la marge lue là est ce que
-   surveille le garde-fou en plein tour, plus bas.
+1. **Avant d'ouvrir un nouveau tour**, quand un événement `input` est défilé. Si la session
+   est hors budget, l'input est **refusé avant qu'aucun tour ne s'ouvre**, un événement
+   `paused` est réémis, et une ligne de statut dit à l'abonné que ce message précis a été
+   abandonné. S'il peut tourner, la marge renvoyée par ce même appel est ce que surveille le
+   garde-fou en plein tour, plus bas.
+
+   > L'input refusé n'est **pas** remis en file. Il n'y a aucun chemin de rejeu automatique :
+   > reprendre ne fait qu'effacer le drapeau de pause, rien ne réinjecte le tour. Le remettre
+   > en file tournerait en boucle à l'infini, donc le message est abandonné honnêtement et
+   > vous devez **le renvoyer** après avoir relevé le plafond.
+
 2. **Après un tour terminé** (sur le `reply{done}` terminal). En cas de déclenchement le
    driver appelle `emitPaused`, qui diffuse un événement `paused` portant la raison par le
    même chemin que toute autre frame visible des abonnés — donc un abonné LIVE voit la pause
    immédiatement plutôt qu'au prochain sondage de statut. Le tour s'arrête là.
-3. **Avant d'ouvrir un nouveau tour**, quand un événement `input` est défilé. Si la session
-   est hors budget, l'input est **refusé avant qu'aucun tour ne s'ouvre**, un événement
-   `paused` est réémis, et une ligne de statut dit à l'abonné que ce message précis a été
-   abandonné.
-
-> L'input refusé n'est **pas** remis en file. Il n'y a aucun chemin de rejeu automatique :
-> reprendre ne fait qu'effacer le drapeau de pause, rien ne réinjecte le tour. Le remettre
-> en file tournerait en boucle à l'infini, donc le message est abandonné honnêtement et vous
-> devez **le renvoyer** après avoir relevé le plafond.
 
 Un événement `pick` n'est délibérément **pas** gaté — il répond à un tour en vol ou déjà
 rendu plutôt que d'en ouvrir un nouveau.
@@ -107,12 +109,12 @@ Ne vérifier qu'aux frontières laisse un trou : un *seul* tour peut dépenser a
 loin au-delà du plafond, et la pause n'arrive qu'une fois l'argent parti. Les plafonds de
 tokens s'appliquent donc aussi pendant que le tour tourne.
 
-Au début du tour, le gate répond **`TokenHeadroom`** — combien de tokens ce tour peut
-dépenser avant que le plus serré des plafonds de session et de cohorte ne saute, c'est-à-dire
-le plafond moins ce que le transcript dit de déjà dépensé, avec un plancher à zéro. Elle est
-lue **une seule fois par tour** : la re-dériver à chaque événement relirait le transcript des
-centaines de fois par tour. Une session sans plafond de tokens reçoit `(0, false)` sans la
-moindre I/O, et le garde-fou reste complètement à l'écart.
+Le `Check` du moment du défilement répond aussi une **marge** — combien de tokens ce tour
+peut dépenser avant que le plus serré des plafonds de session et de cohorte ne saute,
+c'est-à-dire le plafond moins ce que le transcript dit de déjà dépensé, avec un plancher à
+zéro. Elle est lue **une seule fois par tour** : la re-dériver à chaque événement relirait le
+transcript des centaines de fois par tour. Une session sans plafond de tokens revient sans
+plafond, et le garde-fou reste complètement à l'écart.
 
 Le bridge accumule l'usage du backend sur toute la durée du tour et estampille les totaux
 courants sur chaque événement rendu (c'est de là que vient le compteur live d'un gateway),
@@ -125,8 +127,8 @@ compteur atteint la marge, le driver :
 - diffuse **un seul** événement de statut nommant le plafond (le répéter à chaque chunk
   noierait la vue) ;
 - laisse la vérification de fin de tour ordinaire mettre la session en pause, puisque le tour
-  enregistré met désormais l'usage au-dessus du plafond. `CheckAfterTurn` reste le seul à
-  écrire `paused_reason`.
+  enregistré met désormais l'usage au-dessus du plafond. Le `Check` de fin de tour reste le
+  seul à écrire `paused_reason`.
 
 Deux limites délibérées :
 
