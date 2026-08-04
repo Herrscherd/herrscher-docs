@@ -27,7 +27,7 @@ herrscher serve [--config PATH] [--state FILE] [--health-addr ADDR]
 | Flag | Signification |
 |------|---------------|
 | `--config PATH` | Chemin vers `config.json` (voir [Configuration](/fr/guide/configuration)). |
-| `--state FILE` | Fichier d'état (`state.json`) tenant sessions + allowlist. |
+| `--state FILE` | Fichier d'état (`state.json`) tenant les sessions, le home et la racine du workspace. |
 | `--health-addr ADDR` | Bind l'endpoint `/health` (ex. `:8787`). |
 | `--status-channel ID` | Salon pour l'embed de statut périodique. |
 | `--env-file PATH` | Fichier env explicite (autoritaire ; un échec de chargement est fatal). |

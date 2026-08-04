@@ -36,7 +36,7 @@ depuis son `init()` avant qu'aucun token ni config runtime n'existe.
 
 | Catégorie | Bord | Ports | Plugin officiel |
 |-----------|------|-------|-----------------|
-| **Gateway** | canal (entrant) | `Gateway`, `ChannelSource`, `ChannelReader`, `ChannelAdmin`, `CommandRegistrar`, `Prober`, `MenuRouter`, `Responder`, `EventSink` / `RoutedEventSink` (gateways « smart »), `Foreground` (gateway qui possède le thread principal, ex. un TUI) | [herrscher-discord-gateway], `terminal` in-tree |
+| **Gateway** | canal (entrant) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (gateways « smart »), `Foreground` (gateway qui possède le thread principal, ex. un TUI) | [herrscher-discord-gateway], `terminal` in-tree |
 | **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | [herrscher-orchestrator] |

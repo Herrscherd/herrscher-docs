@@ -13,26 +13,30 @@ Pour le principe de conception derrière ces ports, voir
 
 ## Gateway — l'edge du canal (entrant)
 
-Le port qu'un plugin de plateforme de chat implémente. Méthode par méthode : le
-manager appelle toujours la méthode riche, et un décorateur dégradant
-(`Degrade`) rabat une action lorsque la capacité manque.
+Les ports qu'un plugin de plateforme de chat implémente. Méthode par méthode : le
+manager appelle toujours la méthode riche, et un décorateur dégradant (`Degrade`)
+se rabat quand le manifest n'annonce pas la capacité.
+
+Le `GatewaySet` que retourne une factory porte quatre champs — `Gateway`,
+`Reader`, `Admin`, `Prober` — dont les trois derniers peuvent être nil. Tout le
+reste de ce tableau est découvert par assertion de type sur la valeur `Gateway`
+elle-même.
 
 | Port | Rôle |
 |------|------|
 | `Gateway` | Le port de messagerie sortant : `Post`, `Reply`, `React`, `Menu`, plus `Manifest`. Le manager appelle toujours la méthode riche. |
-| `ChannelSource` | Capacité optionnelle : crée un canal sous un parent (catégorie) ou ouvre un post de forum pour une nouvelle session. |
-| `ChannelReader` | Capacité optionnelle : lit les messages entrants d'un canal après un dernier id connu (`Read`). |
-| `ChannelAdmin` | Capacité optionnelle : administration du canal (archiver, renommer) à la fermeture de session. |
-| `CommandRegistrar` | Capacité optionnelle : le gateway enregistre son propre arbre de commandes (les slash Discord) et les traduit en argv neutre. |
-| `Prober` | Capacité optionnelle : sonde de santé / connectivité de la plateforme (le ping loop). |
-| `MenuRouter` | Capacité optionnelle : poste un menu de sélection lié à la session et route le clic vers la FIFO (`Pick`) pour les choix interactifs. |
-| `Responder` | Capacité optionnelle : voie de réponse dédiée pour livrer la réponse finale du tour. |
-| `EventSink` | Capacité optionnelle (« smart gateway ») : reçoit le flux d'événements brut du tour et le rend lui-même (progression, emojis, résumé) via `Emit`. |
-| `RoutedEventSink` | Comme `EventSink` mais pour un gateway rendant **plusieurs** conversations à la fois (le TUI multi-session) : chaque événement est tagué avec sa `Conversation` de destination (`EmitTo`). Le hub le préfère à `EventSink` quand il est présent. |
-| `Foreground` | Capacité optionnelle : un gateway qui doit posséder le thread principal du processus (un TUI qui prend stdin/stdout). `serve` en exécute au plus un, uniquement sur un TTY interactif ; quitter annule le daemon. |
+| `ChannelReader` | Champ optionnel du `GatewaySet` : lit les messages entrants d'un canal après un dernier id connu (`Read`). |
+| `ChannelAdmin` | Champ optionnel du `GatewaySet` : administration du canal (archiver, renommer) à la fermeture de session. |
+| `Prober` | Champ optionnel du `GatewaySet` : sonde de santé / connectivité de la plateforme (le ping loop). |
+| `MenuRouter` | Assertion optionnelle : poste un menu de sélection lié à la session et route le clic vers la FIFO (`Pick`) pour les choix interactifs. |
+| `EventSink` | Assertion optionnelle (« smart gateway ») : reçoit le flux d'événements brut du tour et le rend lui-même (progression, emojis, résumé) via `Emit`. |
+| `RoutedEventSink` | Comme `EventSink` mais pour un gateway rendant **plusieurs** conversations à la fois (le gateway Discord, le TUI multi-session) : chaque événement est tagué avec sa `Conversation` de destination (`EmitTo`). Le hub le préfère à `EventSink` quand il est présent. |
+| `SessionControlReceiver` | Assertion optionnelle : le gateway reçoit le `SessionControl` du hub une fois celui-ci construit (`BindSessionControl`), et pilote le cycle de vie depuis sa propre surface de commandes, en argv neutre. |
+| `Foreground` | Assertion optionnelle : un gateway qui doit posséder le thread principal du processus (un TUI qui prend stdin/stdout). `serve` en exécute au plus un, uniquement sur un TTY interactif ; quitter annule le daemon. |
 
-Les capacités optionnelles peuvent être **nil** : l'hôte enveloppe le gateway
-dans `Degrade` et rabat proprement l'action manquante. Voir
+Une capacité que le manifest n'annonce pas dégrade au lieu d'échouer : l'hôte
+enveloppe le gateway dans `Degrade`, si bien qu'un `Reply` devient un `Post` et
+qu'un `React` devient un no-op. Voir
 [Le plugin Gateway](/fr/plugins/gateway).
 
 ## Backend — l'edge du modèle (sortant)
@@ -143,7 +147,7 @@ Le vocabulaire partagé qui traverse les ports, sans mécanique de plateforme.
 | `Conversation` | Une adresse opaque dans une plateforme de chat. Comparable, pour keyer une map `Conversation → SessionID`. |
 | `MemoryScope` | Exprime la politique de partage P1 sur le graphe existant : une racine projet partagée et une racine agent privée pour un agent travaillant sur un projet. Un `Agent` vide ⇒ « pas de scope privé ». |
 | `PluginConfig` | Le sac de réglages neutre qu'une factory reçoit au démarrage. L'hôte le remplit depuis env > config.json ; un plugin ne lit que les clés qu'il connaît. |
-| `GatewaySet` | Le canal cohérent qu'un plugin gateway fournit à l'hôte : le port de messagerie sortant plus chaque port dont les boucles daemon/bridge ont besoin, tous construits d'un seul `PluginConfig`. Les ports optionnels peuvent être nil. |
+| `GatewaySet` | Le canal cohérent qu'un plugin gateway fournit à l'hôte : `Gateway`, plus les optionnels `Reader`, `Admin` et `Prober`, tous construits d'un seul `PluginConfig`. Les trois optionnels peuvent être nil. |
 | `Manifest` | (voir ci-dessus) ce qu'un plugin annonce de lui-même. |
 | `Capabilities` | (voir ci-dessus) les capacités annoncées, source de vérité unique. |
 
