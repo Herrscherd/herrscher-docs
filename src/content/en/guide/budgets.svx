@@ -107,9 +107,10 @@ transcript says is already spent, floored at zero. It is read **once per turn**:
 it per event would re-read the transcript hundreds of times a turn. A session with no token
 cap gets `(0, false)` back with no I/O at all, and the guard stays out of the way entirely.
 
-The bridge already stamps the backend's running token counts onto every rendered event
-(that is what a gateway's live token counter is built from), so the turn loop has the number
-it needs without asking anyone. When that counter reaches the headroom, the driver:
+The bridge accumulates the backend's usage over the turn and stamps the running totals onto
+every rendered event (that is what a gateway's live token counter is built from), so the
+turn loop has the number it needs without asking anyone. When that counter reaches the
+headroom, the driver:
 
 - sends the **same out-of-band `interrupt` frame** `/stop` uses — the bridge cancels the
   backend turn, which emits its terminal reply as usual, so the turn ends cleanly rather
@@ -124,6 +125,9 @@ Two deliberate limits:
   event, so there is no number to compare a cost cap against while the turn runs.
 - **A `pick` is not watched.** It answers a turn that is already rendered; cutting it would
   leave that turn unanswered.
+- **A backend that reports no usage is not watched either.** Only the Claude backend streams
+  token counts today; with codex or cursor the counter stays at zero, so token caps fall back
+  to boundary-only enforcement. Nothing breaks — the guard simply never fires.
 
 ## Resuming
 

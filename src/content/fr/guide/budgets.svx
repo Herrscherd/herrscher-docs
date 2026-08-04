@@ -114,10 +114,10 @@ lue **une seule fois par tour** : la re-dériver à chaque événement relirait 
 centaines de fois par tour. Une session sans plafond de tokens reçoit `(0, false)` sans la
 moindre I/O, et le garde-fou reste complètement à l'écart.
 
-Le bridge estampille déjà les compteurs de tokens courants du backend sur chaque événement
-rendu (c'est de là que vient le compteur live d'un gateway), donc la boucle de tours a le
-nombre qu'il lui faut sans rien demander à personne. Quand ce compteur atteint la marge, le
-driver :
+Le bridge accumule l'usage du backend sur toute la durée du tour et estampille les totaux
+courants sur chaque événement rendu (c'est de là que vient le compteur live d'un gateway),
+donc la boucle de tours a le nombre qu'il lui faut sans rien demander à personne. Quand ce
+compteur atteint la marge, le driver :
 
 - envoie la **même frame `interrupt` hors-bande** que `/stop` — le bridge annule le tour du
   backend, qui émet sa réponse terminale comme d'habitude, donc le tour se termine proprement
@@ -135,6 +135,10 @@ Deux limites délibérées :
   que le tour tourne.
 - **Un `pick` n'est pas surveillé.** Il répond à un tour déjà rendu ; le couper laisserait ce
   tour sans réponse.
+- **Un backend qui ne rapporte aucun usage ne l'est pas non plus.** Seul le backend Claude
+  diffuse des compteurs de tokens aujourd'hui ; avec codex ou cursor le compteur reste à
+  zéro, donc les plafonds de tokens retombent sur l'application aux frontières. Rien ne
+  casse — le garde-fou ne se déclenche simplement jamais.
 
 ## Reprendre
 
