@@ -55,6 +55,23 @@ bot is pinged in rooms other people read. Every answer opens with the owner's
 @mention: a turn runs for minutes, and its reply is a plain post that would
 otherwise notify nobody.
 
+The env var is only the **default**: `/verbosity level:<silent|quiet|actions|full>`
+retunes the conversation it is typed in, and the level sticks there. It is stored
+per **conversation** rather than per session because it describes the room: the
+same operator wants a live tool trace in his own thread and nothing but the answer
+in a channel his team reads, and `DISCORD_VERBOSITY` can only say one of those,
+daemon-wide, until the next restart.
+
+## `/stop`: cutting a turn that has gone too far
+
+`/stop` cancels the turn running **in the conversation the command is typed in**.
+It deliberately takes no session name: it is typed in a panic, from the room the
+runaway turn is talking in, and that room already says which session it is.
+Without it the only way out of a turn gone wrong was `/session close`, which also
+throws away the worktree and everything in it.
+
+The conversation is kept: the turn is interrupted, not the session.
+
 ## A smart gateway
 
 A smart gateway implements `EventSink`: the hub fans **every** turn event to it,
