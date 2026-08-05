@@ -48,6 +48,30 @@ répondue quand le salon a été lié, et la reposer pour un travail que
 l'opérateur vient de décrire n'est que de la friction. Le salon garde sa propre
 session pour les pings qui restent dedans.
 
+## Mode support — un fil par ping
+
+Tout ce qui précède suppose qu'un salon porte **une** conversation. Dans une pièce
+où arrivent des questions indépendantes, c'est la mauvaise forme : le premier ping
+lie le salon, et tous les suivants tombent sur ce même travail.
+
+`/mode support` change ça. Dans un salon support, chaque ping ouvre un **fil
+public accroché au message**, avec sa propre session, et le salon lui-même n'est
+jamais lié — autant de conversations en parallèle que de pings, chacune routée par
+l'identifiant de son fil, sans rien à désambiguïser. Le fil est public exprès : la
+pièce garde une trace lisible de qui a demandé quoi, l'auteur est membre de son
+propre fil sans qu'on l'ajoute, et c'est le seul type de fil qui n'exige pas la
+permission *Créer des fils privés*.
+
+Le repo est demandé **une fois pour la pièce**, pas une fois par ticket : la
+première réponse est mémorisée sur le salon et tous les fils ouverts ensuite en
+héritent. La personne qui ouvre un ticket ne saurait de toute façon souvent pas
+répondre à cette question.
+
+`/mode support` retire aussi la liaison existante du salon — un salon encore lié
+continuerait d'envoyer chaque ping vers cette seule session, et le mode aurait
+l'air de ne rien faire. La session, elle, continue de tourner ; c'est
+`/session close` qui en décide. `/mode normal` remet le salon dans le rang.
+
 `MESSAGE_CONTENT` est privilégié et volontairement non demandé : Discord vide donc
 le corps de tout message qui ne mentionne pas le bot. Ces messages sont relus en
 REST, que l'intent ne bride pas.

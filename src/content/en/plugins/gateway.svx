@@ -47,6 +47,29 @@ answered when the channel was bound, and asking it again for work the operator
 has just described is friction. The channel keeps its own session for the pings
 that stay there.
 
+## Support mode — one thread per ping
+
+Everything above assumes a channel holds **one** conversation. In a room where
+independent questions arrive, that is the wrong shape: the first ping binds the
+channel, and every later one lands on that same job.
+
+`/mode support` changes it. In a support channel each ping opens a **public
+thread hanging off the message**, with its own session, and the channel itself is
+never bound — as many conversations in parallel as there are pings, each routed
+by its own thread id, with nothing to disambiguate. The thread is public on
+purpose: the room keeps a readable trace of who asked what, the asker is a member
+of their own thread without being added, and it is the one kind of thread that
+does not need the *create private threads* permission.
+
+The repo is asked **once for the room**, not once per ticket: the first answer is
+remembered on the channel and every thread opened afterwards inherits it. The
+person opening a support ticket often cannot answer that question anyway.
+
+`/mode support` also drops the channel's existing binding — a channel still bound
+would keep sending every ping to that one session, and the mode would look like
+it did nothing. The session itself keeps running; `/session close` is how that is
+decided. `/mode normal` puts the channel back.
+
 `MESSAGE_CONTENT` is privileged and deliberately not requested, so Discord blanks
 the body of anything that does not mention the bot. Those messages are read back
 over REST, which the intent does not gate.
