@@ -30,6 +30,13 @@ through the `SessionControl` seam, so the core never learns any platform's comma
 surface. See [the two run modes](/en/architecture/run-modes) and the
 [CLI reference](/en/guide/cli).
 
+When a daemon is running, **it is the one that decides**: the operator CLI hands
+it every `session` verb over its command socket rather than running the verb
+itself. The two processes share a state file but not its in-memory copy, and the
+daemon is the one supervising the live sessions — a close decided beside it would
+leave it offering a session that no longer exists, then writing that session back
+on its next save. With no daemon listening the command runs locally, identically.
+
 ## Choosing the working tree — `project:`, `clone:`, `shared:`
 
 | Flag | Effect |
