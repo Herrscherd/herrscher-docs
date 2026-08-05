@@ -21,7 +21,7 @@ checkout. The persona and configuration that a session runs with can come from a
 | **Worktree** | A `session/<name>` branch and an isolated git worktree are cut from the project tip — **skipped** with `shared:true`. | Core / git |
 | **Channel** | A channel is opened under `home`: `CreateUnder` for a category or `ForumPost` for a forum. | Gateway |
 | **Running** | The supervisor spawns the `bridge` child in the worktree; it dials the control socket and runs the per-session turn loop. If it exits, the supervisor restarts it with **backoff + jitter** and it re-dials, resuming with the next queued input. | Supervisor / bridge |
-| **Closed** | The bridge is stopped, the worktree removed, and the channel archived. | Hub |
+| **Closed** | The bridge is stopped, the worktree removed, and the channel archived. The **branch survives**: that is where the committed, unmerged work lives. | Hub |
 
 Session management works identically from the operator **CLI** (`herrscher session
 create|close|list|who`), from the **Discord** slash tree (`/session …`), and from
@@ -36,6 +36,12 @@ itself. The two processes share a state file but not its in-memory copy, and the
 daemon is the one supervising the live sessions — a close decided beside it would
 leave it offering a session that no longer exists, then writing that session back
 on its next save. With no daemon listening the command runs locally, identically.
+
+Reopening a session under a name already used **reuses its branch** rather than
+cutting a new one: the session returns to its own work. That is the ordinary case
+for a session named after a channel, which comes back under the same name. A
+branch a live session is sitting on is still an error — two worktrees do not
+share a branch.
 
 ## Choosing the working tree — `project:`, `clone:`, `shared:`
 
