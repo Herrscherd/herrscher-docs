@@ -32,6 +32,14 @@ jamais la surface de commande d'aucune plateforme. Voir
 [les deux modes d'exécution](/fr/architecture/run-modes) et la
 [référence CLI](/fr/guide/cli).
 
+Quand un daemon tourne, **c'est lui qui décide** : la CLI opérateur lui transmet
+chaque verbe `session` par sa socket de commandes plutôt que de l'exécuter
+elle-même. Les deux processus partagent un fichier d'état mais pas sa copie en
+mémoire, et le daemon est celui qui supervise les sessions vivantes — une
+fermeture décidée à côté de lui le laisserait proposer une session qui n'existe
+plus, puis la réécrirait à sa prochaine sauvegarde. Sans daemon à l'écoute, la
+commande s'exécute localement, à l'identique.
+
 ## Choisir l'arbre de travail — `project:`, `clone:`, `shared:`
 
 | Flag | Effet |
