@@ -65,6 +65,21 @@ The registry queries by category: `Gateways()`, `Backends()`, `Memories()`,
 `Orchestrators()`. In Phase 1 the in-process registration becomes a NATS
 self-registration with the **same** `Manifest` and the **same** query surface.
 
+### A factory that fails at startup
+
+A gateway factory that fails does not stop the others: the daemon starts with
+whatever it could build, and names in the log the gateways actually up. But it
+gets a second chance first — the daemon replays it, with a doubling backoff, for
+two minutes before serving. On a machine that has just booted, the daemon often
+wins the race against its own network: the factory cannot resolve a name yet,
+though it would succeed a few seconds later. Without that wait the process
+stays up — so no supervisor restarts it — and a whole edge stays dark until
+somebody notices.
+
+Nothing is supervising a session at that point: the wait only costs a slower
+start. A credential that is genuinely wrong keeps failing to the end of the
+window and lets the gateways that do work get on with serving.
+
 ## The four categories
 
 `contracts` declares exactly **four** plugin categories:

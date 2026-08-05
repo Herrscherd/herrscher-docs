@@ -66,6 +66,21 @@ Le registre interroge par catégorie : `Gateways()`, `Backends()`, `Memories()`,
 self-registration NATS avec le **même** `Manifest` et la **même** surface de
 requête.
 
+### Une factory qui échoue au démarrage
+
+Une factory de gateway qui échoue n'arrête pas les autres : le daemon démarre
+avec ce qui a pu être construit, et nomme au log les gateways réellement
+debout. Mais elle a d'abord droit à une seconde chance — le daemon la rejoue en
+backoff doublant pendant deux minutes avant de servir. Au boot d'une machine,
+le daemon gagne souvent la course contre son propre réseau : la factory ne
+résout pas encore de nom, alors qu'elle réussira quelques secondes plus tard.
+Sans cette attente, le processus reste debout — donc aucun superviseur ne le
+relance — et tout un bord reste éteint jusqu'à ce que quelqu'un s'en aperçoive.
+
+Rien ne supervise encore de session à ce moment-là : l'attente ne coûte qu'un
+démarrage plus lent. Un identifiant réellement invalide, lui, échoue jusqu'au
+bout de la fenêtre et laisse partir les gateways qui fonctionnent.
+
 ## Les quatre catégories
 
 `contracts` déclare exactement **quatre** catégories de plugins :
