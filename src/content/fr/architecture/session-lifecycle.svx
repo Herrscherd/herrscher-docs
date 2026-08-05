@@ -22,7 +22,7 @@ configuration avec lesquelles une session s'exécute peuvent provenir d'un
 | **Worktree** | Une branche `session/<name>` et un worktree git isolé sont taillés depuis le tip du projet — **ignoré** avec `shared:true`. | Core / git |
 | **Channel** | Un canal est ouvert sous `home` : `CreateUnder` pour une catégorie ou `ForumPost` pour un forum. | Gateway |
 | **Running** | Le superviseur lance l'enfant `bridge` dans le worktree ; il compose la socket de contrôle et exécute la boucle de tour par session. S'il sort, le superviseur le relance avec **backoff + jitter** et il se reconnecte, reprenant avec la prochaine entrée en file. | Superviseur / bridge |
-| **Closed** | Le bridge est arrêté, le worktree supprimé, et le canal archivé. La **branche survit** : c'est là que vit le travail commité et non fusionné. | Hub |
+| **Closed** | Le bridge est arrêté, le worktree supprimé, et un canal que la session a **créé** est rangé. La **branche survit** : c'est là que vit le travail commité et non fusionné. | Hub |
 
 La gestion des sessions fonctionne à l'identique depuis la **CLI** opérateur
 (`herrscher session create|close|list|who`), depuis l'arbre slash **Discord**
@@ -39,6 +39,16 @@ mémoire, et le daemon est celui qui supervise les sessions vivantes — une
 fermeture décidée à côté de lui le laisserait proposer une session qui n'existe
 plus, puis la réécrirait à sa prochaine sauvegarde. Sans daemon à l'écoute, la
 commande s'exécute localement, à l'identique.
+
+La fermeture ne range qu'un canal que la session a **ouvert elle-même**. Une
+session démarrée dans une conversation qui existait déjà y est **invitée** : ce
+canal appartient aux gens qui y parlaient avant elle, et la fermeture le laisse
+intact. La distinction compte parce que ranger un canal ordinaire (non-fil)
+revient à le **supprimer**. Une session enregistrée avant cette distinction
+compte comme invitée — au pire, un canal reste ouvert. Et si le canal ne peut pas
+être rangé (une permission manquante, par exemple), la fermeture aboutit quand
+même : c'est signalé, jamais fatal, pour qu'un trou de permission ne laisse pas
+en plan une session dont le bridge et le worktree sont déjà partis.
 
 Rouvrir une session sous un nom déjà utilisé **réutilise sa branche** plutôt que
 d'en tailler une nouvelle : la session repart sur son propre travail. C'est le
