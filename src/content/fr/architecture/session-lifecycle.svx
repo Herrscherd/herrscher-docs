@@ -20,7 +20,7 @@ configuration avec lesquelles une session s'exécute peuvent provenir d'un
 |------|-----------------|-------------|
 | **Created** | Le hub enregistre la spécification de la session (nom, projet, cmd, backend, agent, liste d'autorisation). | Hub |
 | **Worktree** | Une branche `session/<name>` et un worktree git isolé sont taillés depuis le tip du projet — **ignoré** avec `shared:true`. | Core / git |
-| **Channel** | Un canal est ouvert sous `home` : `CreateUnder` pour une catégorie ou `ForumPost` pour un forum. | Gateway |
+| **Channel** | Un canal est ouvert sous `home` : `CreateUnder` pour une catégorie ou `ForumPost` pour un forum. `--under <catégorie-ou-forum>` place cette session-là ailleurs sans déplacer le home ; `--channel_id` adopte une conversation qui existe déjà et ne crée rien. | Gateway |
 | **Running** | Le superviseur lance l'enfant `bridge` dans le worktree ; il compose la socket de contrôle et exécute la boucle de tour par session. S'il sort, le superviseur le relance avec **backoff + jitter** et il se reconnecte, reprenant avec la prochaine entrée en file. | Superviseur / bridge |
 | **Closed** | Le bridge est arrêté, le worktree supprimé, et un canal que la session a **créé** est rangé. La **branche survit** : c'est là que vit le travail commité et non fusionné. | Hub |
 
