@@ -108,6 +108,11 @@ bot is pinged in rooms other people read. Every answer opens with the owner's
 @mention: a turn runs for minutes, and its reply is a plain post that would
 otherwise notify nobody.
 
+The ⏳ is a state, never a destination. It goes up the moment a ping is taken and
+comes down either when the turn answers or as a ❌ with the reason posted under
+it — a repo menu Discord refused to post, a session the daemon could not create.
+Nothing that marks a ping as taken is allowed to end in silence.
+
 The env var is only the **default**: `/verbosity level:<silent|quiet|actions|full>`
 retunes the conversation it is typed in, and the level sticks there. It is stored
 per **conversation** rather than per session because it describes the room: the

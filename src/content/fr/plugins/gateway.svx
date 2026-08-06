@@ -112,6 +112,11 @@ le défaut parce que ce bot est pingé dans des salons que d'autres lisent. Chaq
 réponse s'ouvre sur la @mention du propriétaire : un tour dure des minutes, et sa
 réponse est un post simple qui ne notifierait personne.
 
+Le ⏳ est un état, jamais une destination. Il est posé dès que le ping est pris et
+il retombe soit quand le tour répond, soit en ❌ avec la raison postée dessous —
+un menu de repos que Discord a refusé, une session que le daemon n'a pas pu
+créer. Rien de ce qui marque un ping comme pris n'a le droit de finir en silence.
+
 L'env n'est que le **défaut** : `/verbosity level:<silent|quiet|actions|full>`
 retune la conversation où elle est tapée, et le niveau est retenu là. Il est stocké
 par **conversation** et non par session, parce qu'il décrit la pièce : le même

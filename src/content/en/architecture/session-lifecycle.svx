@@ -19,7 +19,7 @@ checkout. The persona and configuration that a session runs with can come from a
 |-------|--------------|-------|
 | **Created** | The hub records the session spec (name, project, cmd, backend, agent, allow-list). | Hub |
 | **Worktree** | A `session/<name>` branch and an isolated git worktree are cut from the project tip — **skipped** with `shared:true`. | Core / git |
-| **Channel** | A channel is opened under `home`: `CreateUnder` for a category or `ForumPost` for a forum. | Gateway |
+| **Channel** | A channel is opened under `home`: `CreateUnder` for a category or `ForumPost` for a forum. `--under <category-or-forum>` puts this one session somewhere else without moving the home; `--channel_id` adopts a conversation that already exists and creates nothing. | Gateway |
 | **Running** | The supervisor spawns the `bridge` child in the worktree; it dials the control socket and runs the per-session turn loop. If it exits, the supervisor restarts it with **backoff + jitter** and it re-dials, resuming with the next queued input. | Supervisor / bridge |
 | **Closed** | The bridge is stopped, the worktree removed, and a channel the session **created** is put away. The **branch survives**: that is where the committed, unmerged work lives. | Hub |
 
