@@ -87,7 +87,7 @@ bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 
 | Catégorie | Bord | Port(s) | Statut | Plugin officiel |
 |-----------|------|---------|--------|-----------------|
-| **Gateway** | canal (entrant) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], `terminal` in-tree |
+| **Gateway** | canal (entrant) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI), `CommandSource`, `MessageEditor` | live | [herrscher-discord-gateway], `terminal` in-tree |
 | **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | live | [herrscher-orchestrator] |
@@ -99,6 +99,40 @@ bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 
 Toutes les quatre catégories ont un plugin officiel. Chaque plugin se branche de
 la même façon — un blank import et un rebuild, aucun changement de domaine.
+
+## Ce qu'un plugin apporte au-delà de ses ports
+
+Un plugin implémente des ports pour que le daemon puisse le piloter. Il peut
+aussi apporter deux choses que le daemon propose en retour **vers le haut**, à
+l'opérateur et à l'agent.
+
+**Des commandes.** Un gateway qui implémente `CommandSource` déclare des valeurs
+`contracts.Cmd`, et le host les greffe sur le registre de commandes du daemon.
+Chaque chemin est préfixé par le `Manifest.Kind` du plugin qui l'apporte — le
+gateway Discord déclare `channel read`, l'opérateur tape `discord channel read`.
+Le préfixe est **imposé par le host et jamais choisi par le plugin**, ce qui rend
+une collision entre plugins impossible plutôt que simplement improbable : deux
+plugins ont deux kinds distincts. Un plugin qui entre en collision avec lui-même,
+ou avec un verbe intégré, refuse le démarrage du daemon en nommant le coupable —
+un verbe disparu en silence enverrait l'opérateur déboguer la commande au lieu du
+build.
+
+Les verbes apportés n'existent **que sous le daemon**. Instancier un gateway —
+ouvrir une connexion, dépenser un token — pour qu'un `herrscher session list`
+local puisse parser un argv qu'il n'utilisera pas est un coût que chaque
+invocation paierait pour un cas qui ne se présente pas. Un binaire sans daemon
+qui tourne répond `unknown command`, ce qui est honnête plutôt que trompeur, et
+`herrscher commands` sur un daemon vivant liste tout ce qu'il accepte vraiment.
+
+**Des skills.** `Plugin.Skills` est un `fs.FS` de playbooks `SKILL.md` que le
+host installe dans `~/.claude/skills`, et seulement si ce plugin fait partie du
+build. C'est un champ statique et non une méthode sur l'instance, délibérément :
+un gateway auquel il manque ses identifiants ne s'instancie jamais, mais
+installer du texte n'exige aucune connexion, et son playbook devrait quand même
+être là. La réciproque compte davantage — un playbook Discord posé dans
+`~/.claude/skills` sur une machine sans gateway Discord est du bruit dans le
+contexte de chaque agent, pour toujours, pour une capacité qui n'existe pas là.
+Un fichier existant du même nom n'est jamais écrasé.
 
 ## In-process par défaut, out-of-process en option
 
@@ -118,6 +152,14 @@ boucles daemon/bridge ont besoin, tous construits depuis une seule
 retombe sur du texte brut au lieu de crasher. Les `Capabilities` annoncées sont
 la source unique de vérité que le décorateur lit pour rabattre les actions non
 supportées.
+
+Le décorateur a un **jeu de méthodes fixe**, et c'est un piège qui mérite d'être
+nommé : une capacité que le host découvre par assertion de type —
+`CommandSource`, `Foreground` — est invisible sur un gateway enveloppé, parce que
+le wrapper ne l'implémente pas et ne déballe rien. Une telle capacité doit être
+lue sur le gateway **brut**, avant que `Degrade` ne soit appliqué. Une
+composition root qui se trompe d'ordre compile, passe ses tests contre des fakes
+non enveloppés, et livre en production une fonctionnalité tout simplement morte.
 
 ## Gateways plain vs smart (`EventSink`)
 

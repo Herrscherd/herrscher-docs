@@ -86,7 +86,7 @@ window and lets the gateways that do work get on with serving.
 
 | Category | Edge | Port(s) | Status | Official plugin |
 |----------|------|---------|--------|-----------------|
-| **Gateway** | channel (inbound) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI) | live | [herrscher-discord-gateway], in-tree `terminal` |
+| **Gateway** | channel (inbound) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (smart), `Foreground` (TUI), `CommandSource`, `MessageEditor` | live | [herrscher-discord-gateway], in-tree `terminal` |
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |
@@ -98,6 +98,37 @@ window and lets the gateways that do work get on with serving.
 
 All four categories have an official plugin. Every plugin plugs in the same way —
 a blank import and a rebuild, no domain change.
+
+## What a plugin contributes beyond its ports
+
+A plugin implements ports so the daemon can drive it. It can also contribute two
+things the daemon offers back **upward**, to the operator and to the agent.
+
+**Commands.** A gateway implementing `CommandSource` declares `contracts.Cmd`
+values, and the host grafts them onto the daemon's own command registry. Each
+path is prefixed with the contributing plugin's `Manifest.Kind` — the Discord
+gateway declares `channel read`, an operator types `discord channel read`. The
+prefix is **imposed by the host and never chosen by the plugin**, which is what
+makes a cross-plugin collision impossible rather than merely unlikely: two
+plugins have two distinct kinds. A plugin colliding with itself, or with a
+built-in verb, refuses the daemon's start by name — a verb that quietly
+disappeared would send an operator debugging the command instead of the build.
+
+Contributed verbs exist **only under the daemon**. Instantiating a gateway —
+opening a connection, spending a token — so a local `herrscher session list`
+could parse an argv it will not use is a cost every invocation would pay for a
+case that does not arise. A binary with no daemon running answers `unknown
+command`, which is honest rather than misleading, and `herrscher commands` on a
+running daemon lists everything it does accept.
+
+**Skills.** `Plugin.Skills` is an `fs.FS` of `SKILL.md` playbooks the host
+installs into `~/.claude/skills`, and only if that plugin is part of the build.
+It is a static field and not a method on the instance, deliberately: a gateway
+missing its credentials never instantiates, but installing text needs no
+connection, and its playbook should still be there. The converse matters more —
+a Discord playbook sitting in `~/.claude/skills` on a machine with no Discord
+gateway is noise in every agent's context, forever, for a capability that does
+not exist there. An existing file of the same name is never overwritten.
 
 ## In-process by default, out-of-process optional
 
@@ -115,6 +146,14 @@ degrading decorator (`contracts.Degrade`) — a plugin that can't, say, render
 select-menus falls back to plain text instead of crashing. The announced
 `Capabilities` are the single source of truth the decorator reads to rabat
 unsupported actions.
+
+The decorator has a **fixed method set**, and that is a trap worth naming: a
+capability the host discovers by type assertion — `CommandSource`, `Foreground`
+— is invisible on a wrapped gateway, because the wrapper does not implement it
+and does not unwrap. Such a capability must be read off the **raw** gateway,
+before `Degrade` is applied. A composition root that gets the order wrong
+compiles, passes its tests against unwrapped fakes, and ships a feature that is
+simply dead in production.
 
 ## Plain vs smart gateways (`EventSink`)
 
