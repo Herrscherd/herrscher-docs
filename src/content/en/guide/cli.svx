@@ -32,6 +32,18 @@ The session is persistent, and closing the window does not end it: `session list
 
 `--print` is the non-interactive form: one turn, the reply on stdout and the session name on stderr, so `herrscher --print "…" > out.md` holds the answer alone. A run that cannot draw a window takes that form on its own — output piped somewhere, or a build with no terminal gateway compiled in — rather than failing on a missing terminal.
 
+## Flag values
+
+A flag takes the next token as its value only when that token does not itself begin with `--`. `session seed --task --no-tests first` is therefore an error naming `--task`, not a task called `--no-tests first`: across the whole surface, a `--`-leading token after a flag is the forgotten value far more often than it is the value, and `memory search --text --raw` silently searching for the literal `--raw` would be worse than being told.
+
+To pass a value that really does begin with `--`, spell it inline:
+
+```bash
+herrscher session seed --name s --task=--no-tests, just read it
+```
+
+Any flag accepts that form. It matters for the flags carrying free text — `--task`, `--text`, `--soul`, `--body`, `--cmd` — where the value is written rather than chosen.
+
 ## `serve`
 
 The always-on daemon (the multi-gateway hub, `host.RunHub`) you install as a service. It owns all gateway I/O and supervises one pure-runner bridge child per session. On an interactive TTY it also runs the one bound gateway that implements `Foreground` (the terminal TUI by default) on the main thread.
