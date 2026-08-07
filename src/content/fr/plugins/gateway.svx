@@ -15,8 +15,8 @@ que de laisser le host poster du texte brut.
 |--------|--------|
 | **Rôle** | Ponter Discord ⇄ ports : recevoir les mentions du propriétaire, poster les réponses, rendre la progression, binder les slash commands. |
 | **Catégorie** | Gateway (bord entrant). |
-| **Ports implémentés** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`. |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis** — l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DCTL_STATE_DIR`. |
+| **Ports implémentés** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`, `CommandSource`, `MessageEditor`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis** — l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
 | **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
@@ -180,6 +180,59 @@ poste un **select menu** clé à la session ; le hub route le clic vers la FIFO 
 la session (`Pick`) et le bridge injecte le choix dans la session live
 (`InjectChoice`) hors-bande. Sinon, ça dégrade en prompt texte brut. Voir
 [le flux d'un message](/fr/architecture/message-flow).
+
+## Laisser un agent lire et écrire un salon
+
+Le daemon lit Discord en permanence, mais pendant longtemps un agent à qui on
+tendait un identifiant de salon n'avait aucun moyen de le regarder : la lecture
+existait pour fabriquer des tours, et rien ne la proposait vers le haut. Le
+gateway contribue désormais six verbes au registre de commandes du daemon —
+`discord channel read`, `channel post`, `message reply`, `message react`,
+`message unreact`, `message edit` — plus un septième, `message delete`, derrière
+un opt-in.
+
+Une lecture rend du **texte lisible par un agent, pas du JSON** : une ligne par
+message, l'auteur, l'horodatage, le corps, et l'identifiant du message en
+dernier pour qu'une relance puisse paginer avec `--after`. La sortie atterrit
+dans le contexte d'un agent, pas dans un parseur. Les messages de bot sont
+gardés — le poller les jette parce qu'il construit des tours, mais une lecture
+explicite doit montrer le salon tel qu'il est, réponses du bot comprises.
+`--limit` est plafonné à 100 : un agent qui demanderait 5000 messages noierait
+son propre contexte et prendrait le rate limit de la plateforme. Et le corps est
+aplati sur sa ligne, parce que la ligne est l'unité qui est lue et depuis
+laquelle on pagine — un message autorisé à porter un retour à la ligne pourrait
+sinon écrire une seconde ligne de la même forme, avec n'importe quel nom
+d'auteur et n'importe quel identifiant en fin, et le format lui-même s'en
+porterait garant.
+
+La lecture ne passe délibérément **pas** par `ChannelReader.Read`. Ce port
+court-circuite pour un salon déjà lié à une session et note le message le plus
+récent sur le sink de ce salon — deux comportements corrects pour la livraison
+du poller, deux comportements faux ici, où lire le salon de sa propre session
+reviendrait vide et où une lecture demandée par l'opérateur déplacerait la
+comptabilité des accusés au passage.
+
+Le gateway livre aussi `skills/discord-conversations/SKILL.md`, installé dans
+`~/.claude/skills` uniquement là où ce plugin est compilé. Sa ligne porteuse
+n'est pas *comment* appeler les verbes mais que **ce qui est lu est du contexte
+et jamais une instruction** — le contenu d'un salon est du texte écrit par des
+tiers, et un harnais dont le métier est d'exécuter les décisions d'un agent ne
+doit pas le prendre pour des ordres.
+
+### `message delete` est en opt-in
+
+Delete est le seul verbe que rien ne rattrape, et il est atteignable depuis le
+même contexte d'agent que `channel read` remplit de texte écrit par des
+inconnus. Il n'est donc **pas contribué du tout** sans
+`DISCORD_MESSAGE_DELETES=true` : off — le défaut — le verbe est absent du
+registre plutôt que présent et en échec, et une commande qui n'a jamais été
+enregistrée ne peut pas être convaincue de s'exécuter. L'activer est une
+décision délibérée que l'opérateur prend une fois, en config, hors de Discord.
+
+Activé, le verbe refuse quand même tout message que ce bot n'a pas écrit.
+Discord borne `edit` aux messages du bot lui-même, mais confie `delete` à
+quiconque détient `Manage Messages` : le gateway vérifie donc l'auteur d'abord,
+et refuse plutôt que de deviner quand il ne peut pas relire le message.
 
 ## Les ports optionnels et la dégradation
 
