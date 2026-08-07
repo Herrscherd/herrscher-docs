@@ -6,6 +6,16 @@
 
 Le chemin le plus court d'un binaire compilé à une session fonctionnelle et bavarde. Si vous n'avez pas encore compilé, voir d'abord [Installation](/fr/guide/installation). Herrscher lance le même binaire sous deux formes — un daemon toujours actif et des runners bridge par session — mais pour une première session vous n'avez besoin que de `serve`.
 
+## Le one-liner
+
+Si tout ce que vous voulez est faire faire une tâche, c'est tout le quickstart — pas de token, pas de `serve`, pas de commande slash :
+
+```bash
+./herrscher "lis le thread et propose un découpage"
+```
+
+Un argument qui porte une espace est une tâche, pas un verbe. Il ouvre une session à lui, y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Tout ce qui suit est la même mécanique, prise pièce par pièce — lisez la suite quand vous voudrez un daemon qui reste debout, plusieurs sessions à la fois, ou Discord.
+
 ## 1. Définir le token
 
 Le gateway par défaut est Discord, qui déclare `DISCORD_BOT_TOKEN` comme variable requise. Exportez-le (ou mettez-le dans le `.env` racine — voir [Configuration](/fr/guide/configuration)) :

@@ -14,6 +14,24 @@
 
 The host **self-management verbs** — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
 
+## A task instead of a verb
+
+An argument that carries whitespace is a task, not a command:
+
+```bash
+herrscher "read the thread and propose a split"   # a session on that task, in the TUI
+herrscher --print "…"                             # one turn, the reply on stdout
+herrscher -p refactor                             # a one-word task
+```
+
+Whitespace is the discriminator, and it is what keeps a typo a typo: no verb in the registry contains a space, so a single unrecognised **word** stays a command and fails as one rather than becoming a billed agent turn. `-p` (or `--print`) is the escape hatch for the one-word task that rule necessarily refuses.
+
+A task opens a session of its own — isolated worktree, terminal-only, named after the task's opening words plus a random suffix — sends the task there, and opens the TUI on that tab, so the turn runs in front of you and you can answer it. Whether that window serves or attaches is the same question a bare `herrscher` asks: it serves when nothing else is serving that state, and attaches when the service already is.
+
+The session is persistent, and closing the window does not end it: `session list` shows it, `session seed --name` continues it, `session close` ends it.
+
+`--print` is the non-interactive form: one turn, the reply on stdout and the session name on stderr, so `herrscher --print "…" > out.md` holds the answer alone. A run that cannot draw a window takes that form on its own — output piped somewhere, or a build with no terminal gateway compiled in — rather than failing on a missing terminal.
+
 ## `serve`
 
 The always-on daemon (the multi-gateway hub, `host.RunHub`) you install as a service. It owns all gateway I/O and supervises one pure-runner bridge child per session. On an interactive TTY it also runs the one bound gateway that implements `Foreground` (the terminal TUI by default) on the main thread.
