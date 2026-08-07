@@ -32,6 +32,18 @@ La session est persistante, et fermer la fenêtre ne la termine pas : `session l
 
 `--print` est la forme non interactive : un tour, la réponse sur stdout et le nom de la session sur stderr, si bien que `herrscher --print "…" > out.md` ne retient que la réponse. Une exécution qui ne peut pas dessiner de fenêtre prend cette forme d'elle-même — sortie redirigée, ou build sans gateway terminal compilé — plutôt que d'échouer sur un terminal absent.
 
+## Valeurs de flags
+
+Un flag prend le token suivant comme valeur seulement si ce token ne commence pas lui-même par `--`. `session seed --task --no-tests d'abord` est donc une erreur qui nomme `--task`, pas une tâche appelée `--no-tests d'abord` : sur toute la surface, un token en `--` après un flag est bien plus souvent la valeur oubliée que la valeur, et `memory search --text --raw` cherchant silencieusement la chaîne `--raw` serait pire que de vous le dire.
+
+Pour passer une valeur qui commence vraiment par `--`, écrivez-la en ligne :
+
+```bash
+herrscher session seed --name s --task=--no-tests, lis seulement
+```
+
+N'importe quel flag accepte cette forme. Elle compte pour ceux qui portent du texte libre — `--task`, `--text`, `--soul`, `--body`, `--cmd` — dont la valeur est écrite plutôt que choisie.
+
 ## `serve`
 
 Le daemon toujours actif (le hub multi-gateway, `host.RunHub`) que vous installez comme service. Il possède toute l'I/O gateway et supervise un enfant bridge pure-runner par session. Sur un TTY interactif il lance aussi sur le thread principal l'unique gateway lié qui implémente `Foreground` (la TUI terminal par défaut).
