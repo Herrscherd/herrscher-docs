@@ -14,6 +14,24 @@
 
 Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
 
+## Une tâche plutôt qu'un verbe
+
+Un argument qui porte une espace est une tâche, pas une commande :
+
+```bash
+herrscher "lis le thread et propose un découpage"   # une session sur cette tâche, dans la TUI
+herrscher --print "…"                               # un tour, la réponse sur stdout
+herrscher -p refactor                               # une tâche d'un seul mot
+```
+
+L'espace est le discriminant, et c'est lui qui garde une faute de frappe honnête : aucun verbe du registre ne contient d'espace, donc un **mot** seul non reconnu reste une commande et échoue comme telle au lieu de devenir un tour d'agent facturé. `-p` (ou `--print`) est la porte de sortie pour la tâche d'un seul mot que cette règle refuse forcément.
+
+Une tâche ouvre une session à elle — worktree isolé, terminal seul, nommée d'après ses premiers mots suivis d'un suffixe aléatoire —, y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Que cette fenêtre serve ou s'attache est la question que pose déjà un `herrscher` nu : elle sert quand rien d'autre ne sert cet état, et s'attache quand le service le fait déjà.
+
+La session est persistante, et fermer la fenêtre ne la termine pas : `session list` la montre, `session seed --name` la poursuit, `session close` la termine.
+
+`--print` est la forme non interactive : un tour, la réponse sur stdout et le nom de la session sur stderr, si bien que `herrscher --print "…" > out.md` ne retient que la réponse. Une exécution qui ne peut pas dessiner de fenêtre prend cette forme d'elle-même — sortie redirigée, ou build sans gateway terminal compilé — plutôt que d'échouer sur un terminal absent.
+
 ## `serve`
 
 Le daemon toujours actif (le hub multi-gateway, `host.RunHub`) que vous installez comme service. Il possède toute l'I/O gateway et supervise un enfant bridge pure-runner par session. Sur un TTY interactif il lance aussi sur le thread principal l'unique gateway lié qui implémente `Foreground` (la TUI terminal par défaut).
