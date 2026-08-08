@@ -3,21 +3,75 @@
 When `serve` runs on an interactive TTY, the in-tree terminal gateway (a
 Bubbletea TUI) takes over the foreground and brings multiple sessions online as a
 tabbed interface. Each session bound to the terminal appears as a tab; any
-configured Discord gateway keeps running headless in the background.
+configured chat gateway keeps running headless in the background.
 
 For how the terminal gateway works, see
 [The terminal gateway](/en/plugins/terminal).
 
-## The keybindings
+## Sending, and getting a line wrong
+
+| Key | Action |
+|-----|--------|
+| `Enter` | Send the typed line to the active session (a line starting with `/` runs as a command). |
+| `Shift+Enter`, `Alt+Enter`, or a trailing `\` | Newline in the composer instead of sending. |
+| `↑` / `↓` | Walk back through prompts you have already sent (only on an empty or already-recalling one-line composer; otherwise they move the cursor). |
+| `Esc` | Interrupt the turn in flight. With the session idle, it quits. |
+| `Ctrl+C` | Quit the TUI — this **stops the daemon**. |
+
+## Moving around
 
 | Key | Action |
 |-----|--------|
 | `Tab` / `Shift+Tab` | Switch to the next / previous session tab. |
-| `Enter` | Send the typed line to the active session (lines starting with `/` are run as commands). |
-| `Ctrl+W` then `y` | Close the active session (any other key cancels). |
-| `?` (empty input) | Toggle the keybinding help overlay. |
-| `PgUp` / `PgDn` | Scroll the active tab's transcript. |
-| `Ctrl+C` / `Esc` | Quit the TUI (shuts down the daemon). |
+| `PgUp` / `PgDn`, wheel | Scroll the active tab's transcript. |
+| `Alt+↑` / `Alt+↓` | Jump by **turn** — the unit a reader actually scrolls in. |
+| `Ctrl+S` | Search the transcript. Inside the search: `Enter` or `Ctrl+N` next hit, `Ctrl+P` previous, `Esc` closes. |
+| `Ctrl+T` | Fold / unfold whole turns. |
+| `Ctrl+F` | Fold / unfold code blocks. |
+| `?` (empty composer) | Toggle the shortcuts panel. |
+
+## Getting text back out
+
+The transcript lives on the alternate screen and the window captures the mouse so
+the wheel can scroll it — which is exactly what takes your terminal's own
+click-drag selection away. There are two answers, and they fail in different
+places:
+
+| Key | Action |
+|-----|--------|
+| `Alt+Y` | Copy the **last answer** to the clipboard, with no selection at all. |
+| `Ctrl+Y` | Copy the **last code block**. |
+| `Ctrl+G` | Hand the mouse back to the terminal, so its own selection works again; press it again to take the mouse back. While the mouse is free the status bar reads `mouse → terminal` and the wheel no longer scrolls — use `PgUp`/`PgDn`. |
+| `Shift+drag` | Select with the mouse without releasing it — supported by most terminals, but not all, and not always the way its owner configured it. That is what `Ctrl+G` is for. |
+
+`/copy` does the same from the composer, with a wider reach:
+
+```text
+/copy          # the last answer (the default)
+/copy turn     # the last exchange: your message and everything since
+/copy all      # the whole transcript of this tab
+```
+
+Only what was *said* is copied — your messages and the agent's answers. Tool
+lines, reasoning and cost lines are the window talking about the conversation,
+and a paste of them into an issue is noise the reader has to step over.
+
+## Links and images
+
+| Key | Action |
+|-----|--------|
+| `Ctrl+L` | Select the next link in the transcript. Selecting commits to nothing: the target is shown in the status line, where it can be read first. |
+| `Ctrl+O` | Open the selected link. |
+| `Ctrl+V` | Stage a clipboard **image** as an attachment; any other clipboard content falls through as a normal paste. |
+| `Ctrl+U` | Unstage the last attachment (with none staged, it keeps the composer's delete-to-line-start behaviour). |
+| `@` | Complete a path from the working directory into the composer. |
+
+## Closing a session
+
+| Key | Action |
+|-----|--------|
+| `Ctrl+W` (empty composer) then `y` | Close the active session (any other key cancels). With text in the composer, `Ctrl+W` deletes the previous word, as everywhere else. |
+| `/session close` | Close **the session you are looking at**. The daemon has no notion of which tab is in front, so the TUI resolves it. `--name foo` closes another one; `--force` still means force. |
 
 ## Tab markers
 
@@ -28,23 +82,40 @@ Each tab carries a marker reflecting its state:
 | `•` | Unread background activity: a background tab received output from the model. Switching to that tab clears the marker. |
 | `⟳` | Streaming: the session is currently receiving the model's reply. |
 
-## The footer
+## The status bar
 
-The footer shows the active session's state — `working`, `idle`, or
-`disconnected` — along with the last turn's cost.
+The bar under the transcript is the tab read without reading: the **vendor** and
+the session name, the project, how full the context is (`used / window` plus a
+gauge), the released mouse when it is, what the session has cost, and how long it
+has been open. Narrow terminals keep the session and the context and drop the
+rest.
 
-## Managing sessions from the TUI
+The context figure is the **live prompt**, not the turn's billing total. Each
+message of an agentic turn reports its own whole prompt; adding them up is how a
+gauge ends up claiming `1252.2k/200k · 100%` — six windows' worth of tokens, none
+of them the context. `/usage` spells the same numbers out in the transcript.
 
-Create, list, and close sessions directly from the TUI using slash commands — no
-Discord required:
+## Commands from the TUI
+
+Typing `/` opens the palette. The verbs the TUI answers itself lead the list —
+they have no other way in, while every daemon verb can also be typed at a shell:
 
 ```text
-/session create --name foo    # new session, appears immediately as a tab
-/session list                 # active sessions
-/session close --name foo     # shut it down and remove its tab
+/help          # the shortcuts panel
+/clear         # clear this tab's transcript
+/session switch  # switch between live sessions
+/resume        # reopen an archived session
+/usage         # cost, tokens and context for this session
+/skills        # the skills available to this session
+/capabilities  # what this terminal can render, and what it falls back to
+/plugins       # the plugins this binary is made of
+/attach <path> # stage a local file with the next message
+/copy [reply|turn|all]
+/mouse         # same as Ctrl+G
 ```
 
-Typing routes your input to the active session and streams replies into its pane.
+Everything else is dispatched to the daemon, so `/session create --name foo`,
+`/memory search …` and any verb a gateway contributes work from here too.
 
 ---
 
