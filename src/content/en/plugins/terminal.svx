@@ -45,6 +45,18 @@ model, it displays a bullet marker (`•`) to indicate unread activity; switchin
 that tab clears the marker. Typing routes your input to the active session and
 streams replies into its pane.
 
+## What a launch opens on
+
+Reopening the terminal means going back to what you were doing, so a plain
+`herrscher` **reuses** the terminal-bound session you last spoke in — reviving it
+first if it had been archived. Only a host with no terminal session at all gets a
+new one, named after the directory you launched in (that is what you call what you
+are working on); a directory whose name is not a legal session slug, or one another
+session already answers to, falls back to a random `s-xxxx`.
+
+`herrscher "<task>"` is unchanged: it opens the window on the session it just
+started for that task.
+
 ## `/session` commands from the TUI
 
 Create, list, and close sessions directly from the TUI using slash commands — no
@@ -53,8 +65,12 @@ Discord required:
 ```text
 /session create --name foo    # new session, appears as a new tab
 /session list                 # active sessions
-/session close --name foo     # shut one down and remove its tab
+/session close                # close the session you are looking at
+/session close --name foo     # shut another one down and remove its tab
 ```
+
+`/session close` without a name closes the front tab: the daemon has no notion of
+which tab that is, so the TUI resolves it before dispatching.
 
 ## Keybindings
 
@@ -62,21 +78,25 @@ Discord required:
 |-----|--------|
 | `Tab` / `Shift+Tab` | Switch to next / previous session tab |
 | `Enter` | Send the typed line to the active session (lines starting with `/` are run as commands) |
-| `Ctrl+W` then `y` | Close the active session (any other key cancels) |
-| `?` (empty input) | Toggle keybinding help overlay |
-| `PgUp` / `PgDn` | Scroll the active tab's transcript |
-| `Ctrl+C` / `Esc` | Quit the TUI (**shuts down the daemon**) |
+| `Ctrl+W` (empty composer) then `y` | Close the active session (any other key cancels) |
+| `?` (empty composer) | Toggle keybinding help overlay |
+| `PgUp` / `PgDn`, wheel | Scroll the active tab's transcript |
+| `Alt+Y` / `Ctrl+Y` | Copy the last answer / the last code block |
+| `Ctrl+G` | Hand the mouse back to the terminal so its own selection works |
+| `Esc` | Interrupt the turn in flight; quit when the session is idle |
+| `Ctrl+C` | Quit the TUI (**shuts down the daemon**) |
 
-Tab markers: `•` = unread background activity, `⟳` = streaming. The footer shows
-the active session state (working/idle/disconnected) and the last turn's cost. See
-[reference/keybindings](/en/reference/keybindings) for the full list.
+Tab markers: `•` = unread background activity, `⟳` = streaming. The status bar
+shows the vendor, the session, how full its context is, what it has cost and how
+long it has been open. See [reference/keybindings](/en/reference/keybindings) for
+the full list.
 
 ## Peer of Discord; quitting stops the daemon
 
 The terminal is a first-class peer of Discord: any configured Discord gateway
 keeps running headless in the background while the TUI holds the foreground.
-Because quitting the foreground gateway cancels the daemon, pressing `Ctrl+C` or
-`Esc` in the TUI stops the whole service.
+Because quitting the foreground gateway cancels the daemon, pressing `Ctrl+C` in
+the TUI — or `Esc` with nothing running — stops the whole service.
 
 ## See also
 

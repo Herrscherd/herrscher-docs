@@ -3,21 +3,75 @@
 Quand `serve` tourne sur un TTY interactif, le gateway terminal en-arbre (un TUI
 Bubbletea) prend le premier plan et amène plusieurs sessions en ligne dans une
 interface à onglets. Chaque session liée au terminal apparaît comme un onglet ;
-tout gateway Discord configuré continue de tourner en arrière-plan (headless).
+tout gateway de chat configuré continue de tourner en arrière-plan (headless).
 
 Pour le fonctionnement du gateway terminal, voir
 [Le gateway terminal](/fr/plugins/terminal).
 
-## Les raccourcis
+## Envoyer, et se rattraper
+
+| Touche | Action |
+|--------|--------|
+| `Enter` | Envoyer la ligne saisie à la session active (une ligne commençant par `/` est exécutée comme une commande). |
+| `Shift+Enter`, `Alt+Enter`, ou un `\` en fin de ligne | Passer à la ligne dans le composer au lieu d'envoyer. |
+| `↑` / `↓` | Remonter les prompts déjà envoyés (uniquement sur un composer d'une ligne vide ou déjà en rappel ; sinon ils déplacent le curseur). |
+| `Esc` | Interrompre le tour en cours. Session au repos, il quitte. |
+| `Ctrl+C` | Quitter le TUI — cela **arrête le daemon**. |
+
+## Se déplacer
 
 | Touche | Action |
 |--------|--------|
 | `Tab` / `Shift+Tab` | Passer à l'onglet de session suivant / précédent. |
-| `Enter` | Envoyer la ligne saisie à la session active (les lignes commençant par `/` sont exécutées comme des commandes). |
-| `Ctrl+W` puis `y` | Fermer la session active (toute autre touche annule). |
-| `?` (entrée vide) | Basculer l'overlay d'aide des raccourcis. |
-| `PgUp` / `PgDn` | Faire défiler le transcript de l'onglet actif. |
-| `Ctrl+C` / `Esc` | Quitter le TUI (arrête le daemon). |
+| `PgUp` / `PgDn`, molette | Faire défiler le transcript de l'onglet actif. |
+| `Alt+↑` / `Alt+↓` | Sauter de **tour** en tour — l'unité dans laquelle on lit vraiment. |
+| `Ctrl+S` | Chercher dans le transcript. Dans la recherche : `Enter` ou `Ctrl+N` occurrence suivante, `Ctrl+P` précédente, `Esc` ferme. |
+| `Ctrl+T` | Replier / déplier les tours entiers. |
+| `Ctrl+F` | Replier / déplier les blocs de code. |
+| `?` (composer vide) | Basculer le panneau des raccourcis. |
+
+## Récupérer le texte
+
+Le transcript vit sur l'écran alterné et la fenêtre capture la souris pour que la
+molette puisse le faire défiler — ce qui est exactement ce qui prive votre
+terminal de sa propre sélection au clic-glissé. Il y a deux réponses, et elles
+échouent à des endroits différents :
+
+| Touche | Action |
+|--------|--------|
+| `Alt+Y` | Copier la **dernière réponse** dans le presse-papier, sans aucune sélection. |
+| `Ctrl+Y` | Copier le **dernier bloc de code**. |
+| `Ctrl+G` | Rendre la souris au terminal, pour que sa sélection fonctionne à nouveau ; une seconde pression la reprend. Tant que la souris est libre, la barre d'état affiche `mouse → terminal` et la molette ne défile plus — utilisez `PgUp`/`PgDn`. |
+| `Shift+glisser` | Sélectionner à la souris sans la libérer — supporté par la plupart des terminaux, mais pas tous, et pas toujours comme son propriétaire l'a configuré. C'est à ça que sert `Ctrl+G`. |
+
+`/copy` fait la même chose depuis le composer, avec une portée plus large :
+
+```text
+/copy          # la dernière réponse (le défaut)
+/copy turn     # le dernier échange : votre message et tout ce qui a suivi
+/copy all      # tout le transcript de cet onglet
+```
+
+Seul ce qui a été *dit* est copié — vos messages et les réponses de l'agent. Les
+lignes d'outils, le raisonnement et les coûts sont la fenêtre qui parle de la
+conversation : collés dans une issue, ce n'est que du bruit à enjamber.
+
+## Liens et images
+
+| Touche | Action |
+|--------|--------|
+| `Ctrl+L` | Sélectionner le lien suivant dans le transcript. Sélectionner n'engage à rien : la cible s'affiche dans la barre d'état, où on peut la lire d'abord. |
+| `Ctrl+O` | Ouvrir le lien sélectionné. |
+| `Ctrl+V` | Attacher une **image** du presse-papier au prochain message ; tout autre contenu est collé normalement. |
+| `Ctrl+U` | Retirer la dernière pièce jointe (sans pièce jointe, le composer garde son suppression jusqu'au début de ligne). |
+| `@` | Compléter un chemin du répertoire de travail dans le composer. |
+
+## Fermer une session
+
+| Touche | Action |
+|--------|--------|
+| `Ctrl+W` (composer vide) puis `y` | Fermer la session active (toute autre touche annule). Avec du texte dans le composer, `Ctrl+W` supprime le mot précédent, comme partout ailleurs. |
+| `/session close` | Fermer **la session que vous regardez**. Le daemon n'a aucune notion de l'onglet au premier plan : c'est le TUI qui la résout. `--name foo` en ferme une autre ; `--force` reste `--force`. |
 
 ## Marqueurs d'onglet
 
@@ -28,25 +82,42 @@ Chaque onglet porte un marqueur qui reflète son état :
 | `•` | Activité non lue en arrière-plan : un onglet d'arrière-plan a reçu de la sortie du modèle. Passer sur l'onglet efface le marqueur. |
 | `⟳` | Streaming : la session est en train de recevoir la réponse du modèle. |
 
-## Le pied de page (footer)
+## La barre d'état
 
-Le pied de page affiche l'état de la session active — `working` (en cours),
-`idle` (au repos), ou `disconnected` (déconnectée) — ainsi que le coût du dernier
-tour.
+La barre sous le transcript, c'est l'onglet lu sans le lire : le **vendor** et le
+nom de la session, le projet, le remplissage du contexte (`utilisé / fenêtre` plus
+une jauge), la souris libérée quand elle l'est, ce que la session a coûté et
+depuis combien de temps elle est ouverte. Un terminal étroit garde la session et
+le contexte, et laisse tomber le reste.
 
-## Gestion des sessions depuis le TUI
+Le chiffre de contexte est le **prompt vivant**, pas le total facturé du tour.
+Chaque message d'un tour agentique rapporte son propre prompt entier ; les
+additionner, c'est comme ça qu'une jauge finit par annoncer `1252.2k/200k · 100 %`
+— six fenêtres de tokens, dont aucune n'est le contexte. `/usage` écrit les mêmes
+chiffres en toutes lettres dans le transcript.
 
-On crée, liste et ferme des sessions directement depuis le TUI avec des
-commandes slash — sans Discord :
+## Les commandes depuis le TUI
+
+Taper `/` ouvre la palette. Les verbes auxquels le TUI répond lui-même sont en
+tête — ils n'ont pas d'autre porte d'entrée, alors que tout verbe du daemon peut
+aussi se taper dans un shell :
 
 ```text
-/session create --name foo    # nouvelle session, apparaît immédiatement comme onglet
-/session list                 # sessions actives
-/session close --name foo     # ferme la session et retire son onglet
+/help          # le panneau des raccourcis
+/clear         # vider le transcript de cet onglet
+/session switch  # basculer entre les sessions vivantes
+/resume        # rouvrir une session archivée
+/usage         # coût, tokens et contexte de cette session
+/skills        # les skills disponibles pour cette session
+/capabilities  # ce que ce terminal sait rendre, et ses replis
+/plugins       # les plugins dont ce binaire est fait
+/attach <path> # joindre un fichier local au prochain message
+/copy [reply|turn|all]
+/mouse         # comme Ctrl+G
 ```
 
-La saisie route votre entrée vers la session active et stream les réponses dans
-son panneau.
+Tout le reste part au daemon : `/session create --name foo`, `/memory search …` et
+n'importe quel verbe contribué par un gateway marchent aussi d'ici.
 
 ---
 

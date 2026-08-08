@@ -72,6 +72,33 @@ handler `Run` — et un format (la CLI aujourd'hui, une liaison gateway ensuite)
 résout une invocation vers elle. Le handler est opaque : peu importe ce sur quoi
 `Run` se ferme (un client Discord, un backend), le registry reste agnostique.
 
+## L'agent aussi voit le registry
+
+Un agent qui tourne dans une session a un shell, et `herrscher` est dessus — mais
+rien dans le prompt d'un tour ne le lui disait. Prié de lire un salon de chat, il
+cherchait un token à lui et concluait que la plateforme était injoignable, pendant
+que le daemon qui le supervise tenait ce gateway ouvert. Une capacité qu'il a et
+qu'il ne voit pas.
+
+Le daemon résume donc son registry (`host.CapabilitySummary` — une ligne par
+famille de verbes) et le passe à chaque bridge fils dans `HERRSCHER_CAPABILITIES`,
+à côté des identifiants de gateway qu'il a retirés de son propre environnement. Le
+bridge l'injecte à chaque tour comme un bloc `<capabilities>` : ce qui l'exécute,
+le fait que `herrscher <verbe>` atteint ce même daemon avec ses identifiants à
+lui, et la liste des verbes. `herrscher commands` en imprime la grammaire complète
+— un verbe inconnu tapé dans un shell est transmis au daemon, donc la réponse
+inclut tout ce que les gateways ont contribué.
+
+Le résumé est construit **après** le registry, et c'est pour ça qu'il peut porter
+les verbes contribués par les gateways : ils n'existent que dans le daemon qui a
+instancié le gateway. Un bridge redémarré par `session switch` depuis la CLI
+opérateur n'a pas ce registry derrière lui et tourne sans le bloc jusqu'à ce que
+le daemon le relance — mieux que d'annoncer une liste amputée des gateways.
+
+C'est la même forme que le bloc `<delegation>`
+([coordination](/fr/architecture/coordination)) et pour la même raison : une
+affordance que le modèle ne peut pas découvrir en regardant doit être énoncée.
+
 ## SessionControl et pilotage des plateformes
 
 Le host ne pilote les plateformes **que** via le port `Gateway`. Il n'y a pas de

@@ -46,6 +46,19 @@ sortie du modèle, il affiche un marqueur bullet (`•`) pour indiquer une activ
 non lue ; switcher sur cet onglet efface le marqueur. Taper route ton input vers
 la session active et streame les réponses dans son pane.
 
+## Sur quoi s'ouvre un lancement
+
+Rouvrir le terminal, c'est revenir à ce qu'on faisait : un `herrscher` nu
+**réutilise** la session liée au terminal dans laquelle tu as parlé en dernier —
+en la réanimant d'abord si elle avait été archivée. Seule une machine sans aucune
+session terminal en reçoit une nouvelle, nommée d'après le répertoire de
+lancement (c'est comme ça qu'on appelle ce sur quoi on travaille) ; un répertoire
+dont le nom n'est pas un slug de session valide, ou déjà pris par une autre
+session, retombe sur un `s-xxxx` aléatoire.
+
+`herrscher "<tâche>"` ne change pas : la fenêtre s'ouvre sur la session qui vient
+d'être créée pour cette tâche.
+
 ## Commandes `/session` depuis la TUI
 
 Crée, liste et ferme des sessions directement depuis la TUI par slash commands —
@@ -54,8 +67,12 @@ aucun Discord requis :
 ```text
 /session create --name foo    # nouvelle session, apparaît comme un nouvel onglet
 /session list                 # les sessions actives
-/session close --name foo     # ferme la session et retire son onglet
+/session close                # ferme la session que tu regardes
+/session close --name foo     # ferme une autre session et retire son onglet
 ```
+
+`/session close` sans nom ferme l'onglet du premier plan : le daemon n'a aucune
+idée de quel onglet c'est, donc la TUI le résout avant de dispatcher.
 
 ## Keybindings
 
@@ -63,22 +80,25 @@ aucun Discord requis :
 |--------|--------|
 | `Tab` / `Shift+Tab` | Onglet de session suivant / précédent |
 | `Enter` | Envoyer la ligne tapée à la session active (les lignes commençant par `/` sont exécutées comme commandes) |
-| `Ctrl+W` puis `y` | Fermer la session active (toute autre touche annule) |
-| `?` (input vide) | Basculer l'overlay d'aide des keybindings |
-| `PgUp` / `PgDn` | Faire défiler le transcript de l'onglet actif |
-| `Ctrl+C` / `Esc` | Quitter la TUI (**arrête le daemon**) |
+| `Ctrl+W` (composer vide) puis `y` | Fermer la session active (toute autre touche annule) |
+| `?` (composer vide) | Basculer l'overlay d'aide des keybindings |
+| `PgUp` / `PgDn`, molette | Faire défiler le transcript de l'onglet actif |
+| `Alt+Y` / `Ctrl+Y` | Copier la dernière réponse / le dernier bloc de code |
+| `Ctrl+G` | Rendre la souris au terminal pour que sa sélection fonctionne |
+| `Esc` | Interrompre le tour en cours ; quitte si la session est au repos |
+| `Ctrl+C` | Quitter la TUI (**arrête le daemon**) |
 
-Marqueurs d'onglet : `•` = activité non lue en arrière-plan, `⟳` = streaming. Le
-footer affiche l'état de la session active (working/idle/disconnected) et le coût
-du dernier tour. Voir [reference/keybindings](/fr/reference/keybindings) pour la
-liste complète.
+Marqueurs d'onglet : `•` = activité non lue en arrière-plan, `⟳` = streaming. La
+barre d'état affiche le vendor, la session, le remplissage de son contexte, ce
+qu'elle a coûté et depuis combien de temps elle est ouverte. Voir
+[reference/keybindings](/fr/reference/keybindings) pour la liste complète.
 
 ## Pair de Discord ; quitter arrête le daemon
 
 Le terminal est un pair de première classe de Discord : n'importe quel gateway
 Discord configuré continue de tourner headless en arrière-plan pendant que la TUI
 tient le foreground. Comme quitter le gateway foreground annule le daemon, presser
-`Ctrl+C` ou `Esc` dans la TUI arrête tout le service.
+`Ctrl+C` dans la TUI — ou `Esc` quand rien ne tourne — arrête tout le service.
 
 ## Pour aller plus loin
 
