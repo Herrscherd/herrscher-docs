@@ -48,13 +48,20 @@ la session active et streame les réponses dans son pane.
 
 ## Sur quoi s'ouvre un lancement
 
-Rouvrir le terminal, c'est revenir à ce qu'on faisait : un `herrscher` nu
-**réutilise** la session liée au terminal dans laquelle tu as parlé en dernier —
-en la réanimant d'abord si elle avait été archivée. Seule une machine sans aucune
-session terminal en reçoit une nouvelle, nommée d'après le répertoire de
-lancement (c'est comme ça qu'on appelle ce sur quoi on travaille) ; un répertoire
-dont le nom n'est pas un slug de session valide, ou déjà pris par une autre
-session, retombe sur un `s-xxxx` aléatoire.
+Un lancement, c'est le début de quelque chose, pas le milieu : un `herrscher` nu
+s'ouvre sur une **nouvelle session vide** — comme `claude` dans un répertoire.
+Elle est nommée d'après le répertoire de lancement (c'est comme ça qu'on appelle
+ce sur quoi on travaille) ; relancer là pendant que la première conversation est
+encore ouverte numérote la suivante (`herrscher-2`), et un répertoire dont le nom
+n'est pas un slug de session valide retombe sur un `s-xxxx` aléatoire.
+
+Ce qui précède n'est pas perdu : c'est un onglet vivant si ça tourne encore, et
+`/resume` sinon. Et rien ne s'empile — la fenêtre archive la session qu'elle a
+créée si personne n'y a jamais parlé, donc un lancement auquel tu renonces ne
+laisse rien derrière. Elle ne range que cette session-là, jamais celle d'une
+autre fenêtre ni celle ouverte pour une tâche, et seulement tant que le daemon
+est encore là pour répondre : une session laissée vivante, tu peux toujours la
+voir et la fermer.
 
 `herrscher "<tâche>"` ne change pas : la fenêtre s'ouvre sur la session qui vient
 d'être créée pour cette tâche.

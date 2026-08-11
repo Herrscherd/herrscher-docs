@@ -47,12 +47,19 @@ streams replies into its pane.
 
 ## What a launch opens on
 
-Reopening the terminal means going back to what you were doing, so a plain
-`herrscher` **reuses** the terminal-bound session you last spoke in — reviving it
-first if it had been archived. Only a host with no terminal session at all gets a
-new one, named after the directory you launched in (that is what you call what you
-are working on); a directory whose name is not a legal session slug, or one another
-session already answers to, falls back to a random `s-xxxx`.
+A launch is the start of something, not the middle of it, so a plain `herrscher`
+opens on a **new, empty session** — the way `claude` in a directory does. It is
+named after the directory you launched in (that is what you call what you are
+working on); launching there again while the first conversation is still around
+numbers the new one (`herrscher-2`), and a directory whose name is not a legal
+session slug falls back to a random `s-xxxx`.
+
+What came before is not lost: it is a live tab if it is still going, and
+`/resume` otherwise. Nor does this pile sessions up — the window archives the
+session it minted when nothing was ever said in it, so a launch you changed your
+mind about leaves nothing behind. It only ever puts away that one session, never
+another window's and never one started for a task, and only while the daemon is
+still up to answer: a session left live is one you can still see and close.
 
 `herrscher "<task>"` is unchanged: it opens the window on the session it just
 started for that task.
