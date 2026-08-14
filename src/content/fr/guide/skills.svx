@@ -24,6 +24,28 @@ les plus tôt gagnant** — donc un skill du dépôt surcharge un skill global d
 absente, une entrée illisible, ou un `SKILL.md` qui ne commence pas par une clôture `---`
 ou qui n'a pas de `name` est ignoré — jamais fatal.
 
+## Qui écrit dans `~/.claude/skills`
+
+La racine 2 n'est pas seulement celle de l'opérateur. À chaque `serve`, le daemon
+y installe les playbooks **embarqués dans le binaire**, puis demande les siens à
+chaque plugin compilé via `Plugin.Skills`. Le playbook d'un plugin n'existe donc
+sur une machine que si ce plugin est dans le build — et seulement si sa factory,
+après avoir regardé la machine, accepte de le remettre. Chaque plugin qui décline
+est nommé sur stderr avec sa raison : un playbook absent n'est jamais silencieux.
+Deux plugins qui revendiquent le même nom de skill sont signalés aussi, et la
+première revendication le garde.
+
+Vos copies restent les vôtres. Un skill que vous avez édité est signalé comme
+**divergent** et laissé tel quel — un playbook est un fichier précisément pour
+être éditable là où l'agent tourne. Une copie encore identique octet pour octet à
+ce qu'une release antérieure a écrit est la nôtre, et elle est remplacée : un
+playbook réécrit atteint donc vraiment l'agent au lieu de se figer à la première
+installation. Les empreintes vivent à côté des skills dans
+`.herrscher-shipped.json` — un fichier et non un répertoire, pour que `Discover`
+ne le prenne jamais pour un skill.
+
+Voir [le modèle de plugins](/fr/plugins/model) pour le côté contrat.
+
 ## Divulgation progressive, en deux tours
 
 À chaque tour le hub (`core/bridge/hub.go:runOneTurn`) ajoute le contexte skills au

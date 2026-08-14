@@ -12,7 +12,7 @@ Plugins are compiled **into** the single binary (the xcaddy pattern): you add a 
 
 ## `init` — compose the stack from a catalog
 
-`herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator / extractor).
+`herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator / extractor / skills).
 
 With no flags it writes the batteries-included **default stack**:
 
@@ -23,8 +23,11 @@ With no flags it writes the batteries-included **default stack**:
 | Memory | `obsidian` | `obsidian` | herrscher-obsidian-memory |
 | Orchestrator | `basic` | `basic` | herrscher-orchestrator |
 | Extractor | `llm` | `llm` | herrscher-llm-extractor |
+| Skills | `superset` | `superset` | herrscher-superset-skills |
 
 The extractor is what turns the basic orchestrator into a **Learner** — without one the host keeps the plain persist-only `Curator`.
+
+The skills plugin builds no port at all: it contributes playbooks, and it costs nothing to keep in a build that does not need them — its factory declines on a machine without Superset, so all it adds there is one line at startup saying so.
 
 **In-tree plugins are always re-emitted.** The terminal gateway (`github.com/Herrscherd/herrscher/plugins/terminal`) lives inside the host module itself, so `init` puts it back into `plugins.go` on every run — dropping it would silently remove a compiled-in gateway — and it is excluded from `go get`, since it is not an external module.
 
@@ -60,12 +63,13 @@ herrscher init --no-build                          # rewrite plugins.go + seed .
 | `--memory K` | Choose the memory kind (or `none`). |
 | `--orchestrator K` | Choose the orchestrator kind (or `none`). |
 | `--extractor K` | Choose the extractor kind (or `none`). |
+| `--skills K` | Choose the skills kind (or `none`). |
 | `--with MODULE` | Pin an extra module path verbatim (repeatable). |
 | `--list` | Print the catalog and exit. |
 | `--no-build` | Stop after writing `plugins.go` (and seeding `.env`). |
 | `--yes` | Skip the wizard; take flags/defaults silently. |
 
-Passing any stack flag (`--gateway/--backend/--memory/--orchestrator`) counts as non-interactive intent and skips the wizard.
+Passing any stack flag (`--gateway/--backend/--memory/--orchestrator/--extractor/--skills/--with`) counts as non-interactive intent and skips the wizard.
 
 ## `plugin` — list / add / remove
 
@@ -104,5 +108,5 @@ These verbs are distinct from the runtime commands (`serve`, `bridge`, `session`
 ## See also
 
 - [Writing a plugin](/en/plugins/writing) — implement a contracts port and register it.
-- [The plugin model](/en/plugins/model) — the four categories and how they self-register.
+- [The plugin model](/en/plugins/model) — the five categories and how they self-register.
 - [Layout & wiring](/en/guide/layout) — how the module and its plugin siblings fit together.

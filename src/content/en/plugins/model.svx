@@ -18,8 +18,8 @@ config.
 | Aspect | Value |
 |--------|-------|
 | **Role** | The mechanism that makes edges interchangeable: `init()` declaration → registration → startup discovery. |
-| **Category** | Meta — describes the **four** categories (Gateway / Backend / Memory / Orchestrator). |
-| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `GatewaySet`, `PluginConfig`. |
+| **Category** | Meta — describes the **five** categories (Gateway / Backend / Memory / Orchestrator / Skills). |
+| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` filled by the host from env > `config.json`. Each plugin reads only the keys it knows. |
 | **Status** | live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
 | **Repo** | The registry and types live in [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts); the blank-import and rebuild live in the host ([herrscher](https://github.com/Herrscherd/herrscher)). |
@@ -80,9 +80,9 @@ Nothing is supervising a session at that point: the wait only costs a slower
 start. A credential that is genuinely wrong keeps failing to the end of the
 window and lets the gateways that do work get on with serving.
 
-## The four categories
+## The five categories
 
-`contracts` declares exactly **four** plugin categories:
+`contracts` declares exactly **five** plugin categories:
 
 | Category | Edge | Port(s) | Status | Official plugin |
 |----------|------|---------|--------|-----------------|
@@ -90,13 +90,15 @@ window and lets the gateways that do work get on with serving.
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |
+| **Skills** | what the agent is told it can do | — (no port; a `SkillsFactory`) | experimental | [herrscher-superset-skills] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
+[herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
 
-All four categories have an official plugin. Every plugin plugs in the same way —
+All five categories have an official plugin. Every plugin plugs in the same way —
 a blank import and a rebuild, no domain change.
 
 ## What a plugin contributes beyond its ports
@@ -121,14 +123,34 @@ case that does not arise. A binary with no daemon running answers `unknown
 command`, which is honest rather than misleading, and `herrscher commands` on a
 running daemon lists everything it does accept.
 
-**Skills.** `Plugin.Skills` is an `fs.FS` of `SKILL.md` playbooks the host
+**Skills.** `Plugin.Skills` is a `SkillsFactory` — `func(context.Context,
+PluginConfig) (fs.FS, error)` — handing over the `SKILL.md` playbooks the host
 installs into `~/.claude/skills`, and only if that plugin is part of the build.
-It is a static field and not a method on the instance, deliberately: a gateway
-missing its credentials never instantiates, but installing text needs no
-connection, and its playbook should still be there. The converse matters more —
-a Discord playbook sitting in `~/.claude/skills` on a machine with no Discord
+The host calls it **on its own and never through the port factory**, deliberately:
+a gateway missing its credentials never instantiates, but installing text needs
+no connection, and its playbook should still be there. The converse matters more
+— a Discord playbook sitting in `~/.claude/skills` on a machine with no Discord
 gateway is noise in every agent's context, forever, for a capability that does
-not exist there. An existing file of the same name is never overwritten.
+not exist there.
+
+A factory and not a fixed tree, so the plugin can refine that judgement at
+**runtime**: one that looks at the machine and does not find the tool its
+playbook describes returns an error instead of a tree, and the host installs
+nothing and names the plugin and the reason. Nothing about it is fatal, and one
+plugin declining does not touch the next.
+
+Skills are **orthogonal to the category**: any plugin may carry playbooks
+alongside the port it builds, and a plugin may carry nothing else — that is what
+`CategorySkills` is, a plugin with no port at all, added, listed, pinned and
+removed by the same verbs as any other. Two plugins claiming one skill name is
+reported and the first claim keeps it: a skill name is read by the agent, so it
+cannot be prefixed with the plugin's kind the way a contributed verb is.
+
+A copy **edited on the machine** is never overwritten — the host reports it as
+diverged and leaves it alone, because a playbook is a file precisely so it can be
+edited where the agent runs. A copy still byte-identical to the one an earlier
+release wrote is ours, and a new release replaces it, so a rewritten playbook
+actually reaches the agent instead of freezing at first install.
 
 ## In-process by default, out-of-process optional
 
@@ -180,3 +202,4 @@ host never picks an emoji itself.
 - [Distributed transport](/en/architecture/transport) — out-of-process.
 - [Hexagonal architecture](/en/architecture/hexagonal) — the golden rule.
 - The per-plugin pages: [gateway](/en/plugins/gateway), [backend](/en/plugins/backend), [memory](/en/plugins/memory), [orchestrator](/en/plugins/orchestrator), [terminal](/en/plugins/terminal).
+- [Cross-backend skills](/en/guide/skills) — how a `SKILL.md` reaches the model.

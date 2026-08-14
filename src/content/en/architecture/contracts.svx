@@ -29,9 +29,9 @@ The contract says nothing about files, sockets, or HTTP: a `Node` has a `Key`, a
 `Kind`, a markdown `Title`/`Body`, and outbound `Links` — the Obsidian plugin
 maps those to frontmatter and `[[wikilinks]]`, but the contract is unaware.
 
-## The four plugin categories and their ports
+## The five plugin categories and their ports
 
-`contracts` declares **four** plugin categories. Each plugin self-registers from
+`contracts` declares **five** plugin categories. Each plugin self-registers from
 its `init()`, before any token or runtime config exists.
 
 | Category | Edge | Ports | Official plugin |
@@ -40,11 +40,13 @@ its `init()`, before any token or runtime config exists.
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | [herrscher-orchestrator] |
+| **Skills** | what the agent is told it can do | — (no port; `SkillsFactory`, handing over an `fs.FS` of `SKILL.md` playbooks) | [herrscher-superset-skills] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
+[herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
 
 An additional port, `Coordinator`, also lives in contracts but is driven by the
 host (not by a plugin) — see [coordination](/en/architecture/coordination). The

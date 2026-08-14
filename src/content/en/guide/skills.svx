@@ -23,6 +23,26 @@ so a repo skill overrides a global one of the same name.
 unreadable entry, or a `SKILL.md` that does not open with a `---` fence or has no `name`
 is skipped — never fatal.
 
+## Who writes into `~/.claude/skills`
+
+Root 2 is not only the operator's. On every `serve` the daemon installs the
+playbooks **embedded in the binary** there, then asks each compiled-in plugin for
+its own through `Plugin.Skills`. A plugin's playbook therefore exists on a machine
+only if that plugin is in the build — and only if its factory, having looked at
+the machine, agrees to hand it over. Every plugin that declined is named on
+stderr with its reason, so a missing playbook is never silent. Two plugins
+claiming one skill name is reported too, and the first claim keeps it.
+
+Your copies stay yours. A skill you edited is reported as **diverged** and left
+alone — a playbook is a file precisely so it can be edited where the agent runs.
+One still byte-identical to what an earlier release wrote is ours, and gets
+replaced, so a rewritten playbook actually reaches the agent instead of freezing
+at first install. The fingerprints live beside the skills in
+`.herrscher-shipped.json` — a file and not a directory, so `Discover` never
+mistakes it for a skill.
+
+See [the plugin model](/en/plugins/model) for the contract side of this.
+
 ## Progressive disclosure, in two turns
 
 Each turn the hub (`core/bridge/hub.go:runOneTurn`) appends the skill context to the
