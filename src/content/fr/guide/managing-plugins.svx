@@ -12,7 +12,7 @@ Les plugins sont compilés **dans** le binaire unique (le pattern xcaddy) : vous
 
 ## `init` — composer la stack depuis un catalogue
 
-`herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur / extracteur).
+`herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur / extracteur / skills).
 
 Sans flags il écrit la **stack par défaut** batteries-included :
 
@@ -23,8 +23,11 @@ Sans flags il écrit la **stack par défaut** batteries-included :
 | Mémoire | `obsidian` | `obsidian` | herrscher-obsidian-memory |
 | Orchestrateur | `basic` | `basic` | herrscher-orchestrator |
 | Extracteur | `llm` | `llm` | herrscher-llm-extractor |
+| Skills | `superset` | `superset` | herrscher-superset-skills |
 
 L'extracteur est ce qui transforme l'orchestrateur basic en **Learner** — sans lui, l'hôte garde le `Curator` simple, qui ne fait que persister.
+
+Le plugin skills ne construit aucun port : il apporte des playbooks, et il ne coûte rien à garder dans un build qui n'en a pas besoin — sa factory décline sur une machine sans Superset, et tout ce qu'il y ajoute est une ligne au démarrage qui le dit.
 
 **Les plugins in-tree sont toujours réémis.** Le gateway terminal (`github.com/Herrscherd/herrscher/plugins/terminal`) vit à l'intérieur du module hôte lui-même : `init` le réinscrit dans `plugins.go` à chaque exécution — le retirer supprimerait silencieusement un gateway compilé — et il est exclu du `go get`, puisque ce n'est pas un module externe.
 
@@ -60,12 +63,13 @@ herrscher init --no-build                          # réécrire plugins.go + amo
 | `--memory K` | Choisir le kind de mémoire (ou `none`). |
 | `--orchestrator K` | Choisir le kind d'orchestrateur (ou `none`). |
 | `--extractor K` | Choisir le kind d'extracteur (ou `none`). |
+| `--skills K` | Choisir le kind de skills (ou `none`). |
 | `--with MODULE` | Épingler un chemin de module extra verbatim (répétable). |
 | `--list` | Afficher le catalogue et sortir. |
 | `--no-build` | S'arrêter après écriture de `plugins.go` (et amorçage `.env`). |
 | `--yes` | Sauter l'assistant ; prendre flags/défauts en silence. |
 
-Passer n'importe quel flag de stack (`--gateway/--backend/--memory/--orchestrator`) compte comme intention non-interactive et saute l'assistant.
+Passer n'importe quel flag de stack (`--gateway/--backend/--memory/--orchestrator/--extractor/--skills/--with`) compte comme intention non-interactive et saute l'assistant.
 
 ## `plugin` — list / add / remove
 
@@ -104,5 +108,5 @@ Ces verbes sont distincts des commandes runtime (`serve`, `bridge`, `session`, `
 ## Voir aussi
 
 - [Écrire un plugin](/fr/plugins/writing) — implémenter un port contracts et l'enregistrer.
-- [Le modèle de plugins](/fr/plugins/model) — les quatre catégories et leur auto-enregistrement.
+- [Le modèle de plugins](/fr/plugins/model) — les cinq catégories et leur auto-enregistrement.
 - [Layout & câblage](/fr/guide/layout) — comment le module et ses plugins frères s'articulent.
