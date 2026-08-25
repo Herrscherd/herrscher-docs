@@ -99,7 +99,7 @@ herrscher session <create|close|list|who>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]
-    [--shared] [--agent NAME] [--force]
+    [--shared] [--agent NAME] [--host NAME] [--force]
 ```
 
 | Subcommand | Effect |
@@ -121,6 +121,7 @@ herrscher session <create|close|list|who>
 | `--terminal_only` | Bind the session to the terminal gateway only. |
 | `--shared` | Skip the worktree; run in the main checkout. |
 | `--agent NAME` | Provision from a durable companion agent (needs an isolated worktree). |
+| `--host NAME` | Run the session on a registered machine (see `host list`). Empty or `local` is this one. |
 | `--force` | On `close`, delete a worktree with uncommitted work. |
 
 See [Session lifecycle](/en/architecture/session-lifecycle) for the state machine and the `project:` / `clone:` / `shared:` / `agent:` semantics.
@@ -131,7 +132,7 @@ Manage durable companion [agents](/en/architecture/durable-agents): a home with 
 
 ```text
 herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
-    [--backend claude|codex|cursor]
+    [--backend claude|codex|cursor] [--host NAME]
 ```
 
 | Flag | Meaning |
@@ -140,8 +141,44 @@ herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
 | `--soul '…'` | Seed the persona (`SOUL.md`); a default companion persona if omitted. |
 | `--mcp '…'` | A stdio MCP server command line; first token is both server name and command. `{{WORKTREE}}` is substituted at provision time. |
 | `--backend claude\|codex\|cursor` | Agent backend vendor inherited by sessions provisioned from this agent. |
+| `--host NAME` | Default machine this agent's sessions run on. An explicit `session create --host` wins. |
 
 The Discord gateway binds the same verbs as `/agent create` / `/agent list`.
+
+## `host`
+
+Register the machines a session may run on, and keep herrscher installed there. What the
+model buys, and what it refuses, is on [Remote execution](/en/architecture/remote); this is
+the operator surface.
+
+```text
+herrscher host <add|list|check|provision|rm> [--name N]
+    [--ssh me@build1] [--workspace /srv/work]
+```
+
+| Subcommand | Flags | Effect |
+|------------|-------|--------|
+| `add` | `--name N --ssh T --workspace P` | Register a machine and provision herrscher on it in the same gesture. |
+| `list` | | One row per host: name, ssh target, workspace, installed version. `local` is listed too. |
+| `check` | `--name N` | Say whether it can carry a session: ssh, herrscher, workspace, git, in that order. |
+| `provision` | `--name N` | Rebuild and reinstall herrscher there from the configured source. |
+| `rm` | `--name N` | Forget it. Refused while sessions still run on it, which it names. |
+
+`--workspace` is an absolute path over there: it is read on the far machine, so a relative
+one would mean whatever the ssh login happened to land in. `local` is refused as a name,
+because it already means this machine everywhere else. Every verb takes its host as a bare
+argument too, so `host check build1` reads the way you would say it.
+
+```text
+herrscher host add build1 --ssh me@build1 --workspace /srv/work
+herrscher session create --name refactor --project app --host build1
+```
+
+`add` provisions on the spot: it reads `uname -sm`, cross-compiles for that platform,
+installs the binary and smoke-tests it. `provision` is the same step on its own, which is
+what you run after upgrading this daemon, since a session refuses to start on a host whose
+build no longer matches. `check` is the read-only version of both, and the first thing to
+run when a create was refused.
 
 ## `memory`
 

@@ -1,0 +1,143 @@
+# Remote execution
+
+A session is a process in a git worktree. Nothing in that sentence says the process has
+to run where the daemon runs. **Hosts** are how you say otherwise: a named machine, and a
+session that lands on it.
+
+```text
+herrscher host add build1 --ssh me@build1 --workspace /srv/work
+herrscher host check build1
+herrscher session create --name refactor --project app --host build1
+```
+
+The daemon stays here. It compiles Herrscher for the other machine's platform, puts it
+there, creates the worktree over there, materializes the agent into it, and launches the
+bridge over ssh. An agent can carry a default host (`agent create --host build1`), which
+an explicit `--host` always overrides. `local` is spelled out by operators and stored as
+no host at all, so one session has one spelling.
+
+## The far side is a runner, not a second daemon
+
+There is no daemon on the other machine, no second state file, and no new wire protocol.
+The only thing that runs over there is a bridge, and a bridge already knows how to do its
+job: it dials a unix socket for the hub and another for its operator verbs.
+
+So the launch forwards both sockets back with `ssh -R`, and the bridge over there dials
+exactly the paths it would dial here. That is the whole trick. Turns, budgets, memory,
+gateways: none of them learn that a machine was involved.
+
+```text
+this machine                           build1
+  daemon                                 ssh
+    control socket  ◀──── -R ────  /tmp/herrscher-control-<session>.sock
+    command socket  ◀──── -R ────  /tmp/herrscher-command-<session>.sock
+                                       └── bridge → backend CLI
+```
+
+The remote paths are fixed under `/tmp` rather than read from `os.TempDir()`, which would
+name **this** machine's temporary directory on a host that may not have it. A unix socket
+path is also capped at 108 bytes, and `/tmp` is the shortest directory every POSIX
+machine has.
+
+## One socket per session, one connection per launch
+
+The command socket is named after the *session* even though every session forwards the
+very same daemon socket back here. That looks like a detail and is not one.
+
+ssh multiplexes: a shared control master owns the forwards it opened. A second client
+asking for a path the master already holds is answered with **silence**, not with a
+socket, and clearing the path first would cut the first session's agent off from the
+daemon. Two sessions on one machine, or a bridge relaunched inside a master's lifetime,
+would therefore lose `herrscher <verb>` without a word, while the `<capabilities>` block
+in the prompt kept promising the agent it worked.
+
+One path per session costs a socket file and makes both failures unrepresentable. The far
+side cannot compute that path from the instance id, so the launch states it in the
+environment block, and the bridge passes it to everything it spawns. A launch also owns
+its ssh connection: no multiplexing, so the forwards live and die with the bridge, which
+is exactly their scope.
+
+Short commands are the opposite case. Provisioning and worktree work chain several round
+trips and carry no forwards, so they *do* multiplex, and pay one handshake instead of ten.
+
+## Credentials never ride argv
+
+`/proc/<pid>/cmdline` is world readable, on both machines. A local bridge receives the
+gateway pair in its environment, which the daemon scrubbed from its own before spawning
+anything. ssh carries no environment, so a remote bridge is started with `--env-stdin`
+and reads `KEY=VALUE` lines on its standard input until a blank line.
+
+Stdin is free: the bridge never reads it otherwise. The secret then touches neither argv
+nor disk, on either side. The encoding is the one `contracts` already uses for env
+settings, decoder included, so there is one tested pair rather than two hand-rolled
+halves.
+
+## Herrscher provisions the machine itself
+
+`host add` does not expect anything to be installed over there. It asks `uname -sm`, maps
+the answer to a GOOS/GOARCH pair, cross-compiles Herrscher from the configured source
+checkout with cgo off, copies the binary to `~/.herrscher/bin/herrscher`, and runs
+`--help` as a smoke test before recording the version it installed. An unsupported
+platform is refused rather than guessed: a wrong pair produces a binary that fails one
+step later with a worse message.
+
+What a host needs, then, is ssh, git, and a workspace directory. `host check` asks those
+four questions in order, and stops at the first: an unreachable machine has no answer to
+the other three.
+
+The project itself is cloned on demand. A remote workspace does not have your repository
+just because this one does, so creating a session clones it from the local project's
+origin the first time. Cloning *into* a host with `--clone` is refused: the forge client
+runs here, so it would clone onto this machine at a path that only means something over
+there.
+
+## Three refusals, and no fallback
+
+A session that named a host and cannot get one does not quietly run here. Running an
+agent on this machine when the operator believed it was elsewhere is exactly the class of
+silence that naming a host exists to prevent. So:
+
+| Situation | What happens |
+|---|---|
+| the host is not registered | the create is refused, and the refusal lists what does exist |
+| the host has no binary | refused, pointing at `host provision <name>` |
+| the host runs another build than this daemon's source | refused, naming both versions |
+
+The version guard is not cosmetic. The local supervisor builds the bridge's argv, so a
+binary older than this daemon dies on an unknown flag the instant it starts, and the
+restart backoff would loop forever with nobody able to see why.
+
+It is asked when a session is **created**, and nowhere else. Closing a session removes a
+worktree over there, which asks nothing of the remote version, and refusing that would
+strand the session with its bridge already stopped.
+
+## Worktrees, over one round trip
+
+The worktree lifecycle is filesystem work: `Lstat`, `ReadDir`, symlink resolution. It
+belongs where the filesystem is, and the binary is already over there. So `herrscher
+worktree create|pre-existing|remove|materialize` is a machine-facing verb answered
+locally, printing one JSON line, and the daemon drives it over ssh. One operation costs
+one round trip rather than ten.
+
+Materializing an agent is the same idea in the other direction. The agent's home is
+*here*, so its six provisioning files are rendered here, with the remote worktree path
+written into them, packed into a tar, and extracted over there by the same verb. Every
+member is checked against its destination before a byte is written.
+
+## Where a host lives
+
+Host records are stored in the daemon's `state.json`, beside the sessions and the
+schedules. That file is already rewritten on every turn, so they change no write profile
+and inherit the existing lock and atomic write.
+
+It is also why a live daemon answers the `host` verbs, rather than the CLI process you
+typed them into: the daemon holds that state in memory and rewrites it whole, so a
+separate process writing the file directly would be overwritten by the next turn. With no
+daemon listening they run locally, which is how a machine gets registered before anything
+is serving.
+
+`host rm` closes nothing on its own, the way `schedule rm` does not close the session it
+opened. It refuses while sessions still run on the host and names them, so closing them
+is your move, not a worktree removed on a gesture that did not name it.
+
+The operator side, verb by verb, is in the [CLI reference](/en/guide/cli).
