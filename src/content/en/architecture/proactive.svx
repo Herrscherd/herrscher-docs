@@ -1,0 +1,121 @@
+# Proactive agents
+
+Every turn Herrscher runs starts with someone typing. A **schedule** is the exception:
+it hands a task to a session on a cadence, with nobody in the room, and the turn that
+follows is an ordinary turn in every other respect.
+
+```text
+herrscher schedule add --name digest --agent scout \
+    --cron '0 9 * * 1-5' --task 'read yesterday'\''s PRs and tell me what broke'
+```
+
+## It fires through the seams that already existed
+
+The scheduler knows how to do exactly two things: resolve which session a schedule
+wakes, and hand it a task. The handing over goes through `host.Seed(session, task)`,
+the same call a chat message lands on, so the resulting turn enters the session's FIFO
+like any other. It crosses the budget gate, the memory recall, the skill activation and
+the fan-out to the gateways without one line of dedicated code, and it is visible in
+the TUI and in the channel exactly as a human-started turn is.
+
+That is also why proactivity needed **no change to `herrscher-contracts`**. Nothing new
+crosses a port. The loop is a host concern, the decisions are a pure `core/internal`
+package, and the persistence rides on the state file that was already being written.
+
+## Two shapes of target
+
+| Target | What it wakes | When the session is gone |
+|--------|---------------|--------------------------|
+| `--session NAME` | the session you already have, by name | the window is **skipped**, with a warning |
+| `--agent NAME` | one session named after the schedule (`schedule-<name>`) | it is **created**, once, and reused after |
+
+The asymmetry is deliberate. `--session` names a precise session, so manufacturing a
+different one in its place would be a surprise: a schedule pointed at a session you
+closed on purpose must not quietly resurrect the work. `--agent` names a capability
+rather than a place, so the schedule owns its session, and because the name is derived
+from the schedule it is stable from one tick to the next: a daily job leaves **one**
+worktree behind it and not three hundred and sixty-five.
+
+An archived session counts as absent in both cases.
+
+## Two shapes of cadence
+
+`--every 30m` is a fixed period parsed by Go's own duration syntax. `--cron '0 9 * * 1-5'`
+is a five-field expression (minute, hour, day-of-month, month, day-of-week) read in the
+**daemon's local time**, supporting `*`, `N`, `N-M`, `*/S`, `N-M/S` and comma lists.
+Sunday is `0`; `7` is not accepted as a second spelling for it. When both day-of-month
+and day-of-week are restricted they match with **OR**, the way Vixie cron does: `0 0 13 * 5`
+is every Friday *and* every 13th, not only Friday the 13th.
+
+Exactly one cadence and exactly one target per schedule. The expression is fully parsed
+and walked forward once at `schedule add`, so an expression that can never match
+(`0 0 30 2 *`) is refused to your face instead of failing silently every minute for
+weeks.
+
+## One turn in flight, always
+
+A schedule holds a token while its firing is in flight, and a window that finds the
+token taken is skipped rather than queued. A cadence faster than the turn it starts
+therefore degrades to *as often as it can*, which is the only behaviour that does not
+build a queue with no bottom.
+
+Firings run on their own goroutine, so one slow schedule never delays another's window,
+and each one is bounded by a five-minute timeout. That timeout covers opening the
+session and handing over the task, not the turn itself: the turn then lives its own life
+in the FIFO, with the budget gate for a ceiling.
+
+## A window counts only when it was delivered
+
+`lastRun` advances only if the task actually reached a session. A window whose target
+was absent, or whose session could not be opened, leaves the schedule exactly where it
+was, so the next tick tries again rather than recording a delivery that never happened.
+
+`schedule run` is the deliberate exception in the other direction: it fires out of band
+and does **not** stamp `lastRun`, because a try by hand must not shift a cadence. It
+also fires a paused schedule, since a pause stops the cadence and not the operator's
+hand.
+
+## What was missed while the daemon was down
+
+A daemon that was off at 09:00 and comes back at 09:12 should still deliver the 09:00
+turn. A daemon that was off for a week should not deliver seven of them.
+
+So on start, and only on start, the loop looks back over each schedule's **grace**
+(one hour unless `--grace` says otherwise) for the most recent window that should have
+fired, and fires it once. Anything later than the grace is dropped without a trace of
+catching up, because a nine-o'clock digest read at four in the afternoon is not a
+digest.
+
+The turn is told what happened, in its own prompt:
+
+```text
+[This scheduled turn is 12m late: its window passed while the daemon was down.]
+
+read yesterday's PRs and tell me what broke
+```
+
+Without that line, a reply written at 09:12 would claim to be the 09:00 one, and an
+agent asked for *yesterday's* PRs would silently be working from the wrong day.
+
+## Where a schedule lives
+
+Schedules are stored in the daemon's `state.json`, beside the sessions, and not in a
+store of their own. That file is already rewritten on every turn, since each reply
+folds its resume token back in, so putting them there does not change the write profile
+and they inherit the existing lock and atomic write for free.
+
+It is also why the `schedule` verbs are answered by the **running daemon** rather than
+by a cold CLI: the daemon holds that state in memory and rewrites it whole, so a
+separate process writing the file directly would be overwritten by the next turn. With
+no daemon running, `herrscher schedule list` says so rather than lying to you.
+
+## What it does not do
+
+- It does not close anything. `schedule rm` removes the schedule and leaves the session
+  it had opened alone; a worktree never goes on a gesture that did not name it. Close it
+  with `session close` when you mean to.
+- It does not queue. A skipped window is skipped, not deferred.
+- It does not invent a target. See the table above.
+
+The operator side of all this, verb by verb, is in the
+[CLI reference](/en/guide/cli).

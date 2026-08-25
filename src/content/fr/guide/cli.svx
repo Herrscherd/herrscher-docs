@@ -143,6 +143,48 @@ herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
 
 Le gateway Discord lie les mêmes verbes que `/agent create` / `/agent list`.
 
+## `schedule`
+
+Réveiller une session sur une cadence, sans personne dans la pièce. L'architecture de la
+chose, et ce que chaque choix achète, est sur
+[Agents proactifs](/fr/architecture/proactive) ; ici c'est la surface opérateur.
+
+```text
+herrscher schedule <add|list|rm|pause|resume|run> [flags]
+```
+
+| Sous-commande | Flags | Effet |
+|---------------|-------|-------|
+| `add` | `--name N --task T` plus une cible et une cadence, `[--project P] [--grace D]` | Créer un horaire. |
+| `list` | | Une ligne par horaire : nom, cible, cadence, état, dernier tir, prochaine fenêtre. |
+| `rm` | `--name N` | Le retirer. La session qu'il avait ouverte est laissée tranquille. |
+| `pause` | `--name N` | Arrêter les tirs, en gardant l'horaire et son historique. |
+| `resume` | `--name N` | Le laisser tirer à nouveau. |
+| `run` | `--name N` | Le tirer maintenant, hors bande. Demande un daemon en marche. |
+
+La cible est `--session NOM` (une session que tu as déjà) ou `--agent NOM` (une session
+nommée d'après l'horaire, ouverte une fois puis réutilisée). La cadence est
+`--every 30m` (syntaxe de durée Go) ou `--cron '0 9 * * 1-5'` (cinq champs, heure locale
+du daemon). Exactement une de chaque, et les deux sont validées au `add` : une
+expression qui ne peut jamais correspondre est refusée là plutôt que d'échouer en
+silence chaque minute.
+
+```text
+herrscher schedule add --name digest --agent scout \
+    --cron '0 9 * * 1-5' --task 'lis les PR d'\''hier et dis-moi ce qui a cassé'
+herrscher schedule add --name watch --session api --every 30m --task 'la CI est toujours verte ?'
+```
+
+`--grace D` (une heure par défaut) dit jusqu'où une fenêtre manquée pendant que le
+daemon était éteint peut encore tirer à son retour. Exactement un tir de rattrapage a
+lieu, au démarrage, pour la fenêtre manquée la plus récente, et le tour est prévenu dans
+son prompt qu'il est en retard et de combien.
+
+`run` est l'essai à la main : il tire même un horaire en pause et **ne décale pas** la
+cadence, ce qui est la façon de lire la première réponse d'une tâche avant de la laisser
+tourner seule. C'est le seul verbe qui a besoin d'une boucle vivante, donc un CLI
+opérateur sans daemon derrière lui le dit au lieu de faire semblant.
+
 ## `service`
 
 Gérer le daemon comme service OS natif.
