@@ -16,8 +16,16 @@ so a repo skill overrides a global one of the same name.
 | Order | Root | Why |
 |-------|------|-----|
 | 1 | `<workspace>/.claude/skills/<name>/SKILL.md` | The session's repo — the bridge runs with `cwd = workspace`. |
-| 2 | `~/.claude/skills/<name>/SKILL.md` | User-global skills. |
-| 3 | `skills.roots` from `config.json` | Extra roots, appended after the two defaults. |
+| 2 | `<workspace>/.herrscher/skills/<name>/SKILL.md` | The skills this agent [wrote for itself](/en/architecture/learning), projected from memory at session start. |
+| 3 | `~/.claude/skills/<name>/SKILL.md` | User-global skills. |
+| 4 | `skills.roots` from `config.json` | Extra roots, appended after the three defaults. |
+
+The order is the policy. A repository's own skill beats one the agent taught itself, so a
+self-authored procedure can never shadow one the project committed; a learned skill beats a
+machine-wide playbook, because this agent's experience on this project is more specific than
+an instruction to the machine. Root 2 exists only when
+[self-authored skills](/en/architecture/learning) are on, and it belongs to the projection:
+it is rewritten and pruned at session start, so nothing hand-written should live there.
 
 `Discover` only scans **immediate** `<root>/<name>/SKILL.md` entries. A missing root, an
 unreadable entry, or a `SKILL.md` that does not open with a `---` fence or has no `name`

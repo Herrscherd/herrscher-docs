@@ -44,6 +44,67 @@ tout agent du projet. `RecordPrivate` le lie sous la racine agent, le gardant pr
 et sans agent dans la portée il **retombe sur le partagé** pour qu'un fait ne soit
 jamais perdu.
 
+Ce repli s'arrête aux compétences. Un fait qui passe dans la portée partagée reste un
+fait ; une compétence qui passe, ce sont des instructions que chaque agent du projet
+exécute. Donc une session **sans racine agent n'écrit aucune compétence** : l'écriture est
+refusée avec un avertissement plutôt que publiée au projet. La frontière de confiance
+ainsi tenue est détaillée sous **Une compétence est libre en privé et approuvée en
+partagé**, plus bas.
+
+## Les compétences que l'agent s'écrit lui-même
+
+L'apprentissage décrit plus haut est un *tiers* qui observe le transcript. Avec
+`MEMORY_LEARNED_SKILLS` activé, l'agent écrit aussi les procédures **lui-même**, dans le
+fil :
+
+```text
+<skill name="retry-http">Attendre l'en-tête Retry-After avant de réessayer ; …</skill>
+```
+
+Le marqueur est retiré de la réponse et le corps upserté comme nœud `KindSkill` sous la
+racine privée de l'agent. Ré-émettre le même nom **révise** la compétence au lieu de la
+dupliquer. C'est désactivé par défaut, et désactivé veut dire inerte partout : pas de
+marqueur, pas de phrase dans le préambule qui en annonce un, et rien de projeté.
+
+**Le nœud est la vérité, le disque une projection.** Au démarrage de la session, l'hôte
+rend chaque compétence apprise active dans
+`<workspace>/.herrscher/skills/<name>/SKILL.md` et **supprime tout ce qu'il ne rend plus**,
+puis le [moteur de skills](/fr/guide/skills) lit cette racine comme n'importe quelle autre.
+Une compétence apprise arrive donc dans le menu, s'étend à la demande, et hérite du
+vieillissement, de la fusion sémantique et de l'archivage réversible du graphe sans une
+seule règle à elle. La racine est `.herrscher/`, jamais `.claude/skills/`, précisément
+parce que la projection supprime : elle ne doit pas pouvoir effacer un fichier écrit par un
+humain. Elle est git-ignorée par les excludes de l'agent, donc une session qui apprend
+quelque chose ne signale pas un worktree sale.
+
+**C'est l'usage qui la garde vivante.** Le moteur rapporte quelles compétences un tour a
+réellement activées, ce qui rafraîchit leur `lastSeen`, et la passe de péremption archive
+ensuite celle que personne ne va chercher, réversiblement, sans qu'aucune politique de
+rétention soit écrite nulle part. Cela alimente aussi la promotion, qui exige déjà que
+`lastSeen` ait dépassé `capturedAt` : une compétence écrite une fois et jamais utilisée ne
+devient jamais promouvable.
+
+### Une compétence est libre en privé et approuvée en partagé
+
+La promotion est le seul endroit du système où le rayon de souffle change, de *ce que cet
+agent croit* à *ce que chaque agent du projet exécute*, et le corps d'une compétence vient
+du journal, qui charrie des messages de chat, des fichiers du dépôt et des pages web. La
+passe de promotion inter-agents refuse donc un nœud `KindSkill` qui ne porte aucune
+approbation, aussi mûr soit-il. Les faits, eux, continuent de passer sur la seule maturité.
+
+L'approbation est un geste humain, hors de tout tour :
+
+```text
+herrscher skill list                       # clé, état, privée|approuvée, dernier usage
+herrscher skill approve --key agents/a/skills/retry-http
+```
+
+Réviser une compétence approuvée **efface** l'approbation, pour qu'une compétence approuvée
+une fois ne puisse pas être réécrite en autre chose et promue sur la foi de l'ancienne
+décision. `--revoke` arrête la promotion suivante ; il ne défait pas celle qui a déjà eu
+lieu, parce que la copie partagée est un nœud à part entière (à défaire avec
+`memory unlink` et `memory restore`).
+
 ## Aucun extracteur par défaut n'est livré — le moat
 
 Les heuristiques qui décident **ce qui vaut la peine d'être retenu** sont la partie
@@ -72,3 +133,5 @@ fermée du moat. Ce dépôt ne câble que le **seam** :
   où l'extracteur est câblé.
 - [Agents durables](/fr/architecture/durable-agents) — l'agent dont l'apprentissage
   fait croître les compétences privées.
+- [Skills cross-backend](/fr/guide/skills) : le moteur qui lit ce que la projection écrit,
+  et l'ordre des racines qui décide qui gagne un nom.

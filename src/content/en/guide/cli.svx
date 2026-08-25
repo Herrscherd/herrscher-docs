@@ -168,6 +168,31 @@ every maintenance pass only relabels or links nodes, so its effect is undoable.
 `search --raw` reaches the otherwise-invisible full-text tier written when
 `raw-archive` is on.
 
+## `skill`
+
+See what agents [wrote for themselves](/en/architecture/learning), and decide whether the
+project's other agents may run it. Both verbs read the vault directly, outside any turn.
+
+```text
+herrscher skill <list|approve> [flags]
+```
+
+| Subcommand | Flags | Effect |
+|------------|-------|--------|
+| `list` | `[--limit N]` | One row per learned skill: key, state, `private`/`approved`, and last use. Archived skills are listed too (defaults to 50). |
+| `approve` | `--key K [--revoke]` | Let that skill be promoted from its agent's private scope into the shared project scope. |
+
+Archived skills are in the listing on purpose: the question an operator actually asks is
+not *which learned skills exist* but *why is that one not on disk*, and "it aged out
+because nobody used it" is the most common answer, and it is invisible in a listing that
+hides what aged out.
+
+`approve` is the one human gesture in the loop, placed where the blast radius changes: a
+skill revises itself freely in private, and crosses into the shared scope only here.
+Revising an approved skill clears the approval. `--revoke` stops the **next** promotion; a
+promotion already made stands, because the shared copy is a node of its own. Unmake it
+with `memory unlink` and `memory restore`.
+
 ## `service`
 
 Manage the daemon as a native OS service.
