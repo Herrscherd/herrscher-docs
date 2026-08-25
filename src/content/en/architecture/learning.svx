@@ -42,6 +42,62 @@ to every agent of the project. `RecordPrivate` links under the agent root, keepi
 private — and with no agent in scope it **falls back to shared** so a fact is never
 dropped on the floor.
 
+That fallback stops at skills. A fact crossing into the shared scope is a fact; a skill
+crossing is instructions every agent of the project executes, so a session with **no agent
+root writes no skill at all**: the write is refused with a warning rather than published to
+the project. The trust boundary this holds is spelled out under **A skill is free in
+private and approved in shared** below.
+
+## Skills the agent writes for itself
+
+Learning as described above is a *third party* watching the transcript. With
+`MEMORY_LEARNED_SKILLS` on, the agent also writes procedures down **itself**, in band:
+
+```text
+<skill name="retry-http">Wait for the Retry-After header before retrying; …</skill>
+```
+
+The marker is stripped from the reply and the body upserted as a `KindSkill` node under
+the agent's private root. Re-emitting the same name **revises** the skill rather than
+duplicating it. It is off by default, and off means inert everywhere: no marker, no
+sentence in the preamble announcing one, and nothing projected.
+
+**The node is the truth and the disk a projection.** At session start the host renders
+every active learned skill into `<workspace>/.herrscher/skills/<name>/SKILL.md` and
+**deletes whatever it no longer renders**, then the [skills engine](/en/guide/skills)
+reads that root like any other. So a learned skill arrives in the menu, expands on demand,
+and inherits aging, semantic merge and reversible archiving from the graph without one
+rule of its own. The root is `.herrscher/`, never `.claude/skills/`, precisely because the
+projection deletes: it must not be able to remove a file a human wrote. It is git-ignored
+by the agent's own excludes, so a session that learns something does not report a dirty
+worktree.
+
+**Use is what keeps it alive.** The engine reports which skills a turn actually activated,
+that refreshes their `lastSeen`, and the staleness pass then archives the one nobody
+reaches for, reversibly, with no retention policy written anywhere. It also feeds
+promotion, which already requires `lastSeen` to have advanced past `capturedAt`: a skill
+written once and never used never becomes promotable.
+
+### A skill is free in private and approved in shared
+
+Promotion is the one place in the system where the blast radius changes, from *what this
+agent believes* to *what every agent of the project executes*, and a skill's body comes
+from the journal, which carries chat messages, repository files and web pages. So the
+cross-agent promotion pass refuses a `KindSkill` node that
+carries no approval, however mature it is. Facts keep crossing on maturity alone.
+
+Approval is a human gesture, from outside any turn:
+
+```text
+herrscher skill list                       # key, state, private|approved, last use
+herrscher skill approve --key agents/a/skills/retry-http
+```
+
+Revising an approved skill **clears** the approval, so a skill approved once cannot be
+quietly rewritten into something else and promoted on the strength of the old decision.
+`--revoke` stops the next promotion; it does not undo one already made, because the shared
+copy is a node of its own (unmake it with `memory unlink` and `memory restore`).
+
 ## No default extractor ships — the moat
 
 The heuristics that decide **what is worth remembering** are the closed part of the
@@ -76,7 +132,7 @@ exactly as the plain persist-only learner.
 |------|-------------|---------------|
 | **Staleness** | An `active ↔ stale ↔ archived` state machine driven by *time since last re-observation*. A node unseen for `stale-days` is labelled **stale**; unseen for `archive-days`, **archived** (dropped from recall). Purely **label** changes — reversible, nothing is deleted. | `stale-days` (30) / `archive-days` (90) |
 | **Semantic merge** | Groups related nodes by domain and folds a large group into a single **umbrella** node. Originals are labelled `merged-into`, archived, and linked to the umbrella — **reversible**, never deleted, and never re-fused once merged. | `merge-min-nodes` (0 = off) |
-| **Cross-agent promotion** | Lifts a proven **private** skill (`agents/<agent>/…`) into the **shared** project scope so the whole fleet inherits it — the axis where a scoped multi-agent graph beats a flat mono-agent memory. Gated on the skill having aged past `promote-min-age-days`. | `promote-min-age-days` (0 = off) |
+| **Cross-agent promotion** | Lifts a proven **private** skill (`agents/<agent>/…`) into the **shared** project scope so the whole fleet inherits it — the axis where a scoped multi-agent graph beats a flat mono-agent memory. Gated on the skill having aged past `promote-min-age-days`, and, for a `KindSkill` node, on a human approval. | `promote-min-age-days` (0 = off) |
 | **Report** | After any pass that made ≥1 transition, appends an audit **REPORT node** (`reports/<ts>`) recording every sweep / merge / promote transition — the paper trail that makes the reversible operations auditable. | `report-enabled` (on) |
 
 ### Budgets — bounded nodes, forced consolidation
@@ -136,6 +192,7 @@ flag → env → `config.json` → default). All are optional; see the
 | `idle-days` | `MEMORY_IDLE_DAYS` | 0 (off) | days since last run before the idle trigger may fire |
 | `idle-hours` | `MEMORY_IDLE_HOURS` | 2 | quiet period required once `idle-days` elapsed |
 | `raw-archive` | `MEMORY_RAW_ARCHIVE` | off | archive one raw transcript node per turn (G7) |
+| `learned-skills` | `MEMORY_LEARNED_SKILLS` | off | let the agent write its own skills with `<skill name="…">` and project them into the worktree |
 
 ## Related
 
@@ -144,3 +201,5 @@ flag → env → `config.json` → default). All are optional; see the
   the extractor is wired.
 - [Durable agents](/en/architecture/durable-agents) — the agent whose private skills
   learning grows.
+- [Cross-backend skills](/en/guide/skills): the engine that reads what the projection
+  writes, and the root order that decides who wins a name.

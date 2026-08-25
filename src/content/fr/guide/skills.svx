@@ -17,8 +17,17 @@ les plus tôt gagnant** — donc un skill du dépôt surcharge un skill global d
 | Ordre | Racine | Pourquoi |
 |-------|--------|----------|
 | 1 | `<workspace>/.claude/skills/<name>/SKILL.md` | Le dépôt de la session — le bridge tourne avec `cwd = workspace`. |
-| 2 | `~/.claude/skills/<name>/SKILL.md` | Les skills globaux de l'utilisateur. |
-| 3 | `skills.roots` de `config.json` | Racines supplémentaires, ajoutées après les deux défauts. |
+| 2 | `<workspace>/.herrscher/skills/<name>/SKILL.md` | Les skills que cet agent [s'est écrites](/fr/architecture/learning), projetées depuis la mémoire au démarrage de la session. |
+| 3 | `~/.claude/skills/<name>/SKILL.md` | Les skills globaux de l'utilisateur. |
+| 4 | `skills.roots` de `config.json` | Racines supplémentaires, ajoutées après les trois défauts. |
+
+L'ordre est la politique. Un skill du dépôt bat un skill que l'agent s'est écrit, donc une
+procédure auto-écrite ne peut jamais masquer celle que le projet a commitée ; un skill appris
+bat un playbook de la machine, parce que l'expérience de cet agent sur ce projet est plus
+spécifique qu'une instruction donnée à la machine. La racine 2 n'existe que si les
+[skills auto-écrites](/fr/architecture/learning) sont activées, et elle appartient à la
+projection : elle est réécrite et élaguée au démarrage de la session, donc rien d'écrit à la
+main ne doit y vivre.
 
 `Discover` ne scanne que les entrées **immédiates** `<root>/<name>/SKILL.md`. Une racine
 absente, une entrée illisible, ou un `SKILL.md` qui ne commence pas par une clôture `---`
