@@ -81,9 +81,10 @@ checkout with cgo off, copies the binary to `~/.herrscher/bin/herrscher`, and ru
 platform is refused rather than guessed: a wrong pair produces a binary that fails one
 step later with a worse message.
 
-What a host needs, then, is ssh, git, and a workspace directory. `host check` asks those
-four questions in order, and stops at the first: an unreachable machine has no answer to
-the other three.
+What a host needs, then, is ssh, herrscher, a workspace directory and git. `host check`
+answers all four in that order, with a note under each one that failed. Being unreachable
+is the exception that ends the report on the spot, since a machine nobody can log into has
+no answer to the other three.
 
 The project itself is cloned on demand. A remote workspace does not have your repository
 just because this one does, so creating a session clones it from the local project's
@@ -91,7 +92,7 @@ origin the first time. Cloning *into* a host with `--clone` is refused: the forg
 runs here, so it would clone onto this machine at a path that only means something over
 there.
 
-## Three refusals, and no fallback
+## Refusals, and no fallback
 
 A session that named a host and cannot get one does not quietly run here. Running an
 agent on this machine when the operator believed it was elsewhere is exactly the class of
@@ -102,6 +103,9 @@ silence that naming a host exists to prevent. So:
 | the host is not registered | the create is refused, and the refusal lists what does exist |
 | the host has no binary | refused, pointing at `host provision <name>` |
 | the host runs another build than this daemon's source | refused, naming both versions |
+
+`--clone` alongside `--host` is the fourth, for the reason given above: the forge client
+runs here.
 
 The version guard is not cosmetic. The local supervisor builds the bridge's argv, so a
 binary older than this daemon dies on an unknown flag the instant it starts, and the
@@ -120,7 +124,7 @@ locally, printing one JSON line, and the daemon drives it over ssh. One operatio
 one round trip rather than ten.
 
 Materializing an agent is the same idea in the other direction. The agent's home is
-*here*, so its six provisioning files are rendered here, with the remote worktree path
+*here*, so its provisioning files are rendered here, with the remote worktree path
 written into them, packed into a tar, and extracted over there by the same verb. Every
 member is checked against its destination before a byte is written.
 

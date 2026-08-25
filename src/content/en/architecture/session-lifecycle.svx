@@ -108,4 +108,7 @@ substitution, and how to create agents are covered in
   delegate to, and merge one another.
 - [Durable agents](/en/architecture/durable-agents) — the personas sessions are
   provisioned from.
+- [Remote execution](/en/architecture/remote) is where `--host` sends the whole
+  lifecycle: the worktree, the agent files and the backend process all live on the named
+  machine, and the same rules apply there.
 - [CLI reference](/en/guide/cli) — every `session` flag.

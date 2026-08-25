@@ -10,6 +10,7 @@
 | `bridge -c CHANNEL --hub-socket SOCK [flags]` | One pure-runner backend over the daemon's control socket. Normally spawned by `serve`. |
 | `session <create\|close\|list\|who> [flags]` | Manage sessions. |
 | `agent <create\|list> [flags]` | Manage durable companion agents. |
+| `host <add\|list\|check\|provision\|rm> [flags]` | Manage the machines a session can run on. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Manage the daemon as a native OS service. |
 
 The host **self-management verbs** — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
@@ -57,7 +58,7 @@ herrscher serve [--config PATH] [--state FILE] [--health-addr ADDR]
 | Flag | Meaning |
 |------|---------|
 | `--config PATH` | Path to `config.json` (see [Configuration](/en/guide/configuration)). |
-| `--state FILE` | State file (`state.json`) holding the sessions, the home, and the workspace root. |
+| `--state FILE` | State file (`state.json`) holding the sessions, the schedules, the hosts, the home, and the workspace root. |
 | `--health-addr ADDR` | Bind the `/health` endpoint (e.g. `:8787`). |
 | `--status-channel ID` | Channel for the periodic status embed. |
 | `--env-file PATH` | Explicit env file (authoritative; a load failure is fatal). |
@@ -86,6 +87,7 @@ herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
 | `--session N` | Session name. |
 | `--project P` | Shared memory scope root (see [Memory scope](/en/architecture/memory)). |
 | `--agent A` | Private memory scope root (the durable agent). |
+| `--env-stdin` | Read `KEY=VALUE` lines from stdin until a blank line and put them in this process's environment. How a bridge on a [host](/en/architecture/remote) gets its gateway credentials, since ssh carries no environment and argv is world-readable. |
 | `-v` | Force `debug` log level. |
 
 `--project` / `--agent` set the [memory scope](/en/architecture/memory); the supervisor threads them from the session's own project/agent. See [The `bridge` run mode](/en/architecture/run-modes).

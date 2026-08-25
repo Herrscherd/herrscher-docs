@@ -84,9 +84,10 @@ fumée avant d'enregistrer la version installée. Une plateforme non reconnue es
 plutôt que devinée : un mauvais couple produit un binaire qui échoue une étape plus loin,
 avec un message pire.
 
-Ce qu'un host demande, au fond, c'est ssh, git et un répertoire de travail. `host check`
-pose ces quatre questions dans l'ordre, et s'arrête à la première : une machine injoignable
-n'a pas de réponse aux trois autres.
+Ce qu'un host demande, au fond, c'est ssh, herrscher, un répertoire de travail et git.
+`host check` répond aux quatre dans cet ordre, avec une note sous chacune qui a échoué.
+Être injoignable est l'exception qui arrête le rapport sur place, puisqu'une machine où
+personne ne peut se connecter n'a pas de réponse aux trois autres.
 
 Le projet, lui, est cloné à la demande. Un workspace distant n'a pas ton dépôt sous
 prétexte que celui-ci l'a, alors créer une session le clone depuis l'origin du projet local
@@ -94,7 +95,7 @@ la première fois. Cloner *dans* un host avec `--clone` est refusé : le client 
 tourne ici, il clonerait donc sur cette machine, à un chemin qui ne veut dire quelque chose
 que là-bas.
 
-## Trois refus, et pas de repli
+## Des refus, et pas de repli
 
 Une session qui a nommé un host et n'arrive pas à l'obtenir ne tourne pas ici en douce.
 Faire tourner un agent sur cette machine alors que l'opérateur le croyait ailleurs est
@@ -105,6 +106,9 @@ exactement le genre de silence que nommer un host sert à éviter. Donc :
 | le host n'est pas enregistré | la création est refusée, et le refus liste ce qui existe |
 | le host n'a pas de binaire | refusé, en pointant `host provision <nom>` |
 | le host fait tourner une autre build que les sources de la daemon | refusé, en nommant les deux versions |
+
+`--clone` en même temps que `--host` est le quatrième, pour la raison donnée plus haut :
+le client de la forge tourne ici.
 
 Le garde-fou de version n'est pas cosmétique. C'est le superviseur local qui construit
 l'argv du bridge : un binaire plus vieux que la daemon meurt sur un flag inconnu dès qu'il
@@ -124,7 +128,7 @@ est un verbe destiné aux machines, répondu localement, qui imprime une ligne d
 c'est la daemon qui le pilote par ssh. Une opération coûte un aller-retour au lieu de dix.
 
 Matérialiser un agent est la même idée dans l'autre sens. Le home de l'agent est *ici*, donc
-ses six fichiers de provisionnement sont rendus ici, avec le chemin du worktree distant
+ses fichiers de provisionnement sont rendus ici, avec le chemin du worktree distant
 écrit dedans, empaquetés dans un tar, et extraits là-bas par ce même verbe. Chaque membre
 est vérifié contre sa destination avant qu'un octet ne soit écrit.
 

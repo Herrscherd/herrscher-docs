@@ -10,6 +10,7 @@
 | `bridge -c CHANNEL --hub-socket SOCK [flags]` | Un backend pure-runner sur le socket de contrôle du daemon. Normalement spawné par `serve`. |
 | `session <create\|close\|list\|who> [flags]` | Gérer les sessions. |
 | `agent <create\|list> [flags]` | Gérer les agents compagnons durables. |
+| `host <add\|list\|check\|provision\|rm> [flags]` | Gérer les machines sur lesquelles une session peut tourner. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
 
 Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
@@ -57,7 +58,7 @@ herrscher serve [--config PATH] [--state FILE] [--health-addr ADDR]
 | Flag | Signification |
 |------|---------------|
 | `--config PATH` | Chemin vers `config.json` (voir [Configuration](/fr/guide/configuration)). |
-| `--state FILE` | Fichier d'état (`state.json`) tenant les sessions, le home et la racine du workspace. |
+| `--state FILE` | Fichier d'état (`state.json`) tenant les sessions, les planifications, les hosts, le home et la racine du workspace. |
 | `--health-addr ADDR` | Bind l'endpoint `/health` (ex. `:8787`). |
 | `--status-channel ID` | Salon pour l'embed de statut périodique. |
 | `--env-file PATH` | Fichier env explicite (autoritaire ; un échec de chargement est fatal). |
@@ -86,6 +87,7 @@ herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
 | `--session N` | Nom de session. |
 | `--project P` | Racine de scope mémoire partagée (voir [Scope mémoire](/fr/architecture/memory)). |
 | `--agent A` | Racine de scope mémoire privée (l'agent durable). |
+| `--env-stdin` | Lit des lignes `CLÉ=VALEUR` sur stdin jusqu'à une ligne vide et les met dans l'environnement de ce processus. C'est ainsi qu'un bridge sur un [host](/fr/architecture/remote) reçoit ses identifiants de gateway, puisque ssh ne transporte pas d'environnement et qu'argv est lisible par tous. |
 | `-v` | Force le niveau de log `debug`. |
 
 `--project` / `--agent` définissent le [scope mémoire](/fr/architecture/memory) ; le superviseur les enfile depuis le project/agent de la session. Voir [Le mode d'exécution `bridge`](/fr/architecture/run-modes).

@@ -36,6 +36,9 @@ herrscher agent list
 - `--soul` (`soul:`) seeds the **persona** written to `SOUL.md`.
 - `--mcp` (`mcp:`) is a **stdio MCP server command line** whose first token is both
   the server name and its command.
+- `--host` (`host:`) is the **machine this agent's sessions run on** by default, kept in
+  `<home>/host`. A `session create --host` still wins: it is a default, not a rule. See
+  [Remote execution](/en/architecture/remote).
 
 ### `{{WORKTREE}}` substitution
 
