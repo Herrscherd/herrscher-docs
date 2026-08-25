@@ -74,6 +74,13 @@ cible était absente, ou dont la session n'a pas pu être ouverte, laisse l'hora
 exactement où il était : le tick suivant réessaie plutôt que d'enregistrer une livraison
 qui n'a pas eu lieu.
 
+Et ce qu'il retient, c'est la **fenêtre**, pas l'instant où la livraison s'est terminée.
+La boucle a le grain de la minute et la remise elle-même prend du temps, donc une fenêtre
+de 9h30 est servie un peu après 9h30. Compter la suivante depuis la livraison arrondirait
+chaque période au tick d'après, et la perte ne resterait pas ponctuelle : un horaire aux
+trente minutes tirerait quarante-six fois par jour au lieu de quarante-huit, et glisserait
+de trois quarts d'heure en vingt-quatre heures.
+
 `schedule run` est l'exception délibérée dans l'autre sens : il tire hors bande et
 **n'estampille pas** `lastRun`, parce qu'un essai à la main ne doit pas décaler une
 cadence. Il tire aussi un horaire en pause, puisqu'une pause arrête la cadence et non la
@@ -126,8 +133,14 @@ héritent gratuitement du verrou et de l'écriture atomique existants.
 C'est aussi pour ça que les verbes `schedule` sont répondus par le **daemon en marche**
 plutôt que par un CLI froid : le daemon tient cet état en mémoire et le réécrit entier,
 donc un processus séparé qui écrirait le fichier directement serait écrasé au tour
-suivant. Sans daemon en marche, `herrscher schedule list` le dit plutôt que de te
-mentir.
+suivant. Les verbes sont relayés au daemon plutôt que réimplémentés contre le fichier, et
+sans daemon à l'écoute le CLI les annonce comme inconnus, comme il le fait de tout verbe
+qui ne vit qu'à l'intérieur d'un daemon en marche.
+
+Un horaire dont la cadence ne se lit plus, parce que le fichier d'état a été édité à la
+main, ne tirerait tout simplement jamais. C'est dit une fois dans le log au démarrage du
+daemon, et non chaque minute : un horaire qui ne dit rien ressemble exactement à un
+horaire qui n'a encore rien à faire, et la différence vaut une ligne.
 
 ## Ce qu'il ne fait pas
 

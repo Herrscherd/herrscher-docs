@@ -236,8 +236,20 @@ schedule is realigned on the present, and the daemon log names it.
 
 `run` is the try by hand: it fires even a paused schedule and does **not** move the
 cadence, which is how you read a task's first reply before letting it run unattended.
-It is the one verb that needs a live loop, so an operator CLI with no daemon behind it
-says so instead of pretending.
+Unlike a window it runs inline and reports what happened, so a target nobody could reach
+comes back as an error rather than as the word *fired*.
+
+The next window `list` prints is counted from the schedule's own anchor, not from the
+moment you asked: a `--every 24h` schedule anchored at nine opens tomorrow at nine, not
+twenty-four hours from now. A window already reached prints `due`. A paused schedule
+prints `-`, because resuming restarts the cadence from that moment and any other answer
+would be a time it will not wait for.
+
+Every `schedule` verb is answered by the running daemon, which holds the schedules in
+memory and rewrites the state file whole. A separate process writing that file directly
+would be overwritten by the next turn, so the verbs are relayed rather than
+re-implemented, and with no daemon listening the CLI reports the verb as unknown, the
+same way it does for every other daemon-only verb.
 
 ## `service`
 

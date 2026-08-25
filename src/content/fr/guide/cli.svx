@@ -188,8 +188,21 @@ log du daemon le nomme.
 
 `run` est l'essai à la main : il tire même un horaire en pause et **ne décale pas** la
 cadence, ce qui est la façon de lire la première réponse d'une tâche avant de la laisser
-tourner seule. C'est le seul verbe qui a besoin d'une boucle vivante, donc un CLI
-opérateur sans daemon derrière lui le dit au lieu de faire semblant.
+tourner seule. Contrairement à une fenêtre, il tire en ligne et rend compte de ce qui
+s'est passé : une cible que personne n'a pu atteindre revient en erreur, et non sous la
+forme du mot *fired*.
+
+La prochaine fenêtre que `list` affiche est comptée depuis l'ancre de l'horaire, et non
+depuis l'instant où tu poses la question : un horaire `--every 24h` ancré à 9h ouvre
+demain à 9h, pas dans vingt-quatre heures. Une fenêtre déjà arrivée s'affiche `due`. Un
+horaire en pause s'affiche `-`, parce que la reprise recale la cadence sur cet instant-là
+et que toute autre réponse serait une heure qu'il n'attendra pas.
+
+Tous les verbes `schedule` sont répondus par le daemon en marche, qui tient les horaires
+en mémoire et réécrit le fichier d'état entier. Un processus séparé qui écrirait ce
+fichier directement serait écrasé au tour suivant, donc les verbes sont relayés plutôt que
+réimplémentés, et sans daemon à l'écoute le CLI les annonce comme inconnus, comme il le
+fait de tout autre verbe qui ne vit que dans le daemon.
 
 ## `service`
 

@@ -70,6 +70,13 @@ in the FIFO, with the budget gate for a ceiling.
 was absent, or whose session could not be opened, leaves the schedule exactly where it
 was, so the next tick tries again rather than recording a delivery that never happened.
 
+What it records is the **window**, not the moment the delivery finished. The loop has a
+minute for a grain and handing a task over takes time of its own, so a window at 09:30
+is served a little after 09:30. Counting the next one from the delivery would round every
+period up to the following tick, and the loss would not stay a one-off: a schedule set to
+every thirty minutes would fire forty-six times a day instead of forty-eight, and slide
+three quarters of an hour in twenty-four.
+
 `schedule run` is the deliberate exception in the other direction: it fires out of band
 and does **not** stamp `lastRun`, because a try by hand must not shift a cadence. It
 also fires a paused schedule, since a pause stops the cadence and not the operator's
@@ -120,8 +127,15 @@ and they inherit the existing lock and atomic write for free.
 
 It is also why the `schedule` verbs are answered by the **running daemon** rather than
 by a cold CLI: the daemon holds that state in memory and rewrites it whole, so a
-separate process writing the file directly would be overwritten by the next turn. With
-no daemon running, `herrscher schedule list` says so rather than lying to you.
+separate process writing the file directly would be overwritten by the next turn. The
+verbs are relayed to the daemon rather than re-implemented against the file, and with no
+daemon listening the CLI reports them as unknown, the same way it does for every verb
+that lives only inside a running daemon.
+
+A schedule whose cadence no longer parses, because the state file was edited by hand,
+would simply never fire again. That is said once in the log when the daemon starts, not
+every minute: a schedule saying nothing looks exactly like a schedule with nothing to do
+yet, and the difference is worth one line.
 
 ## What it does not do
 
