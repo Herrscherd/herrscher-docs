@@ -1,0 +1,154 @@
+# Agents proactifs
+
+Chaque tour que Herrscher exécute commence par quelqu'un qui tape. Un **horaire** est
+l'exception : il remet une tâche à une session sur une cadence, sans personne dans la
+pièce, et le tour qui suit est un tour ordinaire à tout autre égard.
+
+```text
+herrscher schedule add --name digest --agent scout \
+    --cron '0 9 * * 1-5' --task 'lis les PR d'\''hier et dis-moi ce qui a cassé'
+```
+
+## Il tire par les seams qui existaient déjà
+
+L'ordonnanceur sait faire exactement deux choses : résoudre quelle session un horaire
+réveille, et lui remettre une tâche. La remise passe par `host.Seed(session, task)`,
+l'appel même sur lequel atterrit un message de chat, donc le tour qui en découle entre
+dans la FIFO de la session comme n'importe quel autre. Il traverse le plafond de
+budget, le rappel mémoire, l'activation des skills et le fan-out vers les gateways sans
+une ligne de code dédiée, et il est visible dans la TUI et dans le salon exactement
+comme un tour lancé par un humain.
+
+C'est aussi pour ça que la proactivité n'a demandé **aucun changement à
+`herrscher-contracts`**. Rien de neuf ne traverse un port. La boucle est une affaire de
+l'hôte, les décisions sont un paquet `core/internal` pur, et la persistance se pose sur
+le fichier d'état qu'on écrivait déjà.
+
+## Deux formes de cible
+
+| Cible | Ce qu'elle réveille | Quand la session n'est plus là |
+|-------|---------------------|--------------------------------|
+| `--session NOM` | la session que tu as déjà, par son nom | la fenêtre est **sautée**, avec un avertissement |
+| `--agent NOM` | une session nommée d'après l'horaire (`schedule-<nom>`) | elle est **créée**, une fois, puis réutilisée |
+
+L'asymétrie est voulue. `--session` désigne une session précise : en fabriquer une autre
+à sa place serait une surprise, et un horaire pointé sur une session que tu as fermée
+exprès ne doit pas ressusciter le travail en silence. `--agent` désigne une capacité
+plutôt qu'un endroit, donc l'horaire possède sa session, et comme le nom se déduit de
+l'horaire il est stable d'un tick au suivant : un job quotidien laisse **un** worktree
+derrière lui et pas trois cent soixante-cinq.
+
+Une session archivée compte comme absente dans les deux cas.
+
+## Deux formes de cadence
+
+`--every 30m` est une période fixe, lue par la syntaxe de durée de Go elle-même.
+`--cron '0 9 * * 1-5'` est une expression à cinq champs (minute, heure, jour du mois,
+mois, jour de la semaine) lue dans **l'heure locale du daemon**, avec `*`, `N`, `N-M`,
+`*/S`, `N-M/S` et les listes à virgules. Dimanche est `0` ; `7` n'est pas accepté comme
+seconde orthographe. Quand le jour du mois et le jour de la semaine sont tous deux
+restreints, ils s'accordent par **OU**, comme le fait le cron de Vixie : `0 0 13 * 5`
+est tous les vendredis *et* tous les 13, pas seulement les vendredis 13.
+
+Exactement une cadence et exactement une cible par horaire. L'expression est
+entièrement parsée et parcourue une fois au `schedule add`, donc une expression qui ne
+peut jamais correspondre (`0 0 30 2 *`) est refusée en face plutôt que d'échouer en
+silence chaque minute pendant des semaines.
+
+## Un tour en vol, toujours
+
+Un horaire tient un jeton pendant que son tir est en vol, et une fenêtre qui trouve le
+jeton pris est sautée plutôt que mise en file. Une cadence plus rapide que le tour
+qu'elle lance dégrade donc vers *aussi souvent qu'elle peut*, seul comportement qui ne
+construise pas une file sans fond.
+
+Les tirs partent sur leur propre goroutine, donc un horaire lent ne retarde jamais la
+fenêtre d'un autre, et chacun est borné par un délai de cinq minutes. Ce délai couvre
+l'ouverture de la session et la remise de la tâche, pas le tour lui-même : le tour vit
+ensuite sa vie dans la FIFO, avec le plafond de budget pour plafond.
+
+## Une fenêtre ne compte que si elle a été livrée
+
+`lastRun` n'avance que si la tâche a réellement atteint une session. Une fenêtre dont la
+cible était absente, ou dont la session n'a pas pu être ouverte, laisse l'horaire
+exactement où il était : le tick suivant réessaie plutôt que d'enregistrer une livraison
+qui n'a pas eu lieu.
+
+Et ce qu'il retient, c'est la **fenêtre**, pas l'instant où la livraison s'est terminée.
+La boucle a le grain de la minute et la remise elle-même prend du temps, donc une fenêtre
+de 9h30 est servie un peu après 9h30. Compter la suivante depuis la livraison arrondirait
+chaque période au tick d'après, et la perte ne resterait pas ponctuelle : un horaire aux
+trente minutes tirerait quarante-six fois par jour au lieu de quarante-huit, et glisserait
+de trois quarts d'heure en vingt-quatre heures.
+
+`schedule run` est l'exception délibérée dans l'autre sens : il tire hors bande et
+**n'estampille pas** `lastRun`, parce qu'un essai à la main ne doit pas décaler une
+cadence. Il tire aussi un horaire en pause, puisqu'une pause arrête la cadence et non la
+main de l'opérateur. Contrairement à une fenêtre, il tire en ligne et rend compte de ce
+qui s'est passé : une cible absente revient en erreur, et non sous la forme du mot
+*fired* posé sur une session que personne n'a atteinte.
+
+La reprise, elle, déplace bien l'ancre : `schedule resume` fait repartir la cadence de
+l'instant où tu l'as tapé. Sinon un horaire mis en pause une semaine trouverait sa
+fenêtre largement passée et tirerait à la seconde où il revient, ce que personne
+n'appelle une reprise.
+
+## Ce qui a été manqué pendant que le daemon était éteint
+
+Un daemon éteint à 09:00 et revenu à 09:12 doit quand même livrer le tour de 09:00. Un
+daemon éteint une semaine ne doit pas en livrer sept.
+
+Alors au démarrage, la boucle regarde en arrière sur le **délai de grâce** de chaque
+horaire (une heure sauf si `--grace` en dit autrement, et jamais moins d'une minute)
+pour la fenêtre la plus récente qui aurait dû tirer, et la tire une fois. Une fenêtre
+plus vieille que ça n'est pas servie, parce qu'un digest de neuf heures lu à quatre
+heures de l'après-midi n'est pas un digest. Elle n'est pas laissée en attente non plus :
+l'horaire est réaligné sur le présent et sa cadence repart de là, avec une ligne dans le
+log du daemon qui dit quel horaire a perdu une fenêtre et pourquoi. Sans ce
+réalignement, la grâce ne déciderait rien, puisque le tick suivant trouverait la fenêtre
+encore due et la tirerait quand même, une après-midi trop tard et sans rien en dire.
+
+La passe de rattrapage tourne au premier tick de la boucle plutôt qu'à l'instant où
+`serve` démarre : les sessions restaurées au boot montent leur driver sur une goroutine
+à elles, et une tâche remise avant ça ne trouverait personne pour la prendre.
+
+Le tour est prévenu de ce qui s'est passé, dans son prompt même :
+
+```text
+[This scheduled turn is 12m late: its window passed while the daemon was down.]
+
+lis les PR d'hier et dis-moi ce qui a cassé
+```
+
+Sans cette ligne, une réponse écrite à 09:12 prétendrait être celle de 09:00, et un
+agent à qui on demande les PR d'*hier* travaillerait en silence sur le mauvais jour.
+
+## Où vit un horaire
+
+Les horaires sont rangés dans le `state.json` du daemon, à côté des sessions, et pas
+dans un store à eux. Ce fichier est déjà réécrit à chaque tour, puisque chaque réponse
+y replie son resume token, donc les y mettre ne change pas le profil d'écriture et ils
+héritent gratuitement du verrou et de l'écriture atomique existants.
+
+C'est aussi pour ça que les verbes `schedule` sont répondus par le **daemon en marche**
+plutôt que par un CLI froid : le daemon tient cet état en mémoire et le réécrit entier,
+donc un processus séparé qui écrirait le fichier directement serait écrasé au tour
+suivant. Les verbes sont relayés au daemon plutôt que réimplémentés contre le fichier, et
+sans daemon à l'écoute le CLI les annonce comme inconnus, comme il le fait de tout verbe
+qui ne vit qu'à l'intérieur d'un daemon en marche.
+
+Un horaire dont la cadence ne se lit plus, parce que le fichier d'état a été édité à la
+main, ne tirerait tout simplement jamais. C'est dit une fois dans le log au démarrage du
+daemon, et non chaque minute : un horaire qui ne dit rien ressemble exactement à un
+horaire qui n'a encore rien à faire, et la différence vaut une ligne.
+
+## Ce qu'il ne fait pas
+
+- Il ne ferme rien. `schedule rm` retire l'horaire et laisse tranquille la session qu'il
+  avait ouverte ; un worktree ne part jamais sur un geste qui ne l'a pas nommé. Ferme-la
+  avec `session close` quand c'est ce que tu veux.
+- Il ne met pas en file. Une fenêtre sautée est sautée, pas reportée.
+- Il n'invente pas de cible. Voir le tableau plus haut.
+
+Le côté opérateur de tout ça, verbe par verbe, est dans la
+[référence CLI](/fr/guide/cli).

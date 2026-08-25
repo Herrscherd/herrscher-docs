@@ -92,4 +92,6 @@ tags `refactor tests mechanical`) so that path exists out of the box.
   step in context.
 - [Inter-session coordination](/en/architecture/coordination) — how agents delegate to,
   route to, and hand off to one another.
+- [Proactive agents](/en/architecture/proactive) — how an agent gets a session of its
+  own that starts its turns on a cadence, with nobody in the room.
 - [CLI reference](/en/guide/cli) — the `agent` and `session` verbs.

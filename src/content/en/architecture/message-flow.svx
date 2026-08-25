@@ -65,3 +65,5 @@ the bridge injects the choice into the live session (`InjectChoice` /
   supervision over time.
 - [plugins/gateway](/en/plugins/gateway) — smart vs plain, `EventSink`.
 - [plugins/backend](/en/plugins/backend) — `Respond`, `PendingChoice`, `InjectChoice`.
+- [Proactive agents](/en/architecture/proactive) — the one turn nobody typed, entering
+  this same flow at the seed seam.

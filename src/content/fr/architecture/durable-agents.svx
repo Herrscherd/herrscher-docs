@@ -95,4 +95,6 @@ d'entrée.
   provisionnement `--agent` en contexte.
 - [Coordination inter-sessions](/fr/architecture/coordination) — comment les agents se
   délèguent, se routent et se passent la main.
+- [Agents proactifs](/fr/architecture/proactive) — comment un agent obtient une session
+  à lui qui démarre ses tours sur une cadence, sans personne dans la pièce.
 - [Référence CLI](/fr/guide/cli) — les verbes `agent` et `session`.

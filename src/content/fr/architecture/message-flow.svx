@@ -64,3 +64,5 @@ texte brut — grâce au décorateur [`Degrade`](/fr/architecture/contracts).
   la supervision dans le temps.
 - [plugins/gateway](/fr/plugins/gateway) — smart vs plain, `EventSink`.
 - [plugins/backend](/fr/plugins/backend) — `Respond`, `PendingChoice`, `InjectChoice`.
+- [Agents proactifs](/fr/architecture/proactive) — le seul tour que personne n'a tapé,
+  qui entre dans ce même flux par le seam d'amorce.
