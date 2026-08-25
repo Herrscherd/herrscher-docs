@@ -73,18 +73,32 @@ was, so the next tick tries again rather than recording a delivery that never ha
 `schedule run` is the deliberate exception in the other direction: it fires out of band
 and does **not** stamp `lastRun`, because a try by hand must not shift a cadence. It
 also fires a paused schedule, since a pause stops the cadence and not the operator's
-hand.
+hand. Unlike a window it runs inline and reports what happened, so an absent target
+comes back as an error rather than as the word *fired* over a session nobody reached.
+
+Resuming, on the other hand, does move the anchor: `schedule resume` restarts the
+cadence from the moment you typed it. A schedule paused for a week would otherwise find
+its window long past and fire the instant it came back, which is not what anyone means
+by resume.
 
 ## What was missed while the daemon was down
 
 A daemon that was off at 09:00 and comes back at 09:12 should still deliver the 09:00
 turn. A daemon that was off for a week should not deliver seven of them.
 
-So on start, and only on start, the loop looks back over each schedule's **grace**
-(one hour unless `--grace` says otherwise) for the most recent window that should have
-fired, and fires it once. Anything later than the grace is dropped without a trace of
-catching up, because a nine-o'clock digest read at four in the afternoon is not a
-digest.
+So on start, the loop looks back over each schedule's **grace** (one hour unless
+`--grace` says otherwise, and never under a minute) for the most recent window that
+should have fired, and fires it once. A window later than that is not served, because a
+nine-o'clock digest read at four in the afternoon is not a digest. It is not left
+pending either: the schedule is realigned on the present and its cadence restarts from
+there, with a line in the daemon log saying which schedule lost a window and why.
+Without that realignment the grace would decide nothing, since the very next tick would
+find the window still due and fire it anyway, an afternoon late and saying nothing about
+it.
+
+The catch-up pass runs on the loop's first tick rather than the instant `serve` starts:
+the sessions restored at boot bring their driver up on a goroutine of their own, and a
+task handed over before that would find nobody to take it.
 
 The turn is told what happened, in its own prompt:
 

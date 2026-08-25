@@ -159,7 +159,7 @@ herrscher schedule <add|list|rm|pause|resume|run> [flags]
 | `list` | | Une ligne par horaire : nom, cible, cadence, état, dernier tir, prochaine fenêtre. |
 | `rm` | `--name N` | Le retirer. La session qu'il avait ouverte est laissée tranquille. |
 | `pause` | `--name N` | Arrêter les tirs, en gardant l'horaire et son historique. |
-| `resume` | `--name N` | Le laisser tirer à nouveau. |
+| `resume` | `--name N` | Le laisser tirer à nouveau, la prochaine fenêtre comptée depuis maintenant. |
 | `run` | `--name N` | Le tirer maintenant, hors bande. Demande un daemon en marche. |
 
 La cible est `--session NOM` (une session que tu as déjà) ou `--agent NOM` (une session
@@ -167,7 +167,11 @@ nommée d'après l'horaire, ouverte une fois puis réutilisée). La cadence est
 `--every 30m` (syntaxe de durée Go) ou `--cron '0 9 * * 1-5'` (cinq champs, heure locale
 du daemon). Exactement une de chaque, et les deux sont validées au `add` : une
 expression qui ne peut jamais correspondre est refusée là plutôt que d'échouer en
-silence chaque minute.
+silence chaque minute. `--project` n'a de sens qu'avec `--agent`, la cible qui ouvre
+réellement une session, et il est refusé ailleurs plutôt qu'ignoré en douce. Une
+`--session` qui n'existe pas encore est acceptée, puisque tu peux l'ouvrir après, mais
+`add` le dit dans sa réponse au lieu de laisser une faute de frappe se découvrir par son
+silence.
 
 ```text
 herrscher schedule add --name digest --agent scout \
@@ -175,10 +179,12 @@ herrscher schedule add --name digest --agent scout \
 herrscher schedule add --name watch --session api --every 30m --task 'la CI est toujours verte ?'
 ```
 
-`--grace D` (une heure par défaut) dit jusqu'où une fenêtre manquée pendant que le
-daemon était éteint peut encore tirer à son retour. Exactement un tir de rattrapage a
-lieu, au démarrage, pour la fenêtre manquée la plus récente, et le tour est prévenu dans
-son prompt qu'il est en retard et de combien.
+`--grace D` (une heure par défaut, jamais moins d'une minute) dit jusqu'où une fenêtre
+manquée pendant que le daemon était éteint peut encore tirer à son retour. Exactement un
+tir de rattrapage a lieu, au démarrage, pour la fenêtre manquée la plus récente, et le
+tour est prévenu dans son prompt qu'il est en retard et de combien. Une fenêtre plus
+vieille que la grâce ne tire pas du tout : l'horaire est réaligné sur le présent, et le
+log du daemon le nomme.
 
 `run` est l'essai à la main : il tire même un horaire en pause et **ne décale pas** la
 cadence, ce qui est la façon de lire la première réponse d'une tâche avant de la laisser

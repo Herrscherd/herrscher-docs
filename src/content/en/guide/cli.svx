@@ -209,14 +209,18 @@ herrscher schedule <add|list|rm|pause|resume|run> [flags]
 | `list` | | One row per schedule: name, target, cadence, state, last run, next window. |
 | `rm` | `--name N` | Remove it. The session it opened is left alone. |
 | `pause` | `--name N` | Stop firing, keeping the schedule and its history. |
-| `resume` | `--name N` | Let it fire again. |
+| `resume` | `--name N` | Let it fire again, counting the next window from now. |
 | `run` | `--name N` | Fire it right now, out of band. Needs a running daemon. |
 
 The target is `--session NAME` (a session you already have) or `--agent NAME` (a session
 named after the schedule, opened once and reused). The cadence is `--every 30m` (Go
 duration syntax) or `--cron '0 9 * * 1-5'` (five fields, daemon-local time). Exactly one
 of each, and both are validated at `add`: an expression that can never match is refused
-there rather than failing silently every minute.
+there rather than failing silently every minute. `--project` only means something
+alongside `--agent`, the target that actually opens a session, and is refused otherwise
+instead of being quietly ignored. A `--session` that does not exist yet is accepted,
+since you may open it afterwards, but `add` says so in its reply rather than leaving a
+typo to be discovered by its silence.
 
 ```text
 herrscher schedule add --name digest --agent scout \
@@ -224,10 +228,11 @@ herrscher schedule add --name digest --agent scout \
 herrscher schedule add --name watch --session api --every 30m --task 'is CI still green?'
 ```
 
-`--grace D` (one hour by default) is how late a window missed while the daemon was down
-may still fire when it comes back. Exactly one catch-up firing happens, on start, for
-the most recent missed window, and the turn is told in its prompt that it is late and
-by how much.
+`--grace D` (one hour by default, never under a minute) is how late a window missed
+while the daemon was down may still fire when it comes back. Exactly one catch-up firing
+happens, on start, for the most recent missed window, and the turn is told in its prompt
+that it is late and by how much. A window older than the grace is not fired at all: the
+schedule is realigned on the present, and the daemon log names it.
 
 `run` is the try by hand: it fires even a paused schedule and does **not** move the
 cadence, which is how you read a task's first reply before letting it run unattended.

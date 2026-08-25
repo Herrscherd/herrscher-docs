@@ -77,18 +77,33 @@ qui n'a pas eu lieu.
 `schedule run` est l'exception délibérée dans l'autre sens : il tire hors bande et
 **n'estampille pas** `lastRun`, parce qu'un essai à la main ne doit pas décaler une
 cadence. Il tire aussi un horaire en pause, puisqu'une pause arrête la cadence et non la
-main de l'opérateur.
+main de l'opérateur. Contrairement à une fenêtre, il tire en ligne et rend compte de ce
+qui s'est passé : une cible absente revient en erreur, et non sous la forme du mot
+*fired* posé sur une session que personne n'a atteinte.
+
+La reprise, elle, déplace bien l'ancre : `schedule resume` fait repartir la cadence de
+l'instant où tu l'as tapé. Sinon un horaire mis en pause une semaine trouverait sa
+fenêtre largement passée et tirerait à la seconde où il revient, ce que personne
+n'appelle une reprise.
 
 ## Ce qui a été manqué pendant que le daemon était éteint
 
 Un daemon éteint à 09:00 et revenu à 09:12 doit quand même livrer le tour de 09:00. Un
 daemon éteint une semaine ne doit pas en livrer sept.
 
-Alors au démarrage, et seulement au démarrage, la boucle regarde en arrière sur le
-**délai de grâce** de chaque horaire (une heure sauf si `--grace` en dit autrement) pour
-la fenêtre la plus récente qui aurait dû tirer, et la tire une fois. Tout ce qui est
-plus vieux que la grâce est abandonné sans trace de rattrapage, parce qu'un digest de
-neuf heures lu à quatre heures de l'après-midi n'est pas un digest.
+Alors au démarrage, la boucle regarde en arrière sur le **délai de grâce** de chaque
+horaire (une heure sauf si `--grace` en dit autrement, et jamais moins d'une minute)
+pour la fenêtre la plus récente qui aurait dû tirer, et la tire une fois. Une fenêtre
+plus vieille que ça n'est pas servie, parce qu'un digest de neuf heures lu à quatre
+heures de l'après-midi n'est pas un digest. Elle n'est pas laissée en attente non plus :
+l'horaire est réaligné sur le présent et sa cadence repart de là, avec une ligne dans le
+log du daemon qui dit quel horaire a perdu une fenêtre et pourquoi. Sans ce
+réalignement, la grâce ne déciderait rien, puisque le tick suivant trouverait la fenêtre
+encore due et la tirerait quand même, une après-midi trop tard et sans rien en dire.
+
+La passe de rattrapage tourne au premier tick de la boucle plutôt qu'à l'instant où
+`serve` démarre : les sessions restaurées au boot montent leur driver sur une goroutine
+à elles, et une tâche remise avant ça ne trouverait personne pour la prendre.
 
 Le tour est prévenu de ce qui s'est passé, dans son prompt même :
 
