@@ -293,6 +293,39 @@ ce qu'il appelle sur le daemon. Ils passent par le même registre que tout le re
 ce qui leur donne gratuitement le relais par la socket de commande, depuis cette machine
 comme depuis un [host](/fr/architecture/remote).
 
+## `role`
+
+Dire qui a le droit de lancer quoi. Ce que les rôles veulent dire, d'où vient un principal et
+où la garantie s'arrête, est sur [Autorisation](/fr/architecture/authorization) ; ici c'est la
+surface opérateur.
+
+```text
+herrscher role <list|grant|revoke|show> [flags]
+```
+
+| Sous-commande | Flags | Effet |
+|---------------|-------|-------|
+| `list` | | Qui tient quel rôle, et les rôles attribuables. |
+| `grant` | `<principal> <rôle> [--label '…']` | Attribuer un rôle. Prend aussi `--principal` et `--role`. |
+| `revoke` | `<principal>` | Le reprendre. Le principal redevient `observer`. |
+| `show` | `<principal>` | Le rôle tenu et ce qu'il lance. |
+
+```text
+herrscher role grant discord:1234 operator --label leo
+herrscher role list
+herrscher role revoke discord:1234
+```
+
+Le principal s'écrit comme un refus l'épelle, `discord:1234` par exemple, et le `--label` est
+un nom lisible pour `role list` qui ne décide rien. Les rôles attribuables sont `owner`,
+`operator` et `observer` ; `agent` ne l'est pas, c'est ce qu'une session tient en étant une
+session, et `local` ni `session:*` ne s'attribuent non plus, puisque la porte y répond déjà.
+
+Tant que la table est vide, la daemon ne décide rien des humains. La première attribution met
+fin à ça pour tout le monde d'un coup : à partir d'elle, tout compte sans rôle est
+`observer`. `role grant` et `role list` le disent tant que c'est encore réparable, donc
+nommez les autres avant qu'ils ne le découvrent.
+
 ## `service`
 
 Gérer le daemon comme service OS natif.

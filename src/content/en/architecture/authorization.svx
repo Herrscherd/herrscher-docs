@@ -1,0 +1,169 @@
+# Authorization
+
+[Approvals](/en/architecture/approvals) answer "may this tool call happen".
+**Authorization** answers a different question, asked earlier: may this caller run this verb
+at all. For a long time the answer was the same for everyone. Whoever reached the daemon
+reached all of its verbs, the human on a gateway as much as the agent in its worktree, and
+`session close` was one message away from anybody who could type in the channel.
+
+## Nobody declares who they are
+
+The principal does not travel in the request. It is derived from the door the request arrived
+at:
+
+| Door | Principal | Role |
+|---|---|---|
+| the daemon's operator socket | `local` | always `owner` |
+| a session's own command socket | `session:<name>` | always `agent` |
+| a gateway | `<gateway>:<account>`, e.g. `discord:1234` | whatever the table says |
+
+Locally it is the only construction that holds. The agent and the daemon share a uid: any
+secret the agent can read it can replay, and any header it can write it can write falsely.
+Where its connection lands is the one thing about the call it does not get to author. Opening
+the operator socket already needs the daemon's uid, so arriving there is the proof: whoever
+can do it can also read the state, rewrite it and relaunch the binary, and asking them for
+one more proof would be theatre.
+
+A gateway names a human, because it is the only side that knows. It sets
+`contracts.WithPrincipal(ctx, "discord:1234")` on the interaction's context and does nothing
+else with it: it reads no role, anticipates no refusal, decides nothing. The core decides.
+
+A gateway claiming `local` or `session:something` is not believed. Its string is renamed to
+`unverified:<what it said>`, which lands it on an unassigned principal, so on `observer` as
+soon as any role exists, instead of on the authority it asked for. The mark the core sets for
+itself lives on an unexported context key no plugin can reach.
+
+## Four roles
+
+| Role | What it runs |
+|---|---|
+| `owner` | everything, the `role` family included |
+| `operator` | everything except `role` |
+| `observer` | what reads: `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
+| `agent` | what the capabilities block already promises a session |
+
+All four are defined in the binary and are not configurable. What a role model buys you is
+naming a set of rights, not inventing a language to describe new ones. What an operator
+configures is who holds which.
+
+`operator` is `owner` minus `role`, and that subtraction is the whole point of the role: a
+delegate who can grant itself `owner` is not a delegate. It is the difference between
+delegating and abdicating.
+
+The first two are deny lists, the last two allow lists, and that is not a matter of taste. A
+role meant to run the daemon should not have to be told about each new verb. A role meant to
+be bounded must not inherit a verb a later version adds, already permitted before anyone
+thought about it.
+
+Deny wins over allow. That is why the `agent` deny list spells out `approve list`,
+`approve allow`, `approve deny`, `approve rule` and `approve mode` rather than writing
+`approve *`: the family pattern would take `approve ask` with it, and that is the one
+`approve` verb a session has to reach for a hook to ask anything at all. A later `approve`
+verb is still refused, because it reaches no allow entry, and an allow list refuses what it
+does not name.
+
+## Nothing changes until the first grant
+
+An empty table is not a role that allows nothing. It is the absence of a decision: the daemon
+decides nothing about humans, and each gateway's own rules stand alone, as before. An upgrade
+therefore changes nothing for anybody.
+
+The first grant ends that for everyone at once. From it on, every account without a role is
+an `observer`. The verb says so, once, while it is still repairable:
+
+```text
+herrscher role grant discord:1234 operator --label leo
+herrscher role list
+herrscher role show discord:1234
+herrscher role revoke discord:1234
+```
+
+You do not have to guess how a principal is spelled. A refusal spells it:
+
+```text
+herrscher: `session close` needs the `operator` role, and discord:1234 has `observer`
+```
+
+A refusal addressed to a human names the smallest role that would run the verb, so an
+operator learns what to grant and not only what was refused.
+
+`local` and `session:*` cannot be granted. The door already answers them, and writing one
+into the table would record a claim nothing reads. `agent` cannot be granted either: a
+session holds it by being a session. A role name herrscher does not define falls back to
+`observer` and says so once on the daemon's stderr, because a typo that silently becomes a
+permission is a permission nobody can explain.
+
+## A session reaches its own subtree
+
+The role says which verbs. Scope says which session.
+
+`session send`, `session log`, `session who`, `approve ask`, `schedule add` and the other
+verbs that name an existing session are bounded for a session principal: it reaches itself,
+and it reaches the sessions it delegated. Nothing else.
+
+```text
+herrscher: `session log` names session "api", and you are session "revue".
+A session reaches itself and the sessions it delegated, nothing else.
+```
+
+Which argument names a session is a table, verb by verb, and not a rule about flag names,
+because the flag names lie: `host add --name` names a host and `schedule add --name` names a
+schedule, while `schedule add --session` is the one that names a session. A rule that scoped
+every `--name` would refuse the wrong verbs and let the right one through. The pairs that
+read like a session and are not one are listed too, rather than left out, so a coverage test
+can tell a decision from an oversight.
+
+Scope binds sessions alone. A human operating from a gateway is confined to no subtree: their
+role is already the answer.
+
+## What the agent reads of it
+
+The `<capabilities>` block injected into every turn is filtered by the `agent` role. This is
+not politeness. An unfiltered list is a prompt that promises `host add` and `approve rule` to
+something that will be refused them, and a model reading a refusal it was told to expect
+success from does not conclude "not allowed", it concludes "broken" and works around it. The
+list has to be the truth for its reader.
+
+A refusal addressed to an agent is written to be read as a tool result: it says what to do
+next, instead of naming a role the model cannot obtain.
+
+`session create` is refused to a session, and that is worth spelling out, because it reads
+like refusing it the right to delegate and it is not that. A session opened from argv carries
+whatever flags that argv chose: with no `--agent`, nothing materializes the approval hook,
+and `--approvals bypass` says so out loud. Either one hands the agent a second session where
+its own policy does not apply, which would make everything else decorative. What stays open
+is the trailer:
+
+```text
+⟢ delegate: nova, pick up the index migration
+```
+
+It reaches the coordinator, which takes a registered agent and that agent's own command, so
+the session it opens is policed exactly like the one that asked for it. The refusal tells the
+agent this, rather than leaving it stopped at a closed door beside an open one.
+
+## One door
+
+Every daemon-side path funnels through `hub.Dispatch`, and `hub.Dispatch` authorizes first.
+The operator socket, every session socket, every gateway: one function to get right, and a
+decision a test can exercise without a live daemon, since the part that decides is pure.
+
+A verb that does not exist is not refused here. It comes back as the typo it is, because
+answering "you may not" to something that does not exist sends an operator looking for a
+permission instead of a misspelling.
+
+## What this is not
+
+The typed seam does not cross this door, and that is deliberate. A message mentioning the
+bot, a click in a menu, a delegation: those reach the core through `Create`, `Submit` and
+`Pick`, which consult no principal. Authorization bounds **verbs**, not a conversation.
+Somebody allowed to talk to a gateway can still ask an agent in plain prose to do something;
+their role decides which `herrscher` verbs they can run, and the gateway's allow list decides
+whether they can talk to it at all. Those are two questions, and you want both answers.
+
+Like approvals, this is not a sandbox against a malicious agent either. Locally the agent and
+the daemon share a uid, and what is true for the hook is true here. The real boundary is
+elsewhere and already exists: a session on a [host](/en/architecture/remote), under a
+restricted account, on a machine that does not hold the keys.
+
+The operator side, verb by verb, is in the [CLI reference](/en/guide/cli).
