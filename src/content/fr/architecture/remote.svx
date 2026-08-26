@@ -1,0 +1,152 @@
+# Exécution distante
+
+Une session est un processus dans un worktree git. Rien dans cette phrase n'oblige ce
+processus à tourner là où tourne la daemon. Les **hosts** servent à dire le contraire :
+une machine nommée, et une session qui atterrit dessus.
+
+```text
+herrscher host add build1 --ssh moi@build1 --workspace /srv/work
+herrscher host check build1
+herrscher session create --name refactor --project app --host build1
+```
+
+La daemon, elle, reste ici. Elle compile Herrscher pour la plateforme de l'autre machine,
+l'y dépose, crée le worktree là-bas, y matérialise l'agent, et lance le bridge par ssh. Un
+agent peut porter un host par défaut (`agent create --host build1`), qu'un `--host`
+explicite écrase toujours. `local` s'écrit côté opérateur et se range comme l'absence de
+host, pour qu'une session n'ait qu'une seule orthographe.
+
+## En face il y a un runner, pas une seconde daemon
+
+Pas de daemon sur l'autre machine, pas de second fichier d'état, pas de nouveau protocole
+de fil. La seule chose qui tourne là-bas est un bridge, et un bridge sait déjà faire son
+travail : il compose une socket unix pour le hub et une autre pour ses verbes opérateur.
+
+Le lancement renvoie donc les deux sockets ici avec `ssh -R`, et le bridge d'en face
+compose exactement les chemins qu'il composerait ici. C'est toute l'astuce. Les tours, les
+budgets, la mémoire, les gateways : rien de tout cela n'apprend qu'une machine était dans
+l'histoire.
+
+```text
+cette machine                          build1
+  daemon                                 ssh
+    socket de contrôle  ◀── -R ──  /tmp/herrscher-control-<session>.sock
+    socket de commande  ◀── -R ──  /tmp/herrscher-command-<session>.sock
+                                       └── bridge → CLI du backend
+```
+
+Les chemins distants sont fixés sous `/tmp` plutôt que lus dans `os.TempDir()`, qui
+nommerait le répertoire temporaire de **cette** machine sur un host qui ne l'a peut-être
+pas. Un chemin de socket unix est en plus plafonné à 108 octets, et `/tmp` est le
+répertoire le plus court que toute machine POSIX possède.
+
+## Une socket par session, une connexion par lancement
+
+La socket de commande porte le nom de la *session* alors même que chaque session renvoie
+ici la même socket de daemon. Cela ressemble à un détail, et n'en est pas un.
+
+ssh multiplexe : un control master partagé possède les forwards qu'il a ouverts. Un second
+client qui réclame un chemin déjà tenu par le master reçoit le **silence**, pas une
+socket, et libérer le chemin d'abord couperait l'agent de la première session de sa
+daemon. Deux sessions sur une machine, ou un bridge relancé pendant la vie d'un master,
+perdraient donc `herrscher <verbe>` sans un mot, pendant que le bloc `<capabilities>` du
+prompt continuerait de promettre à l'agent que ça marche.
+
+Un chemin par session coûte un fichier de socket et rend les deux pannes irreprésentables.
+Le côté distant ne peut pas calculer ce chemin depuis l'identifiant d'instance, alors le
+lancement le lui dit dans le bloc d'environnement, et le bridge le repasse à tout ce qu'il
+lance. Un lancement possède aussi sa connexion ssh : pas de multiplexage, donc les
+forwards vivent et meurent avec le bridge, ce qui est exactement leur portée.
+
+Les commandes courtes sont le cas inverse. Le provisionnement et le travail de worktree
+enchaînent plusieurs allers-retours et ne portent aucun forward, alors eux multiplexent, et
+paient une poignée de main au lieu de dix.
+
+## Les identifiants ne passent jamais par argv
+
+`/proc/<pid>/cmdline` est lisible par tout le monde, des deux côtés. Un bridge local reçoit
+la paire de la gateway dans son environnement, que la daemon a effacé du sien avant de
+lancer quoi que ce soit. ssh ne transporte pas d'environnement, alors un bridge distant est
+démarré avec `--env-stdin` et lit des lignes `CLÉ=VALEUR` sur son entrée standard jusqu'à
+une ligne vide.
+
+L'entrée standard est libre : le bridge ne la lit jamais autrement. Le secret ne touche
+alors ni argv ni le disque, d'aucun côté. L'encodage est celui que `contracts` utilise déjà
+pour les réglages d'environnement, décodeur compris, donc il y a une paire testée plutôt
+que deux moitiés écrites à la main.
+
+## Herrscher provisionne la machine tout seul
+
+`host add` n'attend rien d'installé en face. Il demande `uname -sm`, traduit la réponse en
+couple GOOS/GOARCH, compile Herrscher en croisé depuis les sources configurées avec cgo
+coupé, copie le binaire vers `~/.herrscher/bin/herrscher`, et lance `--help` comme test de
+fumée avant d'enregistrer la version installée. Une plateforme non reconnue est refusée
+plutôt que devinée : un mauvais couple produit un binaire qui échoue une étape plus loin,
+avec un message pire.
+
+Ce qu'un host demande, au fond, c'est ssh, herrscher, un répertoire de travail et git.
+`host check` répond aux quatre dans cet ordre, avec une note sous chacune qui a échoué.
+Être injoignable est l'exception qui arrête le rapport sur place, puisqu'une machine où
+personne ne peut se connecter n'a pas de réponse aux trois autres.
+
+Le projet, lui, est cloné à la demande. Un workspace distant n'a pas ton dépôt sous
+prétexte que celui-ci l'a, alors créer une session le clone depuis l'origin du projet local
+la première fois. Cloner *dans* un host avec `--clone` est refusé : le client de la forge
+tourne ici, il clonerait donc sur cette machine, à un chemin qui ne veut dire quelque chose
+que là-bas.
+
+## Des refus, et pas de repli
+
+Une session qui a nommé un host et n'arrive pas à l'obtenir ne tourne pas ici en douce.
+Faire tourner un agent sur cette machine alors que l'opérateur le croyait ailleurs est
+exactement le genre de silence que nommer un host sert à éviter. Donc :
+
+| Situation | Ce qui se passe |
+|---|---|
+| le host n'est pas enregistré | la création est refusée, et le refus liste ce qui existe |
+| le host n'a pas de binaire | refusé, en pointant `host provision <nom>` |
+| le host fait tourner une autre build que les sources de la daemon | refusé, en nommant les deux versions |
+
+`--clone` en même temps que `--host` est le quatrième, pour la raison donnée plus haut :
+le client de la forge tourne ici.
+
+Le garde-fou de version n'est pas cosmétique. C'est le superviseur local qui construit
+l'argv du bridge : un binaire plus vieux que la daemon meurt sur un flag inconnu dès qu'il
+démarre, et le backoff de redémarrage bouclerait sans fin sans que personne ne puisse
+voir pourquoi.
+
+Il est posé à la **création** d'une session, et nulle part ailleurs. Fermer une session
+supprime un worktree là-bas, ce qui ne demande rien à la version distante, et refuser cela
+laisserait la session en plan avec son bridge déjà arrêté.
+
+## Les worktrees, en un aller-retour
+
+Le cycle de vie d'un worktree est du travail de système de fichiers : `Lstat`, `ReadDir`,
+résolution de liens symboliques. Il a sa place là où est le système de fichiers, et le
+binaire est déjà en face. Donc `herrscher worktree create|pre-existing|remove|materialize`
+est un verbe destiné aux machines, répondu localement, qui imprime une ligne de JSON, et
+c'est la daemon qui le pilote par ssh. Une opération coûte un aller-retour au lieu de dix.
+
+Matérialiser un agent est la même idée dans l'autre sens. Le home de l'agent est *ici*, donc
+ses fichiers de provisionnement sont rendus ici, avec le chemin du worktree distant
+écrit dedans, empaquetés dans un tar, et extraits là-bas par ce même verbe. Chaque membre
+est vérifié contre sa destination avant qu'un octet ne soit écrit.
+
+## Où vit un host
+
+Les enregistrements de host sont rangés dans le `state.json` de la daemon, à côté des
+sessions et des planifications. Ce fichier est déjà réécrit à chaque tour, donc ils ne
+changent aucun profil d'écriture et héritent du verrou et de l'écriture atomique existants.
+
+C'est aussi pourquoi c'est une daemon vivante qui répond aux verbes `host`, et non le
+processus CLI dans lequel tu les as tapés : la daemon tient cet état en mémoire et le
+réécrit en entier, donc un processus séparé qui écrirait le fichier directement serait
+écrasé au tour suivant. Sans daemon à l'écoute, ils tournent localement, et c'est ainsi
+qu'une machine se fait enregistrer avant que quoi que ce soit ne serve.
+
+`host rm` ne ferme rien de lui-même, comme `schedule rm` ne ferme pas la session qu'il
+avait ouverte. Il refuse tant que des sessions tournent sur le host et les nomme, pour que
+les fermer reste ton geste, plutôt qu'un worktree supprimé sur une commande qui ne l'avait
+pas nommé.
+
+Le côté opérateur, verbe par verbe, est dans la [référence CLI](/fr/guide/cli).

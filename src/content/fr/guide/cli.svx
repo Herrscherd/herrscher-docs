@@ -10,6 +10,7 @@
 | `bridge -c CHANNEL --hub-socket SOCK [flags]` | Un backend pure-runner sur le socket de contrôle du daemon. Normalement spawné par `serve`. |
 | `session <create\|close\|list\|who> [flags]` | Gérer les sessions. |
 | `agent <create\|list> [flags]` | Gérer les agents compagnons durables. |
+| `host <add\|list\|check\|provision\|rm> [flags]` | Gérer les machines sur lesquelles une session peut tourner. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
 
 Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
@@ -57,7 +58,7 @@ herrscher serve [--config PATH] [--state FILE] [--health-addr ADDR]
 | Flag | Signification |
 |------|---------------|
 | `--config PATH` | Chemin vers `config.json` (voir [Configuration](/fr/guide/configuration)). |
-| `--state FILE` | Fichier d'état (`state.json`) tenant les sessions, le home et la racine du workspace. |
+| `--state FILE` | Fichier d'état (`state.json`) tenant les sessions, les planifications, les hosts, le home et la racine du workspace. |
 | `--health-addr ADDR` | Bind l'endpoint `/health` (ex. `:8787`). |
 | `--status-channel ID` | Salon pour l'embed de statut périodique. |
 | `--env-file PATH` | Fichier env explicite (autoritaire ; un échec de chargement est fatal). |
@@ -86,6 +87,7 @@ herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
 | `--session N` | Nom de session. |
 | `--project P` | Racine de scope mémoire partagée (voir [Scope mémoire](/fr/architecture/memory)). |
 | `--agent A` | Racine de scope mémoire privée (l'agent durable). |
+| `--env-stdin` | Lit des lignes `CLÉ=VALEUR` sur stdin jusqu'à une ligne vide et les met dans l'environnement de ce processus. C'est ainsi qu'un bridge sur un [host](/fr/architecture/remote) reçoit ses identifiants de gateway, puisque ssh ne transporte pas d'environnement et qu'argv est lisible par tous. |
 | `-v` | Force le niveau de log `debug`. |
 
 `--project` / `--agent` définissent le [scope mémoire](/fr/architecture/memory) ; le superviseur les enfile depuis le project/agent de la session. Voir [Le mode d'exécution `bridge`](/fr/architecture/run-modes).
@@ -99,7 +101,7 @@ herrscher session <create|close|list|who>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]
-    [--shared] [--agent NAME] [--force]
+    [--shared] [--agent NAME] [--host NAME] [--force]
 ```
 
 | Sous-commande | Effet |
@@ -121,6 +123,7 @@ herrscher session <create|close|list|who>
 | `--terminal_only` | Lier la session au seul gateway terminal. |
 | `--shared` | Sauter le worktree ; tourner dans la checkout principale. |
 | `--agent NAME` | Provisionner depuis un agent compagnon durable (nécessite un worktree isolé). |
+| `--host NAME` | Faire tourner la session sur une machine enregistrée (voir `host list`). Vide ou `local`, c'est celle-ci. |
 | `--force` | Sur `close`, supprimer un worktree avec du travail non committé. |
 
 Voir [Cycle de vie de session](/fr/architecture/session-lifecycle) pour la machine à états et la sémantique `project:` / `clone:` / `shared:` / `agent:`.
@@ -131,7 +134,7 @@ Gérer les [agents](/fr/architecture/durable-agents) compagnons durables : un ho
 
 ```text
 herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
-    [--backend claude|codex|cursor]
+    [--backend claude|codex|cursor] [--host NAME]
 ```
 
 | Flag | Signification |
@@ -140,8 +143,44 @@ herrscher agent <create|list> [--name N] [--soul '…'] [--mcp '…']
 | `--soul '…'` | Amorce la persona (`SOUL.md`) ; une persona compagnon par défaut si omise. |
 | `--mcp '…'` | Une ligne de commande de serveur MCP stdio ; le premier token est à la fois le nom du serveur et la commande. `{{WORKTREE}}` est substitué au moment du provisioning. |
 | `--backend claude\|codex\|cursor` | Vendor du backend agent hérité par les sessions provisionnées depuis cet agent. |
+| `--host NAME` | Machine par défaut où tournent les sessions de cet agent. Un `session create --host` explicite gagne. |
 
 Le gateway Discord lie les mêmes verbes que `/agent create` / `/agent list`.
+
+## `host`
+
+Enregistrer les machines sur lesquelles une session peut tourner, et y garder herrscher
+installé. Ce que le modèle achète, et ce qu'il refuse, est sur
+[Exécution distante](/fr/architecture/remote) ; ici c'est la surface opérateur.
+
+```text
+herrscher host <add|list|check|provision|rm> [--name N]
+    [--ssh moi@build1] [--workspace /srv/work]
+```
+
+| Sous-commande | Flags | Effet |
+|---------------|-------|-------|
+| `add` | `--name N --ssh T --workspace P` | Enregistrer une machine et y provisionner herrscher dans le même geste. |
+| `list` | | Une ligne par host : nom, cible ssh, workspace, version installée. `local` y figure aussi. |
+| `check` | `--name N` | Dire s'il peut porter une session : ssh, herrscher, workspace, git, dans cet ordre. |
+| `provision` | `--name N` | Recompiler et réinstaller herrscher là-bas depuis les sources configurées. |
+| `rm` | `--name N` | L'oublier. Refusé tant que des sessions y tournent, qu'il nomme. |
+
+`--workspace` est un chemin absolu là-bas : il est lu sur la machine d'en face, donc un
+chemin relatif voudrait dire ce dans quoi la connexion ssh est tombée. `local` est refusé
+comme nom, puisqu'il désigne déjà cette machine partout ailleurs. Chaque verbe prend aussi
+son host en argument nu, donc `host check build1` se lit comme on le dirait.
+
+```text
+herrscher host add build1 --ssh moi@build1 --workspace /srv/work
+herrscher session create --name refactor --project app --host build1
+```
+
+`add` provisionne dans la foulée : il lit `uname -sm`, compile en croisé pour cette
+plateforme, installe le binaire et le teste. `provision` est cette même étape toute seule,
+c'est-à-dire ce qu'on lance après avoir mis à jour cette daemon, puisqu'une session refuse
+de démarrer sur un host dont la build ne correspond plus. `check` est la version en lecture
+seule des deux, et la première chose à lancer quand une création a été refusée.
 
 ## `schedule`
 

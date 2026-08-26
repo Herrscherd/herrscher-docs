@@ -112,4 +112,7 @@ Le mapping exact des fichiers (`SOUL.md → .claude/CLAUDE.md`, etc.), la substi
   se lancent, se délèguent et se fusionnent mutuellement.
 - [Agents durables](/fr/architecture/durable-agents) — les personas depuis lesquelles
   les sessions sont provisionnées.
+- [Exécution distante](/fr/architecture/remote) : c'est là que `--host` envoie tout le
+  cycle de vie, le worktree, les fichiers de l'agent et le processus backend vivant alors
+  sur la machine nommée, avec les mêmes règles.
 - [Référence CLI](/fr/guide/cli) — tous les flags `session`.
