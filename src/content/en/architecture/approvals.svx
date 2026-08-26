@@ -107,7 +107,7 @@ tool:
 | `NotebookEdit` | the notebook path, else the file path |
 | `WebFetch` | the url |
 | `WebSearch` | the query |
-| any other tool | empty, so only an empty pattern names it |
+| any other tool | empty, so only an empty pattern, or `*`, names it |
 
 Decisions sit on a ladder: **`allow < ask < deny`**. Every rule that matches votes, and
 the strictest vote wins. Order carries no meaning whatsoever: a `deny` is not undone by an
@@ -148,15 +148,23 @@ reads why, says so, and does something else. Nothing is left in flight.
 
 ```text
 herrscher: Bash(git push origin master) was denied by policy
+herrscher: Bash(git push origin master) was denied by the operator
 herrscher: the operator refused: not before the release notes
 herrscher: nobody answered within 5m0s, so Bash(git push origin master) was denied
+herrscher: the wait for approval ended, so Bash(git push origin master) was denied
 ```
 
-The third one is the fact worth stating plainly: **nobody answering is a refusal**, after a
-bounded wait. Five minutes by default, read from `approvalTimeout` in `state.json` at every
-ask. Long enough to walk back to a keyboard, short enough that a turn fired at 3am is not
-still holding a session at breakfast. A request nobody could even see waits out the same
-clock and is refused the same way, which is the same answer on a slower schedule.
+The second line is what a **deny** click in a chat menu yields, and what a bare
+`approve deny <id>` with no `--reason` yields as well: the operator's verdict, in the
+daemon's own words. A `--reason` replaces it with the third.
+
+The last two lines are the fact worth stating plainly: **nobody answering is a refusal**,
+after a bounded wait. Five minutes by default, read from `approvalTimeout` in `state.json`
+at every ask. Long enough to walk back to a keyboard, short enough that a turn fired at 3am
+is not still holding a session at breakfast. A request nobody could even see waits out the
+same clock and is refused the same way, which is the same answer on a slower schedule. The
+very last line is that refusal reached by another route: the wait's own context ended before
+an answer came, the daemon stopping or the connection that carried the question dropping.
 
 A wait longer than **fifteen minutes** is a trap, and the daemon warns on every ask that
 would run long. Fifteen minutes is what the vendor CLI gives the hook, and past it the CLI
@@ -167,7 +175,9 @@ choose, and one quietly shortened to fit the vendor would be its own surprise.
 
 The subject in a question is text the model wrote, so it is flattened to one line and
 clipped before anything renders it into a chat menu or a terminal. A choice's value carries
-the request id and nothing else.
+none of that text: a fixed `herrscher-approval:` prefix, the request id, and the verdict the
+click stands for. The daemon writes that encoding and the daemon reads it back, so a gateway
+routes the value without ever interpreting it.
 
 Failure goes the other way, deliberately. Every internal failure of the hook **allows** the
 call, writes a note on standard error naming what went wrong, and exits 0. An unreadable
