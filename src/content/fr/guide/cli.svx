@@ -11,6 +11,7 @@
 | `session <create\|close\|list\|who> [flags]` | Gérer les sessions. |
 | `agent <create\|list> [flags]` | Gérer les agents compagnons durables. |
 | `host <add\|list\|check\|provision\|rm> [flags]` | Gérer les machines sur lesquelles une session peut tourner. |
+| `approve <list\|allow\|deny\|rule\|mode> [flags]` | Répondre, et décider d'avance, ce que les appels d'outil d'une session ont le droit de faire. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
 
 Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
@@ -101,7 +102,7 @@ herrscher session <create|close|list|who>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]
-    [--shared] [--agent NAME] [--host NAME] [--force]
+    [--shared] [--agent NAME] [--host NAME] [--approvals MODE] [--force]
 ```
 
 | Sous-commande | Effet |
@@ -124,6 +125,7 @@ herrscher session <create|close|list|who>
 | `--shared` | Sauter le worktree ; tourner dans la checkout principale. |
 | `--agent NAME` | Provisionner depuis un agent compagnon durable (nécessite un worktree isolé). |
 | `--host NAME` | Faire tourner la session sur une machine enregistrée (voir `host list`). Vide ou `local`, c'est celle-ci. |
+| `--approvals MODE` | Posture d'approbation de cette session : `ask` (le défaut), `bypass`, `strict`. Voir [Approbations](/fr/architecture/approvals). |
 | `--force` | Sur `close`, supprimer un worktree avec du travail non committé. |
 
 Voir [Cycle de vie de session](/fr/architecture/session-lifecycle) pour la machine à états et la sémantique `project:` / `clone:` / `shared:` / `agent:`.
@@ -242,6 +244,54 @@ en mémoire et réécrit le fichier d'état entier. Un processus séparé qui é
 fichier directement serait écrasé au tour suivant, donc les verbes sont relayés plutôt que
 réimplémentés, et sans daemon à l'écoute le CLI les annonce comme inconnus, comme il le
 fait de tout autre verbe qui ne vit que dans le daemon.
+
+## `approve`
+
+Décider d'avance ce que les appels d'outil d'une session ont le droit de faire, et répondre à
+ceux qui se sont arrêtés pour demander. Ce que les règles veulent dire, et où la garantie
+s'arrête, est sur [Approbations](/fr/architecture/approvals) ; ici c'est la surface
+opérateur.
+
+```text
+herrscher approve <list|allow|deny|rule|mode> [flags]
+```
+
+| Sous-commande | Flags | Effet |
+|---------------|-------|-------|
+| `list` | | Une ligne par demande en attente : id, session, outil, sujet, âge. La plus vieille d'abord. |
+| `allow` | `<id>` | Laisser passer un appel en attente. |
+| `deny` | `<id> [--reason '…']` | Le refuser. Le motif est ce que le modèle lit, pas une ligne de log. |
+| `rule` | `[<règle>] [--rm <règle>]` | Ajouter une règle, en retirer une avec `--rm`, ou les lister sans argument. |
+| `mode` | `<session> <ask\|bypass\|strict>` | Changer la posture d'une session. |
+
+Une règle s'écrit `<allow|ask|deny> <Outil>` ou `<allow|ask|deny> <Outil>(<glob>)` :
+`ask Bash(git push*)`, `deny Bash(sudo*)`, `ask WebFetch`. L'outil `*` désigne n'importe quel
+outil, un motif vide n'importe quel sujet, et la règle la plus stricte qui correspond gagne,
+quel que soit l'ordre d'écriture. `--rm` veut la règle écrite exactement comme `rule` la
+liste. Sans aucune règle, tout est autorisé, c'est-à-dire ce que faisait herrscher avant que
+les approbations existent.
+
+```text
+herrscher approve rule 'ask Bash(git push*)'
+herrscher approve list
+herrscher approve deny 3f2a1c04 --reason 'pas avant les notes de version'
+herrscher approve mode api strict
+```
+
+`allow` et `deny` prennent l'id en argument nu, donc ils se lisent comme on les dirait. Une
+demande déjà expirée, ou à laquelle quelqu'un d'autre a répondu, est refusée en la nommant
+plutôt qu'acceptée en silence. Sur une passerelle qui route des menus, ces deux mêmes
+réponses sont un clic.
+
+`approve mode` est honoré tout de suite par le daemon, mais une session créée avec
+`--approvals bypass` ne porte aucun hook, donc un mode posé plus tard n'a rien à allumer. Le
+verbe le dit dans sa réponse : recréez la session pour que le mode morde.
+
+Deux autres verbes existent et ne s'adressent pas à vous : `approve hook` lit une charge
+`PreToolUse` sur stdin et écrit la réponse attendue par le fournisseur, et `approve ask` est
+ce qu'il appelle sur le daemon. Ils passent par le même registre que tout le reste, et c'est
+ce qui leur donne gratuitement le relais par la socket de commande, depuis cette machine
+comme depuis un [host](/fr/architecture/remote).
 
 ## `service`
 

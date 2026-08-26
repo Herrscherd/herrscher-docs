@@ -1,0 +1,212 @@
+# Approbations
+
+Un agent dans son worktree tourne en `acceptEdits`, avec une allow-list permissive, parce
+qu'un worktree est jetable et isolé. Ce raisonnement s'arrête au bord du worktree.
+`git push`, une release, un `sudo`, un `curl | sh` : ceux-là sortent, et jusqu'ici personne
+ne demandait rien. Les **approbations** sont la réponse. Un jeu de règles que l'opérateur
+écrit, un verdict sur chaque appel d'outil, et un humain sollicité quand les règles le
+disent.
+
+## Ce que vous tapez
+
+```text
+herrscher approve rule 'ask Bash(git push*)'
+herrscher approve rule 'deny Bash(sudo*)'
+herrscher session create --name release --agent nova --approvals strict
+herrscher approve list
+herrscher approve allow 3f2a1c04
+herrscher approve deny 3f2a1c04 --reason 'pas avant les notes de version'
+```
+
+`approve rule` sans argument liste ce qui est en vigueur, et `--rm` en retire une, écrite
+exactement comme elle est listée. Les règles valent pour toute la daemon et vivent dans
+`state.json`, à côté des sessions et des hosts. Ce sont des verbes qui les écrivent, et non
+un fichier à recharger, pour la raison qui range déjà les hosts et les horaires au même
+endroit : la daemon tient cet état en mémoire et réécrit le fichier en entier, donc un
+processus séparé qui l'éditerait serait écrasé au tour suivant. En échange, vous ajoutez une
+règle depuis Discord, depuis la TUI et depuis le shell de la même façon, et la question du
+rechargement ne se pose jamais.
+
+Les règles de la daemon comme le mode de la session sont relus **à l'instant de la
+demande**, donc une règle ajoutée pendant qu'une session tourne lie son tout prochain appel
+d'outil.
+
+`approve list` imprime une demande en attente par ligne : id, session, outil, sujet, âge, la
+plus vieille d'abord. `allow` et `deny` prennent cet id en argument nu. Le `--reason` d'un
+refus n'est pas une ligne de log, c'est la phrase que le modèle lit.
+
+Où la question apparaît regarde la passerelle. Une passerelle qui route des menus (Discord
+le fait) en reçoit un vrai, deux choix, et le clic revient comme réponse. Les autres
+reçoivent la forme texte vers laquelle `contracts` dégrade, à laquelle vous répondez par
+`approve allow <id>` comme à n'importe quel verbe.
+
+`--approvals` fixe la posture d'une session à sa création, et
+`approve mode <session> <ask|bypass|strict>` la change ensuite. Un avertissement accompagne
+ce drapeau : une session créée **sans agent** n'est jamais matérialisée, donc rien n'écrit
+le hook, et un mode autre que `bypass` n'y applique rien du tout. `session create` le dit
+dans sa réponse plutôt que de le laisser découvrir au premier appel d'outil sur lequel
+personne n'a été consulté.
+
+## Le hook, pas la lecture du flux
+
+La daemon lit déjà tout ce que la CLI du backend renvoie en flux, événements `tool_use`
+compris. Décider à partir de ceux-là est tentant et ne marche pas : l'événement dit qu'un
+appel **a été décidé**, pas qu'il est sur le point d'avoir lieu, et il arrive sur un flux que
+la daemon ne peut que regarder. Il détecte. Il n'empêche pas.
+
+Le hook `PreToolUse` de Claude Code est l'autre forme. La CLI du fournisseur le lance *avant*
+l'appel, l'attend, et lit un verdict sur sa sortie standard. Les réglages d'une session
+gagnent donc une entrée :
+
+```text
+"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
+  {"type": "command", "command": "'/chemin/vers/herrscher' approve hook", "timeout": 900}
+]}]}
+```
+
+Elle est ajoutée au `.claude/settings.json` au moment où l'agent est matérialisé dans le
+worktree, plutôt que rangée dans le home de l'agent. Le binaire qu'elle nomme appartient à la
+machine où la session tourne, et un home ne sait pas quelle machine ce sera : en local c'est
+le binaire de la daemon elle-même, sur un [host](/fr/architecture/remote) c'est herrscher
+d'en face, au chemin avec lequel le bridge est lancé. Le chemin est quoté pour le shell,
+puisqu'un chemin de binaire peut porter une espace et que chaque appel d'outil de la session
+échouerait dessus.
+
+Ajouter plutôt que réécrire compte aussi : une session qui ne veut pas de hook, ce sont les
+réglages que herrscher avait déjà écrits, intacts. `--approvals bypass` est exactement cela.
+Pas de hook, pas de sous-processus, pas d'aller-retour, c'est-à-dire le comportement qui
+existait avant cette page.
+
+La chaîne, une fois qu'elle part :
+
+```text
+claude, dans le worktree
+  │  la charge PreToolUse sur stdin, bloquant
+  ▼
+herrscher approve hook            ← un processus court, ici ou sur un host
+  │  un argv neutre sur la socket de commande
+  ▼
+daemon : le broker d'approbation
+  ├─ allow / deny  →  répondu sur place, personne n'est réveillé
+  └─ ask           →  enregistré, diffusé aux passerelles de la session, attendu
+```
+
+Le hook apprend pour quelle session il parle par `HERRSCHER_SESSION`, que le superviseur pose
+dans l'environnement du bridge : l'identifiant de session d'une CLI vendor est le sien, et la
+daemon n'en sait rien. La socket qu'il compose est celle que `herrscher <verbe>` utilise déjà
+depuis l'intérieur d'une session, donc une session sur un host joint sa daemon par le forward
+ssh ouvert pour elle, sans une ligne de plus.
+
+## L'échelle de sévérité
+
+Une règle tient sur une ligne : `<allow|ask|deny> <Outil>`, ou
+`<allow|ask|deny> <Outil>(<glob>)`. L'outil `*` désigne n'importe quel outil, et un motif
+vide n'importe quel sujet. Dans un glob, `*` vaut n'importe quelle suite de caractères,
+séparateurs compris, et `?` exactement un.
+
+Le sujet est la partie d'un appel qu'un motif regarde, et laquelle dépend de l'outil :
+
+| Outil | Sujet |
+|---|---|
+| `Bash` | la ligne de commande |
+| `Edit`, `Write`, `Read` | le chemin du fichier |
+| `NotebookEdit` | le chemin du notebook, sinon celui du fichier |
+| `WebFetch` | l'url |
+| `WebSearch` | la requête |
+| tout autre outil | vide, donc seul un motif vide le vise |
+
+Les décisions tiennent sur une échelle : **`allow < ask < deny`**. Chaque règle qui
+correspond vote, et le vote le plus strict gagne. L'ordre ne veut rien dire du tout : un
+`deny` n'est pas annulé par un `allow` écrit après lui, et un `allow` n'est pas sauvé par sa
+position non plus. Aucune règle qui correspond, c'est `allow`, c'est-à-dire ce que herrscher
+faisait avant que les approbations existent et ce qu'une installation existante garde au
+premier démarrage. La fonctionnalité est opt-in par construction.
+
+Cette échelle est ce qui rend la fusion triviale. Les règles propres à un agent, une par
+ligne dans `<home>/APPROVALS`, à côté de ses fichiers `TAGS`, `backend`, `cmd` et `host`,
+sont **concaténées** à celles de la daemon. Pas d'algorithme de fusion, pas de table de
+précédence, et aucun cas à traiter où un agent élargirait ce que l'opérateur a resserré :
+ajouter à un ensemble dont le membre le plus strict gagne ne peut jamais qu'élever un
+verdict. La forme rend le mauvais cas irreprésentable, ce qui vaut mieux qu'une vérification
+qui doit être juste.
+
+Un commentaire `#` ou une ligne vide est ignoré. Une ligne qui ne se lit pas est signalée sur
+la sortie standard d'erreur de la daemon, et les règles autour d'elle s'appliquent quand
+même : une faute de frappe ne doit pas faire tomber en silence les règles à côté desquelles
+elle était posée.
+
+Le mode de la session est replié en dernier :
+
+| Mode | Ce qu'il fait |
+|---|---|
+| `ask` | le verdict de la politique, et ce que fait un mode non défini |
+| `bypass` | plus rien n'est jamais demandé, et la session ne porte aucun hook |
+| `strict` | tout ce qu'aucune règle n'autorise explicitement devient une demande |
+
+`strict` est la posture pour une session à laquelle on ne fait pas encore confiance : un
+outil inconnu, une commande non listée, un appel MCP pour lequel personne n'a écrit de règle,
+tout cela remonte jusqu'à vous. À noter : passer une session `bypass` en `ask` ou `strict`
+est bien honoré côté daemon et n'applique toujours rien, puisque cette session a été
+matérialisée sans hook. `approve mode` le dit dans sa réponse. Recréez la session pour que le
+mode morde.
+
+## Ce que le modèle lit
+
+Un refus n'est ni une erreur ni un plantage. Le hook répond `deny` avec un motif, la CLI du
+fournisseur rend ce motif au modèle comme résultat de l'outil, et le tour continue : l'agent
+lit pourquoi, le dit, et fait autre chose. Rien ne reste en vol.
+
+```text
+herrscher: Bash(git push origin master) was denied by policy
+herrscher: the operator refused: pas avant les notes de version
+herrscher: nobody answered within 5m0s, so Bash(git push origin master) was denied
+```
+
+Le troisième est le fait qu'il faut dire franchement : **personne qui répond vaut refus**,
+après une attente bornée. Cinq minutes par défaut, lues dans `approvalTimeout` de
+`state.json` à chaque demande. Assez long pour revenir jusqu'à un clavier, assez court pour
+qu'un tour parti à 3h du matin ne tienne pas encore une session au petit déjeuner. Une
+demande que personne n'a même pu voir attend la même horloge et est refusée pareil, ce qui
+est la même réponse sur un calendrier plus lent.
+
+Une attente de plus de **quinze minutes** est un piège, et la daemon prévient à chaque demande
+qui dépasserait. Quinze minutes, c'est ce que la CLI du fournisseur accorde au hook, et
+passé ce délai elle cesse d'attendre et **exécute l'appel d'outil**, pendant que la demande
+figure toujours comme en attente et que vous croyez toujours qu'un humain est consulté. C'est
+une autorisation silencieuse, le seul aboutissement que cette fonctionnalité existe pour
+éviter. Elle est signalée et non plafonnée : l'attente est la vôtre, et une attente
+discrètement raccourcie pour tenir dans celle du fournisseur serait sa propre surprise.
+
+Le sujet d'une question est du texte que le modèle a écrit, donc il est aplati sur une ligne
+et tronqué avant que quoi que ce soit ne le rende dans un menu de chat ou un terminal. La
+valeur d'un choix, elle, ne porte que l'identifiant de la demande.
+
+L'échec, lui, penche dans l'autre sens, et c'est délibéré. Chaque défaillance interne du hook
+**autorise** l'appel, écrit une note sur la sortie d'erreur qui nomme ce qui a lâché, et sort
+avec le code 0. Une charge illisible, une charge pour un autre événement, une charge qui ne
+nomme aucun outil, un `HERRSCHER_SESSION` absent, aucune daemon à l'écoute sur la socket, une
+daemon qui n'a pas su répondre, une réponse qui ne se lit pas : les sept autorisent et les
+sept le disent. Un code de sortie non nul se lit chez Claude Code comme un hook qui a planté,
+ce qu'aucun de ces cas ne veut dire, et un hook qui refuserait faute de joindre une daemon
+casserait un `claude` lancé à la main dans un worktree matérialisé, où aucune daemon ne
+surveille quoi que ce soit.
+
+## Garde-fou, pas bac à sable
+
+Le hook est appliqué par la CLI du fournisseur, avant que l'appel ne s'exécute, donc le
+modèle ne peut pas s'en tirer par la parole dans le tour où il est. C'est toute la garantie,
+et il vaut mieux être précis sur l'endroit où elle s'arrête.
+
+L'agent a un shell dans le worktree. `.claude/settings.json` est un fichier de ce worktree.
+C'est le fichier qui déclare le hook. Un agent qui le voudrait le réécrirait. Les
+approbations sont un garde-fou contre l'erreur, pas une frontière contre la malveillance, et
+les lire comme un bac à sable serait les lire pour ce qu'elles ne sont pas.
+
+La vraie frontière est ailleurs, et elle existe déjà : une session sur un
+[host](/fr/architecture/remote), sous un compte restreint, sur une machine qui n'a pas les
+clés. Deux faits plus petits se posent à côté. La socket de commande est en `0600`, donc
+répondre à une approbation demande déjà d'être l'utilisateur qui fait tourner la daemon, ou
+d'avoir traversé son ssh. Et sur un host, la socket renvoyée hérite des droits de cette
+session ssh.
+
+Le côté opérateur, verbe par verbe, est dans la [référence CLI](/fr/guide/cli).

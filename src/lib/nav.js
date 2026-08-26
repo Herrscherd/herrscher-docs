@@ -74,7 +74,8 @@ export const sections = [
 			{ slug: 'architecture/learning', fr: 'Apprentissage', en: 'Learning' },
 			{ slug: 'architecture/proactive', fr: 'Agents proactifs', en: 'Proactive agents' },
 			{ slug: 'architecture/transport', fr: 'Transport distribué', en: 'Distributed transport' },
-			{ slug: 'architecture/remote', fr: 'Exécution distante', en: 'Remote execution' }
+			{ slug: 'architecture/remote', fr: 'Exécution distante', en: 'Remote execution' },
+			{ slug: 'architecture/approvals', fr: 'Approbations', en: 'Approvals' }
 		]
 	},
 	{

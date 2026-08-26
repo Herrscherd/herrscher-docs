@@ -39,6 +39,10 @@ herrscher agent list
 - `--host` (`host:`) est la **machine où tournent les sessions de cet agent** par défaut,
   gardée dans `<home>/host`. Un `session create --host` gagne quand même : c'est un
   défaut, pas une règle. Voir [Exécution distante](/fr/architecture/remote).
+- `APPROVALS` est un fichier et non un flag : une règle par ligne dans le home,
+  **concaténée** aux règles du daemon à chaque appel d'outil. La correspondance la plus
+  stricte gagne, donc un agent ne peut que **resserrer** la politique du daemon, jamais
+  l'élargir. Voir [Approbations](/fr/architecture/approvals).
 
 ### Substitution `{{WORKTREE}}`
 
