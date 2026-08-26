@@ -11,6 +11,7 @@
 | `session <create\|close\|list\|who> [flags]` | Manage sessions. |
 | `agent <create\|list> [flags]` | Manage durable companion agents. |
 | `host <add\|list\|check\|provision\|rm> [flags]` | Manage the machines a session can run on. |
+| `approve <list\|allow\|deny\|rule\|mode> [flags]` | Answer, and pre-decide, what a session's tool calls may do. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Manage the daemon as a native OS service. |
 
 The host **self-management verbs** — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
@@ -101,7 +102,7 @@ herrscher session <create|close|list|who>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]
-    [--shared] [--agent NAME] [--host NAME] [--force]
+    [--shared] [--agent NAME] [--host NAME] [--approvals MODE] [--force]
 ```
 
 | Subcommand | Effect |
@@ -124,6 +125,7 @@ herrscher session <create|close|list|who>
 | `--shared` | Skip the worktree; run in the main checkout. |
 | `--agent NAME` | Provision from a durable companion agent (needs an isolated worktree). |
 | `--host NAME` | Run the session on a registered machine (see `host list`). Empty or `local` is this one. |
+| `--approvals MODE` | Approval stance for this session: `ask` (the default), `bypass`, `strict`. See [Approvals](/en/architecture/approvals). |
 | `--force` | On `close`, delete a worktree with uncommitted work. |
 
 See [Session lifecycle](/en/architecture/session-lifecycle) for the state machine and the `project:` / `clone:` / `shared:` / `agent:` semantics.
@@ -289,6 +291,50 @@ memory and rewrites the state file whole. A separate process writing that file d
 would be overwritten by the next turn, so the verbs are relayed rather than
 re-implemented, and with no daemon listening the CLI reports the verb as unknown, the
 same way it does for every other daemon-only verb.
+
+## `approve`
+
+Decide in advance what a session's tool calls may do, and answer the ones that stopped to
+ask. What the rules mean, and where the guarantee stops, is on
+[Approvals](/en/architecture/approvals); this is the operator surface.
+
+```text
+herrscher approve <list|allow|deny|rule|mode> [flags]
+```
+
+| Subcommand | Flags | Effect |
+|------------|-------|--------|
+| `list` | | One row per waiting request: id, session, tool, subject, age. Oldest first. |
+| `allow` | `<id>` | Let a waiting call run. |
+| `deny` | `<id> [--reason '…']` | Refuse it. The reason is what the model reads, not a log line. |
+| `rule` | `[<rule>] [--rm <rule>]` | Add a rule, remove one with `--rm`, or list them with no argument. |
+| `mode` | `<session> <ask\|bypass\|strict>` | Change one session's stance. |
+
+A rule is `<allow|ask|deny> <Tool>` or `<allow|ask|deny> <Tool>(<glob>)`, so
+`ask Bash(git push*)`, `deny Bash(sudo*)`, `ask WebFetch`. The tool `*` is any tool, an
+empty pattern is any subject, and the strictest matching rule wins whatever order they were
+written in. `--rm` wants the rule spelled exactly as `rule` lists it. With no rule at all,
+everything is allowed, which is how herrscher behaved before approvals existed.
+
+```text
+herrscher approve rule 'ask Bash(git push*)'
+herrscher approve list
+herrscher approve deny 3f2a1c04 --reason 'not before the release notes'
+herrscher approve mode api strict
+```
+
+`allow` and `deny` take the id as a bare argument, so they read the way you would say them.
+A request that already timed out, or that somebody else answered, is refused by name rather
+than silently accepted. On a gateway that routes menus the same two answers are a click.
+
+`approve mode` is honoured immediately by the daemon, but a session created with
+`--approvals bypass` carries no hook at all, so there is nothing for a later mode to switch
+on. The verb says so in its reply: recreate the session for the mode to bite.
+
+Two more verbs exist and are not for you: `approve hook` reads a `PreToolUse` payload on
+stdin and writes the vendor's answer, and `approve ask` is what it calls on the daemon. They
+go through the same registry as everything else, which is what gets them relayed over the
+command socket for free, from this machine or from a [host](/en/architecture/remote).
 
 ## `service`
 
