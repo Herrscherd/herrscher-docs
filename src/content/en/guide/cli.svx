@@ -336,6 +336,39 @@ stdin and writes the vendor's answer, and `approve ask` is what it calls on the 
 go through the same registry as everything else, which is what gets them relayed over the
 command socket for free, from this machine or from a [host](/en/architecture/remote).
 
+## `role`
+
+Say who may run what. What the roles mean, where a principal comes from and where the
+guarantee stops is on [Authorization](/en/architecture/authorization); this is the operator
+surface.
+
+```text
+herrscher role <list|grant|revoke|show> [flags]
+```
+
+| Subcommand | Flags | Effect |
+|------------|-------|--------|
+| `list` | | Who holds which role, and the roles you can grant. |
+| `grant` | `<principal> <role> [--label '…']` | Grant a role. Also takes `--principal` and `--role`. |
+| `revoke` | `<principal>` | Take it back. The principal becomes an `observer` again. |
+| `show` | `<principal>` | The role held, and what it runs. |
+
+```text
+herrscher role grant discord:1234 operator --label leo
+herrscher role list
+herrscher role revoke discord:1234
+```
+
+The principal is written the way a refusal spells it, `discord:1234` for instance, and
+`--label` is a readable name for `role list` that decides nothing. The grantable roles are
+`owner`, `operator` and `observer`. `agent` is not one of them, it is what a session holds by
+being a session, and neither `local` nor `session:*` can be granted, since the door already
+answers them.
+
+While the table is empty the daemon decides nothing about humans. The first grant ends that
+for everyone at once: from it on, every account without a role is an `observer`. `role grant`
+and `role list` say so while it is still repairable, so name the others before they find out.
+
 ## `service`
 
 Manage the daemon as a native OS service.

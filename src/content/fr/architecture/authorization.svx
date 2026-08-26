@@ -1,0 +1,179 @@
+# Autorisation
+
+Les [approbations](/fr/architecture/approvals) répondent à « cet appel d'outil a-t-il le
+droit d'avoir lieu ». L'**autorisation** répond à une autre question, posée plus tôt : cet
+appelant-là a-t-il le droit de lancer ce verbe. Longtemps la réponse était la même pour tout
+le monde. Qui joignait la daemon joignait tous ses verbes, l'humain sur une passerelle comme
+l'agent dans son worktree, et `session close` était à un message de n'importe qui pouvait
+écrire dans le salon.
+
+## Personne ne déclare qui il est
+
+Le principal ne voyage pas dans la demande. Il est déduit de la porte par laquelle elle
+arrive :
+
+| Porte | Principal | Rôle |
+|---|---|---|
+| la socket opérateur de la daemon | `local` | `owner`, toujours |
+| la socket de commande d'une session | `session:<nom>` | `agent`, toujours |
+| une passerelle | `<passerelle>:<compte>`, par exemple `discord:1234` | ce que la table dit |
+
+C'est la seule construction qui tienne en local. L'agent et la daemon partagent un uid : tout
+secret que l'agent peut lire, il peut le rejouer, et tout en-tête qu'il peut écrire, il peut
+l'écrire faux. L'endroit où sa connexion atterrit est la seule chose de l'appel qu'il ne
+choisit pas. Ouvrir la socket opérateur demande déjà l'uid de la daemon, donc y arriver est
+la preuve : qui le peut peut aussi relire l'état, le réécrire et relancer le binaire, et lui
+demander une preuve de plus serait du théâtre.
+
+Une passerelle, elle, nomme un humain, parce qu'elle est le seul côté qui le sait. Elle pose
+`contracts.WithPrincipal(ctx, "discord:1234")` sur le contexte de l'interaction et n'en fait
+rien d'autre : elle ne lit aucun rôle, n'anticipe aucun refus, et ne décide rien. Le noyau
+décide.
+
+Une passerelle qui réclamerait `local` ou `session:quelque-chose` n'est pas crue. Sa chaîne
+est renommée en `unverified:<ce qu'elle a dit>`, ce qui la fait atterrir sur un principal
+sans attribution, donc sur `observer` dès qu'un rôle existe, au lieu de l'autorité qu'elle
+demandait. La marque que le noyau se pose à lui-même vit sur une clé de contexte non exportée,
+qu'aucun plugin ne peut atteindre.
+
+## Quatre rôles
+
+| Rôle | Ce qu'il lance |
+|---|---|
+| `owner` | tout, la famille `role` comprise |
+| `operator` | tout sauf `role` |
+| `observer` | ce qui lit : `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
+| `agent` | ce que le bloc de capacités promet déjà à une session |
+
+Les quatre sont définis dans le binaire et ne se configurent pas. Ce qu'un modèle de rôles
+achète, c'est de nommer un jeu de droits, pas d'inventer un langage pour en décrire de
+nouveaux. Ce qu'un opérateur configure, c'est qui tient lequel.
+
+`operator` est `owner` moins `role`, et cette soustraction est tout l'intérêt du rôle : un
+délégué qui peut s'attribuer `owner` n'est pas un délégué. C'est la différence entre déléguer
+et abdiquer.
+
+Les deux premiers sont des listes de refus, les deux derniers des listes d'autorisation, et
+ce n'est pas une question de style. Un rôle fait pour tenir la daemon ne doit pas avoir à être
+prévenu de chaque verbe ajouté. Un rôle fait pour être borné ne doit pas hériter d'un verbe
+qu'une version ultérieure ajoute, déjà permis avant que quiconque y ait réfléchi.
+
+Le refus gagne sur l'autorisation. C'est pour ça que la liste de refus de `agent` épelle
+`approve list`, `approve allow`, `approve deny`, `approve rule`, `approve mode` au lieu
+d'écrire `approve *` : le motif de famille emporterait `approve ask` avec lui, c'est-à-dire
+le seul verbe `approve` qu'une session doit pouvoir atteindre pour qu'un hook demande quoi que
+ce soit. Un verbe `approve` ajouté plus tard reste refusé quand même, puisqu'il n'atteint
+aucune entrée de la liste d'autorisation, et qu'une liste d'autorisation refuse ce qu'elle ne
+nomme pas.
+
+## Rien ne change avant la première attribution
+
+Une table vide n'est pas un rôle qui n'autorise rien. C'est l'absence de décision : la daemon
+ne décide rien des humains, et les règles propres à chaque passerelle tiennent seules, comme
+avant. Une mise à jour ne change donc rien pour personne.
+
+La première attribution met fin à ça pour tout le monde d'un coup. À partir d'elle, tout
+compte sans rôle est `observer`. Le verbe le dit, une fois, au moment où c'est encore
+réparable :
+
+```text
+herrscher role grant discord:1234 operator --label leo
+herrscher role list
+herrscher role show discord:1234
+herrscher role revoke discord:1234
+```
+
+L'orthographe du principal, vous n'avez pas à la deviner : un refus l'épelle.
+
+```text
+herrscher: `session close` needs the `operator` role, and discord:1234 has `observer`
+```
+
+Un refus adressé à un humain nomme le plus petit rôle qui ferait passer le verbe, donc un
+opérateur apprend quoi attribuer et pas seulement ce qui a été refusé.
+
+`local` et `session:*` ne s'attribuent pas. La porte y répond déjà, et l'écrire dans la table
+serait enregistrer une prétention que personne ne lit. `agent` non plus ne s'attribue pas :
+une session le tient en étant une session. Un nom de rôle que herrscher ne définit pas
+retombe sur `observer` et le dit une fois sur la sortie d'erreur de la daemon, parce qu'une
+faute de frappe qui devient en silence une permission est une permission que personne ne sait
+expliquer.
+
+## Une session atteint son propre sous-arbre
+
+Le rôle dit quels verbes. La portée dit sur quelle session.
+
+`session send`, `session log`, `session who`, `approve ask`, `schedule add` et les autres
+verbes qui nomment une session existante sont bornés pour un principal de session : elle
+s'atteint elle-même, et elle atteint les sessions qu'elle a déléguées. Rien d'autre.
+
+```text
+herrscher: `session log` names session "api", and you are session "revue".
+A session reaches itself and the sessions it delegated, nothing else.
+```
+
+Quel argument nomme une session est une table, verbe par verbe, et pas une règle sur les noms
+de flags, parce que les noms de flags mentent : `host add --name` nomme un host et
+`schedule add --name` nomme un horaire, tandis que `schedule add --session` est celui qui
+nomme une session. Une règle qui borderait tous les `--name` refuserait les mauvais verbes et
+laisserait passer le bon. Les paires qui ressemblent à une session sans en être une sont
+listées elles aussi, plutôt qu'omises, pour qu'un test de couverture sache distinguer une
+décision d'un oubli.
+
+La portée ne borne que les sessions. Un humain qui opère depuis une passerelle n'est confiné
+à aucun sous-arbre : son rôle est déjà la réponse.
+
+## Ce que l'agent en lit
+
+Le bloc `<capabilities>` injecté dans chaque tour est filtré par le rôle `agent`. Ce n'est
+pas de la politesse. Une liste non filtrée est un prompt qui promet `host add` et
+`approve rule` à quelque chose qui se les verra refuser, et un modèle qui lit un refus après
+qu'on lui a annoncé un succès n'en conclut pas « pas le droit », il en conclut « cassé » et
+contourne. La liste doit être la vérité pour son lecteur.
+
+Un refus adressé à un agent est écrit pour être lu comme un résultat d'outil : il dit quoi
+faire ensuite, au lieu de nommer un rôle que le modèle ne peut pas obtenir.
+
+`session create` est refusé à une session, et ça vaut la peine d'être explicité, parce que ça
+se lit comme un refus de déléguer et que ce n'en est pas un. Une session ouverte depuis un
+argv porte les drapeaux que cet argv a choisis : sans `--agent`, rien ne matérialise le hook
+d'approbation, et `--approvals bypass` le dit tout haut. L'un comme l'autre donnent à l'agent
+une seconde session où sa propre politique ne s'applique pas, ce qui rendrait décoratif tout
+le reste. Ce qui reste ouvert, c'est le trailer :
+
+```text
+⟢ delegate: nova, reprendre la migration des index
+```
+
+Il passe par le coordinateur, qui prend un agent enregistré et la commande de cet agent, donc
+la session ouverte est policée exactement comme celle qui l'a demandée. Le refus le dit à
+l'agent plutôt que de le laisser buter sur une porte fermée à côté d'une porte ouverte.
+
+## Une seule porte
+
+Tous les chemins côté daemon passent par `hub.Dispatch`, et `hub.Dispatch` commence par
+autoriser. La socket opérateur, chaque socket de session, chaque passerelle : une seule
+fonction à avoir juste, et une décision qu'un test peut exercer sans daemon vivante, puisque
+la partie qui décide est pure.
+
+Un verbe qui n'existe pas n'est pas refusé ici. Il ressort comme la faute de frappe qu'il est,
+parce que répondre « vous n'avez pas le droit » à quelque chose qui n'existe pas envoie un
+opérateur chercher une permission au lieu d'une coquille.
+
+## Ce que ce n'est pas
+
+La couture typée ne passe pas par cette porte, et c'est délibéré. Un message mentionnant le
+bot, un clic dans un menu, une délégation : tout ça rejoint le noyau par `Create`, `Submit`,
+`Pick`, qui ne consultent aucun principal. L'autorisation borne des **verbes**, pas une
+conversation. Quelqu'un qui a le droit de parler à une passerelle peut toujours demander en
+français à un agent de faire quelque chose ; son rôle décide des verbes `herrscher` qu'il
+peut lancer, et la liste d'autorisation de la passerelle décide s'il peut lui parler du tout.
+Ce sont deux questions, et il faut les deux réponses.
+
+Comme les approbations, ce n'est pas non plus un bac à sable contre un agent malveillant. En
+local, l'agent et la daemon partagent un uid, et ce qui est vrai pour le hook l'est ici. La
+vraie frontière est ailleurs et existe déjà : une session sur un
+[host](/fr/architecture/remote), sous un compte restreint, sur une machine qui n'a pas les
+clés.
+
+La surface opérateur, verbe par verbe, est dans la [référence CLI](/fr/guide/cli).
