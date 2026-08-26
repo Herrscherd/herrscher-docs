@@ -67,6 +67,11 @@ daemon's own binary, on a [host](/en/architecture/remote) it is herrscher over t
 path the bridge is launched with. The path is shell-quoted, since a binary path may hold a
 space and every tool call in the session would fail on it.
 
+That file is also the whole of the reach. `PreToolUse` is Claude Code's, and another backend
+reads its own configuration and knows nothing about it, so a Codex or a Cursor session in the
+same run is decided by nothing and never asks. A rule is not a fleet-wide setting: it binds
+the Claude sessions herrscher started, and them alone.
+
 Adding rather than rewriting matters too: a session that wants no hook is the settings
 herrscher already wrote, untouched. `--approvals bypass` is exactly that. No hook, no
 subprocess, no round trip, which is the behaviour that existed before this page did.

@@ -72,6 +72,11 @@ d'en face, au chemin avec lequel le bridge est lancé. Le chemin est quoté pour
 puisqu'un chemin de binaire peut porter une espace et que chaque appel d'outil de la session
 échouerait dessus.
 
+Ce fichier est aussi toute la portée. `PreToolUse` appartient à Claude Code, et un autre
+backend lit sa propre configuration sans rien en savoir : une session Codex ou Cursor du même
+run n'est décidée par rien et ne demande jamais. Une règle n'est pas un réglage de flotte,
+elle engage les sessions Claude que herrscher a lancées, et elles seules.
+
 Ajouter plutôt que réécrire compte aussi : une session qui ne veut pas de hook, ce sont les
 réglages que herrscher avait déjà écrits, intacts. `--approvals bypass` est exactement cela.
 Pas de hook, pas de sous-processus, pas d'aller-retour, c'est-à-dire le comportement qui
