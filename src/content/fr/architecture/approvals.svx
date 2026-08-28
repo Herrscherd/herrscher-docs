@@ -41,11 +41,13 @@ reçoivent la forme texte vers laquelle `contracts` dégrade, à laquelle vous r
 `approve allow <id>` comme à n'importe quel verbe.
 
 `--approvals` fixe la posture d'une session à sa création, et
-`approve mode <session> <ask|bypass|strict>` la change ensuite. Un avertissement accompagne
-ce drapeau : une session créée **sans agent** n'est jamais matérialisée, donc rien n'écrit
-le hook, et un mode autre que `bypass` n'y applique rien du tout. `session create` le dit
-dans sa réponse plutôt que de le laisser découvrir au premier appel d'outil sur lequel
-personne n'a été consulté.
+`approve mode <session> <ask|bypass|strict>` la change ensuite. Un mode qui ne mordra pas est
+annoncé dans la réponse de `session create`, plutôt que laissé à découvrir au premier appel
+d'outil sur lequel personne n'a été consulté. Quatre situations produisent cet
+avertissement : un backend qui n'arbitre rien, une session partagée donc sans worktree isolé
+à garder, une session distante et sans agent donc sans canal de matérialisation, et une
+daemon construite sans moyen de savoir ce que ses backends tiennent. La session est créée
+quand même et le mode reste enregistré : ce qui est refusé, c'est le silence.
 
 ## Le hook, pas la lecture du flux
 
@@ -64,18 +66,36 @@ gagnent donc une entrée :
 ]}]}
 ```
 
-Elle est ajoutée au `.claude/settings.json` au moment où l'agent est matérialisé dans le
-worktree, plutôt que rangée dans le home de l'agent. Le binaire qu'elle nomme appartient à la
+Elle est ajoutée au `.claude/settings.local.json` du worktree, plutôt que rangée dans le
+home de l'agent. Ce fichier-là et pas `settings.json` : le worktree est taillé sur la pointe
+du projet, où `settings.json` peut être un fichier suivi par git, et l'écrire modifierait le
+dépôt de l'opérateur. Une session **sans agent** reçoit désormais ce hook comme les autres,
+puisque le poser ne demande plus de matérialiser un agent. Le binaire qu'elle nomme appartient à la
 machine où la session tourne, et un home ne sait pas quelle machine ce sera : en local c'est
 le binaire de la daemon elle-même, sur un [host](/fr/architecture/remote) c'est herrscher
 d'en face, au chemin avec lequel le bridge est lancé. Le chemin est quoté pour le shell,
 puisqu'un chemin de binaire peut porter une espace et que chaque appel d'outil de la session
 échouerait dessus.
 
-Ce fichier est aussi toute la portée. `PreToolUse` appartient à Claude Code, et un autre
-backend lit sa propre configuration sans rien en savoir : une session Codex ou Cursor du même
-run n'est décidée par rien et ne demande jamais. Une règle n'est pas un réglage de flotte,
-elle engage les sessions Claude que herrscher a lancées, et elles seules.
+`PreToolUse` appartient à Claude Code, et chaque backend arbitre par son propre canal ou pas
+du tout. C'est le manifeste du backend qui le déclare, lu par l'hôte avant qu'aucune session
+n'existe : annoncer à la création si le mode demandé mordra ne peut pas demander de lancer un
+CLI vendeur pour une session qui n'a pas commencé.
+
+| Backend | Canal | Portée |
+| --- | --- | --- |
+| Claude Code | le hook `PreToolUse` ci-dessus | une décision par appel d'outil |
+| Codex | les requêtes d'approbation de l'app-server | une décision par commande et par patch |
+| Cursor | aucun | rien, et il le dit |
+
+Le backend Codex démarre l'app-server sous `approval_policy="on-request"` et répond sur l'id
+de chaque requête, avec les mêmes règles et le même contrat d'échec que le hook. Une méthode
+qu'il ne reconnaît pas reçoit quand même une réponse, parce qu'une requête serveur laissée
+sans réponse fige le tour jusqu'à son délai. Le transport `codex exec`, lui, n'a aucun canal
+d'approbation : une session gatée qui y retombe est avertie plutôt que gatée en silence.
+
+Une règle n'est donc pas un réglage de flotte : elle engage les sessions que herrscher a
+lancées sur un backend qui sait l'appliquer.
 
 Ajouter plutôt que réécrire compte aussi : une session qui ne veut pas de hook, ce sont les
 réglages que herrscher avait déjà écrits, intacts. `--approvals bypass` est exactement cela.
@@ -215,7 +235,8 @@ Le hook est appliqué par la CLI du fournisseur, avant que l'appel ne s'exécute
 modèle ne peut pas s'en tirer par la parole dans le tour où il est. C'est toute la garantie,
 et il vaut mieux être précis sur l'endroit où elle s'arrête.
 
-L'agent a un shell dans le worktree. `.claude/settings.json` est un fichier de ce worktree.
+L'agent a un shell dans le worktree. `.claude/settings.local.json` est un fichier de ce
+worktree.
 C'est le fichier qui déclare le hook. Un agent qui le voudrait le réécrirait. Les
 approbations sont un garde-fou contre l'erreur, pas une frontière contre la malveillance, et
 les lire comme un bac à sable serait les lire pour ce qu'elles ne sont pas.

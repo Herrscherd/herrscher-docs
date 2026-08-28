@@ -38,10 +38,13 @@ gets the text form that `contracts` degrades to, and you answer it with `approve
 like any other verb.
 
 `--approvals` sets a session's stance at creation, and
-`approve mode <session> <ask|bypass|strict>` changes it afterwards. One warning comes with
-that flag: a session created **without an agent** is never materialized, so nothing writes
-the hook, and a non-`bypass` mode on it enforces nothing. `session create` says so in its
-reply rather than leaving it to be found out on the first tool call nobody was asked about.
+`approve mode <session> <ask|bypass|strict>` changes it afterwards. A mode that will not bite
+is announced in `session create`'s reply rather than left to be found out on the first tool
+call nobody was asked about. Four situations produce that warning: a backend that enforces
+nothing, a shared session with no isolated worktree to gate, a remote session without an
+agent and so no materialization channel, and a daemon built without a way to tell what its
+backends enforce. The session is created regardless and the mode is still recorded: what is
+refused is the silence.
 
 ## The hook, not the stream
 
@@ -60,17 +63,35 @@ one entry:
 ]}]}
 ```
 
-It is added to `.claude/settings.json` when the agent is materialized into the worktree,
-rather than stored in the agent's home. The binary it names belongs to the machine the
+It is added to the worktree's `.claude/settings.local.json`, rather than stored in the
+agent's home. That file and not `settings.json`: the worktree is cut from the project tip,
+where `settings.json` may be a tracked repo file, and writing there would modify the
+operator's repository. A session created **without an agent** now gets this hook like any
+other, since placing it no longer requires materializing an agent. The binary it names belongs to the machine the
 session runs on, and a home does not know which machine that will be: locally it is the
 daemon's own binary, on a [host](/en/architecture/remote) it is herrscher over there, at the
 path the bridge is launched with. The path is shell-quoted, since a binary path may hold a
 space and every tool call in the session would fail on it.
 
-That file is also the whole of the reach. `PreToolUse` is Claude Code's, and another backend
-reads its own configuration and knows nothing about it, so a Codex or a Cursor session in the
-same run is decided by nothing and never asks. A rule is not a fleet-wide setting: it binds
-the Claude sessions herrscher started, and them alone.
+`PreToolUse` is Claude Code's, and every backend enforces through its own channel or not at
+all. The backend's manifest declares which, read by the host before any session exists:
+saying at create time whether the requested mode will bite cannot require spawning a vendor
+CLI for a session that has not started.
+
+| Backend | Channel | Reach |
+| --- | --- | --- |
+| Claude Code | the `PreToolUse` hook above | one decision per tool call |
+| Codex | the app-server's approval requests | one decision per command and per patch |
+| Cursor | none, and it says so | nothing |
+
+The Codex backend starts the app-server under `approval_policy="on-request"` and answers on
+each request's own id, under the same rules and the same failure contract as the hook. A
+method it does not recognise still gets a response, because a server request left unanswered
+stalls the turn until its deadline. The `codex exec` transport has no approval channel at
+all, so a gated session falling back to it is warned about rather than silently gated.
+
+A rule is therefore not a fleet-wide setting: it binds the sessions herrscher started on a
+backend that can enforce it.
 
 Adding rather than rewriting matters too: a session that wants no hook is the settings
 herrscher already wrote, untouched. `--approvals bypass` is exactly that. No hook, no
@@ -199,7 +220,8 @@ The hook is enforced by the vendor CLI, before the call runs, so the model canno
 way past it inside the turn it is in. That is the whole of the guarantee, and it is worth
 being precise about where it stops.
 
-The agent has a shell in the worktree. `.claude/settings.json` is a file in that worktree.
+The agent has a shell in the worktree. `.claude/settings.local.json` is a file in that
+worktree.
 It is the file that declares the hook. An agent that wanted to could rewrite it. Approvals
 are a guardrail against mistakes, not a boundary against malice, and reading them as a
 sandbox would be reading them as something they are not.
