@@ -14,13 +14,13 @@ Cette page relie [host](/fr/architecture/host), [le flux d'un
 message](/fr/architecture/message-flow) et [le cycle de vie d'une
 session](/fr/architecture/session-lifecycle).
 
-## `serve` — le daemon always-on
+## `serve` : le daemon always-on
 
 `serve` charge l'état, construit le superviseur et le registry de commandes, monte
 le hub multi-gateway, lie chaque gateway et amène les sessions persistées en vie.
 
 Quand `serve` tourne sur un **TTY interactif**, il fait aussi tourner sur le thread
-principal le gateway lié qui implémente la capability `Foreground` — le **terminal
+principal le gateway lié qui implémente la capability `Foreground`, le **terminal
 gateway** in-tree par défaut, un TUI Bubbletea in-process, pair de première classe
 de Discord (le quitter arrête le daemon). `serve` n'importe jamais un frontend
 concret : n'importe quel plugin peut implémenter `Foreground` et remplacer le
@@ -34,7 +34,7 @@ l'argv neutre dans le registry puis réconcilie le live set des sessions. Sur
 `session create`, le superviseur spawne l'enfant bridge dans le worktree de la
 session et le redémarre avec backoff+jitter s'il sort.
 
-## `bridge` — la boucle de runner pure
+## `bridge` : la boucle de runner pure
 
 `bridge` dial la socket de contrôle du hub puis boucle : il lit la prochaine frame,
 appelle le backend, émet les événements et signale `reply{Done:true}`. Il ne fait
@@ -69,8 +69,8 @@ keybindings et gestion de session dans [plugins/terminal](/fr/plugins/terminal).
 
 ## Pour aller plus loin
 
-- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) — création,
+- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) : création,
   worktree, running, close.
-- [plugins/terminal](/fr/plugins/terminal) — le TUI foreground, onglets, keybindings.
-- [Le flux d'un message](/fr/architecture/message-flow) — la mécanique du tour.
-- [host, la composition root](/fr/architecture/host) — `Foreground`, `SessionControl`.
+- [plugins/terminal](/fr/plugins/terminal) : le TUI foreground, onglets, keybindings.
+- [Le flux d'un message](/fr/architecture/message-flow) : la mécanique du tour.
+- [host, la composition root](/fr/architecture/host) : `Foreground`, `SessionControl`.

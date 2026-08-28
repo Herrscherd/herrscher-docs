@@ -11,7 +11,7 @@ passive `Memory` port and, optionally, `Provisioner`.
 | **Role** | Persist and recall a durable knowledge graph; auto-provision the Obsidian vault. |
 | **Category** | Memory (recall / persistence edge). |
 | **Ports implemented** | `Memory` (+ `Provisioner`). |
-| **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional** — auto-provisioned at `~/.herrscher/memory` if unset); `OBSIDIAN_NODE_BUDGET` (per-node Body budget in runes, default 2000, `0` disables). |
+| **Config & env** | `OBSIDIAN_VAULT` (vault path, **optional**, auto-provisioned at `~/.herrscher/memory` if unset); `OBSIDIAN_NODE_BUDGET` (per-node Body budget in runes, default 2000, `0` disables). |
 | **Status** | live. |
 | **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
 
@@ -20,29 +20,29 @@ passive `Memory` port and, optionally, `Provisioner`.
 `Memory` is the persistent-recall port. Implementations store a knowledge graph
 (the Obsidian plugin uses a markdown vault). The host and orchestrator drive only
 these **passive verbs**; the curation behaviour lives above the port (see
-`CurationHook`, implemented by the orchestrator — never by the Memory port, which
+`CurationHook`, implemented by the orchestrator, never by the Memory port, which
 stays passive verbs only). Memory stays **optional**: if no memory plugin is
 compiled in, the bridge just runs transcript-only.
 
 ## Auto-provisioning the vault
 
-Durable memory is an **Obsidian vault** the plugin **auto-provisions** — no manual
+Durable memory is an **Obsidian vault** the plugin **auto-provisions**, with no manual
 setup and no required env var. On first use it creates the vault directory and a
 minimal `.obsidian/` app config, so the folder opens directly as an Obsidian
 vault; existing config is never overwritten. By default it lives at
-**`~/.herrscher/memory`** — outside any session worktree, so it survives worktree
-teardown — and the optional **`OBSIDIAN_VAULT`** env var overrides the location.
+**`~/.herrscher/memory`**, outside any session worktree, so it survives worktree
+teardown, and the optional **`OBSIDIAN_VAULT`** env var overrides the location.
 
 The `Provisioner` is an **optional** Memory capability: ensuring the scope-root
 nodes a `MemoryScope` points at exist before any `Record`/`Recall` runs against
-them. It is deliberately **NOT** part of the Memory port — node-creating
+them. It is deliberately **NOT** part of the Memory port: node-creating
 implementations (the Obsidian vault) satisfy it, and callers type-assert, so a
 remote memory proxy that cannot create roots is simply skipped.
 
 ## The Node / Link / Query / Subgraph model
 
 The contract is storage-neutral: it says **nothing** about files. The Obsidian
-plugin maps `Meta` to frontmatter and `Links` to `[[wikilinks]]` — so an edge is
+plugin maps `Meta` to frontmatter and `Links` to `[[wikilinks]]`, so an edge is
 literally wikilink text in the node body. `Links` appends one; **`Unlink`** (its
 inverse) surgically excises the `[[to|rel]]` token from the body, leaving the rest
 of the human-co-owned note byte-for-byte intact.
@@ -68,7 +68,7 @@ in a graph database. The Obsidian vault is simply the official implementation.
 
 ## Memory scope (shared vs private)
 
-`MemoryScope` (P1) expresses the sharing policy **over the existing graph** — not
+`MemoryScope` (P1) expresses the sharing policy **over the existing graph**, not
 a new port. A game's durable memory hangs under the shared `Project` node (every
 agent of the game recalls it); an agent's learned skills hang under its own
 `Agent` node (private to that agent). Both roots (`projects/<project>/`,
@@ -77,7 +77,7 @@ agent of the game recalls it); an agent's learned skills hang under its own
 
 ## See also
 
-- [Memory (architecture)](/en/architecture/memory) — the vault, scopes, recall.
-- [Learning](/en/architecture/learning) — the write side, consolidation.
-- [The plugin model](/en/plugins/model) — discovery, factories.
-- [Orchestrator](/en/plugins/orchestrator) — who drives recall/record.
+- [Memory (architecture)](/en/architecture/memory): the vault, scopes, recall.
+- [Learning](/en/architecture/learning): the write side, consolidation.
+- [The plugin model](/en/plugins/model): discovery, factories.
+- [Orchestrator](/en/plugins/orchestrator): who drives recall/record.

@@ -16,7 +16,7 @@ Pour le fonctionnement du gateway terminal, voir
 | `Shift+Enter`, `Alt+Enter`, ou un `\` en fin de ligne | Passer à la ligne dans le composer au lieu d'envoyer. |
 | `↑` / `↓` | Remonter les prompts déjà envoyés (uniquement sur un composer d'une ligne vide ou déjà en rappel ; sinon ils déplacent le curseur). |
 | `Esc` | Interrompre le tour en cours. Session au repos, il quitte. |
-| `Ctrl+C` | Quitter le TUI — cela **arrête le daemon**. |
+| `Ctrl+C` | Quitter le TUI : cela **arrête le daemon**. |
 
 ## Se déplacer
 
@@ -24,7 +24,7 @@ Pour le fonctionnement du gateway terminal, voir
 |--------|--------|
 | `Tab` / `Shift+Tab` | Passer à l'onglet de session suivant / précédent. |
 | `PgUp` / `PgDn`, molette | Faire défiler le transcript de l'onglet actif. |
-| `Alt+↑` / `Alt+↓` | Sauter de **tour** en tour — l'unité dans laquelle on lit vraiment. |
+| `Alt+↑` / `Alt+↓` | Sauter de **tour** en tour, l'unité dans laquelle on lit vraiment. |
 | `Ctrl+S` | Chercher dans le transcript. Dans la recherche : `Enter` ou `Ctrl+N` occurrence suivante, `Ctrl+P` précédente, `Esc` ferme. |
 | `Ctrl+T` | Replier / déplier les tours entiers. |
 | `Ctrl+F` | Replier / déplier les blocs de code. |
@@ -33,7 +33,7 @@ Pour le fonctionnement du gateway terminal, voir
 ## Récupérer le texte
 
 Le transcript vit sur l'écran alterné et la fenêtre capture la souris pour que la
-molette puisse le faire défiler — ce qui est exactement ce qui prive votre
+molette puisse le faire défiler, ce qui est exactement ce qui prive votre
 terminal de sa propre sélection au clic-glissé. Il y a deux réponses, et elles
 échouent à des endroits différents :
 
@@ -41,8 +41,8 @@ terminal de sa propre sélection au clic-glissé. Il y a deux réponses, et elle
 |--------|--------|
 | `Alt+Y` | Copier la **dernière réponse** dans le presse-papier, sans aucune sélection. |
 | `Ctrl+Y` | Copier le **dernier bloc de code**. |
-| `Ctrl+G` | Rendre la souris au terminal, pour que sa sélection fonctionne à nouveau ; une seconde pression la reprend. Tant que la souris est libre, la barre d'état affiche `mouse → terminal` et la molette ne défile plus — utilisez `PgUp`/`PgDn`. |
-| `Shift+glisser` | Sélectionner à la souris sans la libérer — supporté par la plupart des terminaux, mais pas tous, et pas toujours comme son propriétaire l'a configuré. C'est à ça que sert `Ctrl+G`. |
+| `Ctrl+G` | Rendre la souris au terminal, pour que sa sélection fonctionne à nouveau ; une seconde pression la reprend. Tant que la souris est libre, la barre d'état affiche `mouse → terminal` et la molette ne défile plus, utilisez `PgUp`/`PgDn`. |
+| `Shift+glisser` | Sélectionner à la souris sans la libérer, supporté par la plupart des terminaux, mais pas tous, et pas toujours comme son propriétaire l'a configuré. C'est à ça que sert `Ctrl+G`. |
 
 `/copy` fait la même chose depuis le composer, avec une portée plus large :
 
@@ -52,7 +52,7 @@ terminal de sa propre sélection au clic-glissé. Il y a deux réponses, et elle
 /copy all      # tout le transcript de cet onglet
 ```
 
-Seul ce qui a été *dit* est copié — vos messages et les réponses de l'agent. Les
+Seul ce qui a été *dit* est copié : vos messages et les réponses de l'agent. Les
 lignes d'outils, le raisonnement et les coûts sont la fenêtre qui parle de la
 conversation : collés dans une issue, ce n'est que du bruit à enjamber.
 
@@ -92,14 +92,14 @@ le contexte, et laisse tomber le reste.
 
 Le chiffre de contexte est le **prompt vivant**, pas le total facturé du tour.
 Chaque message d'un tour agentique rapporte son propre prompt entier ; les
-additionner, c'est comme ça qu'une jauge finit par annoncer `1252.2k/200k · 100 %`
-— six fenêtres de tokens, dont aucune n'est le contexte. `/usage` écrit les mêmes
+additionner, c'est comme ça qu'une jauge finit par annoncer `1252.2k/200k · 100 %`,
+six fenêtres de tokens, dont aucune n'est le contexte. `/usage` écrit les mêmes
 chiffres en toutes lettres dans le transcript.
 
 ## Les commandes depuis le TUI
 
 Taper `/` ouvre la palette. Les verbes auxquels le TUI répond lui-même sont en
-tête — ils n'ont pas d'autre porte d'entrée, alors que tout verbe du daemon peut
+tête : ils n'ont pas d'autre porte d'entrée, alors que tout verbe du daemon peut
 aussi se taper dans un shell :
 
 ```text

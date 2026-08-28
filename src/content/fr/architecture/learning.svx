@@ -1,7 +1,7 @@
 # Apprentissage (côté écriture)
 
-La [portée mémoire](/fr/architecture/memory) — racine projet partagée et racine agent
-privée — est aussi l'axe d'**écriture**. Par défaut un agent ne fait que *rappeler* la
+La [portée mémoire](/fr/architecture/memory), racine projet partagée et racine agent
+privée, est aussi l'axe d'**écriture**. Par défaut un agent ne fait que *rappeler* la
 mémoire durable ; activer l'**apprentissage** lui permet de la *faire croître* en
 consolidant le travail d'une session en nouveaux nœuds de portée.
 
@@ -17,7 +17,7 @@ l'orchestrateur** :
 
 | Paramètre `session create` | flag bridge | clé config orchestrateur | signification |
 |---|---|---|---|
-| `extractor` | `--extractor NAME` | `memory.extractor` | Nomme un extracteur de curation enregistré — **l'interrupteur qui active l'apprentissage**. |
+| `extractor` | `--extractor NAME` | `memory.extractor` | Nomme un extracteur de curation enregistré, **l'interrupteur qui active l'apprentissage**. |
 | `journal` | `--journal PATH` | `memory.journal` | Le journal d'appels que `Consolidate` lit (relatif au worktree accepté). |
 | `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | Exécute `Consolidate` tous les N tours (`0` = manuel uniquement). |
 
@@ -40,7 +40,7 @@ côté rappel :
 | **Compétences** | racine agent privée `agents/<agent>` | `RecordPrivate` |
 
 `RecordShared` upsert un nœud et le lie sous la racine projet, le rendant visible à
-tout agent du projet. `RecordPrivate` le lie sous la racine agent, le gardant privé —
+tout agent du projet. `RecordPrivate` le lie sous la racine agent, le gardant privé,
 et sans agent dans la portée il **retombe sur le partagé** pour qu'un fait ne soit
 jamais perdu.
 
@@ -105,7 +105,7 @@ décision. `--revoke` arrête la promotion suivante ; il ne défait pas celle qu
 lieu, parce que la copie partagée est un nœud à part entière (à défaire avec
 `memory unlink` et `memory restore`).
 
-## Aucun extracteur par défaut n'est livré — le moat
+## Aucun extracteur par défaut n'est livré : le moat
 
 Les heuristiques qui décident **ce qui vaut la peine d'être retenu** sont la partie
 fermée du moat. Ce dépôt ne câble que le **seam** :
@@ -117,21 +117,21 @@ fermée du moat. Ce dépôt ne câble que le **seam** :
 ## Politique
 
 - **Multi-écrivain.** La mémoire projet partagée est écrite par *chaque* agent du
-  projet — une flotte d'agents co-curate un seul graphe de projet.
+  projet : une flotte d'agents co-curate un seul graphe de projet.
 - **Collision → le partagé gagne.** Si la même clé est à la fois partagée et privée, le
   rappel de portée fait remonter la copie partagée et écarte le doublon privé
   (`mergeSubgraphs`, voir [mémoire](/fr/architecture/memory)).
 - **Idempotent.** `Consolidate` se réexécute tous les N tours sur le même journal, mais
-  un **ensemble `seen`** par session saute les clés déjà persistées — la réexécution
+  un **ensemble `seen`** par session saute les clés déjà persistées, donc la réexécution
   n'ajoute aucun fait/compétence en double, et est un no-op quand rien de nouveau n'est
   extrait.
 
 ## Liens connexes
 
-- [Mémoire & vault](/fr/architecture/memory) — le côté rappel de la même portée.
-- [Plugin orchestrateur](/fr/plugins/orchestrator) — où vivent `Curator`/`Learner` et
+- [Mémoire & vault](/fr/architecture/memory) : le côté rappel de la même portée.
+- [Plugin orchestrateur](/fr/plugins/orchestrator) : où vivent `Curator`/`Learner` et
   où l'extracteur est câblé.
-- [Agents durables](/fr/architecture/durable-agents) — l'agent dont l'apprentissage
+- [Agents durables](/fr/architecture/durable-agents) : l'agent dont l'apprentissage
   fait croître les compétences privées.
 - [Skills cross-backend](/fr/guide/skills) : le moteur qui lit ce que la projection écrit,
   et l'ordre des racines qui décide qui gagne un nom.

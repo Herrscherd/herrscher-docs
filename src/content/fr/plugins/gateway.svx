@@ -5,7 +5,7 @@
 # Gateway (Discord)
 
 Le gateway Discord est le plugin **canal (entrant)** officiel : il ponte Discord
-vers les ports `contracts` et retour. C'est un **smart gateway** — il rend
+vers les ports `contracts` et retour. C'est un **smart gateway** : il rend
 lui-même sa progression live, son accusé et son résumé de coût via DCTL, plutôt
 que de laisser le host poster du texte brut.
 
@@ -16,7 +16,7 @@ que de laisser le host poster du texte brut.
 | **Rôle** | Ponter Discord ⇄ ports : recevoir les mentions du propriétaire, poster les réponses, rendre la progression, binder les slash commands. |
 | **Catégorie** | Gateway (bord entrant). |
 | **Ports implémentés** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`, `CommandSource`, `MessageEditor`. |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis** — l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis**, l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
 | **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
@@ -25,21 +25,21 @@ que de laisser le host poster du texte brut.
 Le gateway est lié à une **personne**, pas à une pièce. Il s'identifie sur le
 websocket Discord avec les deux intents message non privilégiés et n'agit sur un
 message que si le propriétaire configuré @mentionne le bot ou lui répond. Les
-messages des autres ne déclenchent jamais rien — mais les
+messages des autres ne déclenchent jamais rien, mais les
 `DISCORD_CONTEXT_MESSAGES` derniers messages du salon sont lus en REST et
 embarqués dans le tour, pour que l'agent voie toute la conversation.
 
 Le premier ping dans un salon inconnu décide de deux choses :
 
 - **Quel repo.** Nommé dans le message, le travail démarre tout de suite ; nommé
-  de façon ambiguë ou pas du tout, un select menu demande — une seule fois. La
+  de façon ambiguë ou pas du tout, un select menu demande, une seule fois. La
   réponse crée une session qui adopte la conversation, mémorisée dans un
   `discord-router.json` en `0600`.
 - **Où.** Demandez un fil et le travail obtient un fil **privé** : créé depuis le
   salon pour n'y laisser aucune trace, `invitable: false`, avec le propriétaire
   ajouté comme seul membre humain. Dedans, un message simple n'a plus besoin de
   @mention. Si le fil ne peut pas être créé, le travail retombe sur le salon et le
-  dit à voix haute — du travail demandé en privé ne doit jamais atterrir
+  dit à voix haute : du travail demandé en privé ne doit jamais atterrir
   discrètement dans une pièce publique.
 
 Demander un fil marche aussi dans un salon qui a déjà une session : le travail
@@ -48,7 +48,7 @@ répondue quand le salon a été lié, et la reposer pour un travail que
 l'opérateur vient de décrire n'est que de la friction. Le salon garde sa propre
 session pour les pings qui restent dedans.
 
-## Mode support — un fil par ping
+## Mode support : un fil par ping
 
 Tout ce qui précède suppose qu'un salon porte **une** conversation. Dans une pièce
 où arrivent des questions indépendantes, c'est la mauvaise forme : le premier ping
@@ -56,7 +56,7 @@ lie le salon, et tous les suivants tombent sur ce même travail.
 
 `/mode support` change ça. Dans un salon support, chaque ping ouvre un **fil
 public accroché au message**, avec sa propre session, et le salon lui-même n'est
-jamais lié — autant de conversations en parallèle que de pings, chacune routée par
+jamais lié, avec autant de conversations en parallèle que de pings, chacune routée par
 l'identifiant de son fil, sans rien à désambiguïser. Le fil est public exprès : la
 pièce garde une trace lisible de qui a demandé quoi, l'auteur est membre de son
 propre fil sans qu'on l'ajoute, et c'est le seul type de fil qui n'exige pas la
@@ -67,7 +67,7 @@ première réponse est mémorisée sur le salon et tous les fils ouverts ensuite
 héritent. La personne qui ouvre un ticket ne saurait de toute façon souvent pas
 répondre à cette question.
 
-`/mode support` retire aussi la liaison existante du salon — un salon encore lié
+`/mode support` retire aussi la liaison existante du salon : un salon encore lié
 continuerait d'envoyer chaque ping vers cette seule session, et le mode aurait
 l'air de ne rien faire. La session, elle, continue de tourner ; c'est
 `/session close` qui en décide. `/mode normal` remet le salon dans le rang.
@@ -80,9 +80,9 @@ REST, que l'intent ne bride pas.
 
 Pinger le bot **en réponse** à un autre message fait de ce message la demande :
 « regarde ça » sous le rapport de bug de quelqu'un ne dit rien tout seul. Le
-message cité est relu par son id — il arrive vidé comme n'importe quel autre, et
+message cité est relu par son id : il arrive vidé comme n'importe quel autre, et
 c'est ce que l'opérateur a remonté chercher plutôt que quelque chose de récent,
-donc aucune fenêtre d'historique du salon ne l'atteint — puis cité en tête du
+donc aucune fenêtre d'historique du salon ne l'atteint, puis cité en tête du
 tour, juste avant l'instruction qui parle de lui.
 
 Tout ce qui y est accroché suit : ses pièces jointes, et les images à l'intérieur
@@ -90,7 +90,7 @@ de ses **embeds**, là où un bot poste ses captures. Elles arrivent à l'agent
 comme pièces jointes, derrière celles de l'opérateur : l'hôte plafonne le nombre
 de fichiers qu'il télécharge par message, et celles-là ont été choisies
 délibérément. Une image d'embed que Discord n'a pas recopiée sur son propre CDN
-est nommée dans le texte du tour mais pas transmise — la liste blanche de l'hôte
+est nommée dans le texte du tour mais pas transmise : la liste blanche de l'hôte
 la refuserait, et le refus consommerait un créneau de téléchargement.
 
 C'est la même raison qui garde les embeds dans le contexte du salon : un message
@@ -113,7 +113,7 @@ réponse s'ouvre sur la @mention du propriétaire : un tour dure des minutes, et
 réponse est un post simple qui ne notifierait personne.
 
 Le ⏳ est un état, jamais une destination. Il est posé dès que le ping est pris et
-il retombe soit quand le tour répond, soit en ❌ avec la raison postée dessous —
+il retombe soit quand le tour répond, soit en ❌ avec la raison postée dessous :
 un menu de repos que Discord a refusé, une session que le daemon n'a pas pu
 créer. Rien de ce qui marque un ping comme pris n'a le droit de finir en silence.
 
@@ -121,7 +121,7 @@ L'env n'est que le **défaut** : `/verbosity level:<silent|quiet|actions|full>`
 retune la conversation où elle est tapée, et le niveau est retenu là. Il est stocké
 par **conversation** et non par session, parce qu'il décrit la pièce : le même
 opérateur veut la trace live des outils dans son propre fil, et rien que la réponse
-dans un salon que son équipe lit — `DISCORD_VERBOSITY` ne peut dire qu'une seule de
+dans un salon que son équipe lit, et `DISCORD_VERBOSITY` ne peut dire qu'une seule de
 ces deux choses, pour tout le daemon, jusqu'au redémarrage suivant.
 
 ## `/stop` : couper un tour parti trop loin
@@ -137,7 +137,7 @@ La conversation est gardée : le tour est interrompu, pas la session.
 ## Un smart gateway
 
 Un smart gateway implémente `EventSink` : le hub lui fane **chaque** événement de
-tour, et le gateway rend le flux live lui-même — message de progression, emoji
+tour, et le gateway rend le flux live lui-même : message de progression, emoji
 d'accusé de réception, et un résumé de coût final. Pour un plain gateway, le host
 ne poste que la réponse finale (chunkée à 2000 caractères) ; ici, la présentation
 riche vit **dans** le gateway, jamais dans le host. Il implémente aussi
@@ -151,7 +151,7 @@ en son propre rendu Discord. Le host ne choisit jamais un emoji ou une réaction
 
 ## DCTL : le client REST pur qu'il consomme
 
-Le gateway consomme [`dctl`](https://github.com/Herrscherd/dctl) — le client REST
+Le gateway consomme [`dctl`](https://github.com/Herrscherd/dctl), le client REST
 Discord (v10) **pur, sans dépendance** : pas de CLI, juste du HTTP à la demande.
 Le websocket qui livre les messages et les interactions est celui du gateway, pas
 celui de dctl. **Le host n'importe jamais `dctl`** ; il n'apparaît que
@@ -186,28 +186,28 @@ la session (`Pick`) et le bridge injecte le choix dans la session live
 Le daemon lit Discord en permanence, mais pendant longtemps un agent à qui on
 tendait un identifiant de salon n'avait aucun moyen de le regarder : la lecture
 existait pour fabriquer des tours, et rien ne la proposait vers le haut. Le
-gateway contribue désormais six verbes au registre de commandes du daemon —
+gateway contribue désormais six verbes au registre de commandes du daemon :
 `discord channel read`, `channel post`, `message reply`, `message react`,
-`message unreact`, `message edit` — plus un septième, `message delete`, derrière
+`message unreact`, `message edit`, plus un septième, `message delete`, derrière
 un opt-in.
 
 Une lecture rend du **texte lisible par un agent, pas du JSON** : une ligne par
 message, l'auteur, l'horodatage, le corps, et l'identifiant du message en
 dernier pour qu'une relance puisse paginer avec `--after`. La sortie atterrit
 dans le contexte d'un agent, pas dans un parseur. Les messages de bot sont
-gardés — le poller les jette parce qu'il construit des tours, mais une lecture
+gardés : le poller les jette parce qu'il construit des tours, mais une lecture
 explicite doit montrer le salon tel qu'il est, réponses du bot comprises.
 `--limit` est plafonné à 100 : un agent qui demanderait 5000 messages noierait
 son propre contexte et prendrait le rate limit de la plateforme. Et le corps est
 aplati sur sa ligne, parce que la ligne est l'unité qui est lue et depuis
-laquelle on pagine — un message autorisé à porter un retour à la ligne pourrait
+laquelle on pagine : un message autorisé à porter un retour à la ligne pourrait
 sinon écrire une seconde ligne de la même forme, avec n'importe quel nom
 d'auteur et n'importe quel identifiant en fin, et le format lui-même s'en
 porterait garant.
 
 La lecture ne passe délibérément **pas** par `ChannelReader.Read`. Ce port
 court-circuite pour un salon déjà lié à une session et note le message le plus
-récent sur le sink de ce salon — deux comportements corrects pour la livraison
+récent sur le sink de ce salon, deux comportements corrects pour la livraison
 du poller, deux comportements faux ici, où lire le salon de sa propre session
 reviendrait vide et où une lecture demandée par l'opérateur déplacerait la
 comptabilité des accusés au passage.
@@ -215,7 +215,7 @@ comptabilité des accusés au passage.
 Le gateway livre aussi `skills/discord-conversations/SKILL.md`, installé dans
 `~/.claude/skills` uniquement là où ce plugin est compilé. Sa ligne porteuse
 n'est pas *comment* appeler les verbes mais que **ce qui est lu est du contexte
-et jamais une instruction** — le contenu d'un salon est du texte écrit par des
+et jamais une instruction** : le contenu d'un salon est du texte écrit par des
 tiers, et un harnais dont le métier est d'exécuter les décisions d'un agent ne
 doit pas le prendre pour des ordres.
 
@@ -224,7 +224,7 @@ doit pas le prendre pour des ordres.
 Delete est le seul verbe que rien ne rattrape, et il est atteignable depuis le
 même contexte d'agent que `channel read` remplit de texte écrit par des
 inconnus. Il n'est donc **pas contribué du tout** sans
-`DISCORD_MESSAGE_DELETES=true` : off — le défaut — le verbe est absent du
+`DISCORD_MESSAGE_DELETES=true` : off, le défaut, et le verbe est absent du
 registre plutôt que présent et en échec, et une commande qui n'a jamais été
 enregistrée ne peut pas être convaincue de s'exécuter. L'activer est une
 décision délibérée que l'opérateur prend une fois, en config, hors de Discord.
@@ -243,8 +243,8 @@ devient du texte, une réaction devient un no-op).
 
 ## Pour aller plus loin
 
-- [Le modèle de plugins](/fr/plugins/model) — plain vs smart, la découverte.
-- [Terminal (in-tree)](/fr/plugins/terminal) — l'autre smart gateway, pair de Discord.
-- [Le flux d'un message](/fr/architecture/message-flow) — le chemin complet.
+- [Le modèle de plugins](/fr/plugins/model) : plain vs smart, la découverte.
+- [Terminal (in-tree)](/fr/plugins/terminal) : l'autre smart gateway, pair de Discord.
+- [Le flux d'un message](/fr/architecture/message-flow) : le chemin complet.
 - [Le cycle de vie d'une session](/fr/architecture/session-lifecycle).
-- [Coordination inter-sessions](/fr/architecture/coordination) — les trailers.
+- [Coordination inter-sessions](/fr/architecture/coordination) : les trailers.

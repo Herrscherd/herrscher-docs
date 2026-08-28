@@ -3,7 +3,7 @@
 Le **host** est le seul `main()` de tout Herrscher. C'est la **composition root** :
 le seul endroit qui voit à la fois le domaine ([`core`](/fr/architecture/core)) et
 les types concrets des plugins, et qui les visse ensemble dans un unique fichier de
-câblage. Tout le reste — le core, les bords — ne connaît que
+câblage. Tout le reste (le core, les bords) ne connaît que
 [`contracts`](/fr/architecture/contracts).
 
 Fichiers : `main.go`, `serve.go`, … à la racine du dépôt, plus le `manage/`
@@ -36,7 +36,7 @@ client concret fuit dans le host.
 Concrètement : le host n'émet que des **événements sémantiques abstraits** (tour
 reçu, reply, reset mi-tour, et un signal `abandoned` quand un tour finit sans
 réponse). Il ne choisit **jamais** un emoji, une réaction ou une présentation
-plateforme-spécifique — c'est chaque gateway qui décide comment afficher. La
+plateforme-spécifique : c'est chaque gateway qui décide comment afficher. La
 présentation riche vit dans le gateway, jamais dans le host. Voir [le flux d'un
 message](/fr/architecture/message-flow).
 
@@ -64,36 +64,36 @@ de deux façons :
 
 | Surface | Comment |
 |---------|---------|
-| **CLI opérateur** | `herrscher session create\|close\|list\|who`, `herrscher service restart\|update`, `herrscher set home\|source` — dispatche directement |
+| **CLI opérateur** | `herrscher session create\|close\|list\|who`, `herrscher service restart\|update`, `herrscher set home\|source`, dispatche directement |
 | **Gateway Discord** | lie les mêmes commandes comme slash commands, traduit chaque interaction en argv neutre et dispatche via la couture `SessionControl` |
 
-Une commande est déclarée une seule fois — un `Path` namespacé, ses `Params` et le
-handler `Run` — et un format (la CLI aujourd'hui, une liaison gateway ensuite)
+Une commande est déclarée une seule fois (un `Path` namespacé, ses `Params` et le
+handler `Run`), et un format (la CLI aujourd'hui, une liaison gateway ensuite)
 résout une invocation vers elle. Le handler est opaque : peu importe ce sur quoi
 `Run` se ferme (un client Discord, un backend), le registry reste agnostique.
 
 ## L'agent aussi voit le registry
 
-Un agent qui tourne dans une session a un shell, et `herrscher` est dessus — mais
+Un agent qui tourne dans une session a un shell, et `herrscher` est dessus, mais
 rien dans le prompt d'un tour ne le lui disait. Prié de lire un salon de chat, il
 cherchait un token à lui et concluait que la plateforme était injoignable, pendant
 que le daemon qui le supervise tenait ce gateway ouvert. Une capacité qu'il a et
 qu'il ne voit pas.
 
-Le daemon résume donc son registry (`host.CapabilitySummary` — une ligne par
+Le daemon résume donc son registry (`host.CapabilitySummary`, une ligne par
 famille de verbes) et le passe à chaque bridge fils dans `HERRSCHER_CAPABILITIES`,
 à côté des identifiants de gateway qu'il a retirés de son propre environnement. Le
 bridge l'injecte à chaque tour comme un bloc `<capabilities>` : ce qui l'exécute,
 le fait que `herrscher <verbe>` atteint ce même daemon avec ses identifiants à
-lui, et la liste des verbes. `herrscher commands` en imprime la grammaire complète
-— un verbe inconnu tapé dans un shell est transmis au daemon, donc la réponse
+lui, et la liste des verbes. `herrscher commands` en imprime la grammaire complète :
+un verbe inconnu tapé dans un shell est transmis au daemon, donc la réponse
 inclut tout ce que les gateways ont contribué.
 
 Le résumé est construit **après** le registry, et c'est pour ça qu'il peut porter
 les verbes contribués par les gateways : ils n'existent que dans le daemon qui a
 instancié le gateway. Un bridge redémarré par `session switch` depuis la CLI
 opérateur n'a pas ce registry derrière lui et tourne sans le bloc jusqu'à ce que
-le daemon le relance — mieux que d'annoncer une liste amputée des gateways.
+le daemon le relance, mieux que d'annoncer une liste amputée des gateways.
 
 C'est la même forme que le bloc `<delegation>`
 ([coordination](/fr/architecture/coordination)) et pour la même raison : une
@@ -108,9 +108,9 @@ par le seul plugin gateway.
 
 ## Pour aller plus loin
 
-- [Les deux run modes](/fr/architecture/run-modes) — `serve` (le daemon) et
+- [Les deux run modes](/fr/architecture/run-modes) : `serve` (le daemon) et
   `bridge` (le runner pur).
-- [Le flux d'un message](/fr/architecture/message-flow) — ce que le hub fan-out.
-- [core, le domaine agnostique](/fr/architecture/core) — ce que le host câble.
-- [Gérer les plugins](/fr/guide/managing-plugins) — `init` / `plugin` / `update` /
+- [Le flux d'un message](/fr/architecture/message-flow) : ce que le hub fan-out.
+- [core, le domaine agnostique](/fr/architecture/core) : ce que le host câble.
+- [Gérer les plugins](/fr/guide/managing-plugins) : `init` / `plugin` / `update` /
   `install` et le `plugins.go`.

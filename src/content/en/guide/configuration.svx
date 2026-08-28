@@ -4,7 +4,7 @@
 
 # Configuration
 
-Herrscher resolves every setting through a strict **precedence chain**, and loads its secrets from a `0600` env file the service sources — so tokens never live in the unit.
+Herrscher resolves every setting through a strict **precedence chain**, and loads its secrets from a `0600` env file the service sources, so tokens never live in the unit.
 
 ## Precedence
 
@@ -25,18 +25,18 @@ A real environment variable always wins over the `.env` file (the file only fill
 
 ## The root `.env`
 
-At startup the host auto-loads a project-root **`.env`** so every command — and every plugin's config resolution — sees its vars without an explicit `--env-file`.
+At startup the host auto-loads a project-root **`.env`** so every command, and every plugin's config resolution, sees its vars without an explicit `--env-file`.
 
 | Property | Behaviour |
 |----------|-----------|
 | **Auto-loaded** | The host reads `./.env` at startup for all commands. |
 | **Env wins** | A real environment variable always beats a value from the file. |
 | **Overridable path** | `$HERRSCHER_ENV_FILE` overrides which file is loaded. |
-| **Absolute re-export** | The chosen path is resolved to absolute and re-exported, so each `bridge` subprocess — which runs with its working directory set to a per-session worktree — loads the **same** file rather than a stray `.env` in that tree. |
+| **Absolute re-export** | The chosen path is resolved to absolute and re-exported, so each `bridge` subprocess (which runs with its working directory set to a per-session worktree) loads the **same** file rather than a stray `.env` in that tree. |
 | **Best-effort implicit** | The implicit `./.env` is best-effort: a missing file is **not** an error. |
 | **Authoritative explicit** | An explicit `$HERRSCHER_ENV_FILE` is authoritative: a load failure there is **fatal**. |
 
-A `.env.example` ships as a fill-in skeleton; `herrscher init` seeds `.env` from it (see [Managing plugins](/en/guide/managing-plugins)). Which keys are required depends on the active gateway plugin — the Discord gateway needs `DISCORD_BOT_TOKEN`. The full variable catalogue is in the [Environment reference](/en/reference/env).
+A `.env.example` ships as a fill-in skeleton; `herrscher init` seeds `.env` from it (see [Managing plugins](/en/guide/managing-plugins)). Which keys are required depends on the active gateway plugin: the Discord gateway needs `DISCORD_BOT_TOKEN`. The full variable catalogue is in the [Environment reference](/en/reference/env).
 
 <Diagram name="config-flow" lang="en" />
 
@@ -65,17 +65,17 @@ The service scaffolds `~/.config/herrscher/config.json` (see [System service](/e
 | `instance` | Namespace slug for shared resources (`HERRSCHER_INSTANCE_ID`). |
 | `owner` | The owner id; the fallback the per-daemon instance id is derived from when `instance` is empty. |
 | `home` | Where `/session create` puts channels (a category or a forum), set via `/set home`. `{ "id": …, "type": "category" }`. |
-| `workspace` | Root scanned for `project:` — the sub-dir a session's backend works on. |
+| `workspace` | Root scanned for `project:`, the sub-dir a session's backend works on. |
 | `source` | The checkout `service update` rebuilds from. |
 
 Each of these is overridable by the corresponding CLI flag or environment variable, per the precedence chain above. For example `healthAddr` yields to `serve --health-addr`, and `home` is set at runtime by the `/set home` gateway command.
 
 ## Secrets vs config
 
-Keep secrets out of `config.json`. The service sources them from a separate `0600` env file (`~/.config/herrscher/herrscher.env`) holding `DISCORD_BOT_TOKEN` and `DISCORD_USER_ID`. `herrscher service install` scaffolds that file and never bakes the token into the unit — see [System service](/en/guide/service).
+Keep secrets out of `config.json`. The service sources them from a separate `0600` env file (`~/.config/herrscher/herrscher.env`) holding `DISCORD_BOT_TOKEN` and `DISCORD_USER_ID`. `herrscher service install` scaffolds that file and never bakes the token into the unit, see [System service](/en/guide/service).
 
 ## See also
 
-- [Environment reference](/en/reference/env) — every environment variable, including logging (`HERRSCHER_LOG`) and remote transport (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
-- [System service](/en/guide/service) — where `config.json` and `dctl.env` are scaffolded.
-- [CLI reference](/en/guide/cli) — the flags that override these values.
+- [Environment reference](/en/reference/env): every environment variable, including logging (`HERRSCHER_LOG`) and remote transport (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
+- [System service](/en/guide/service): where `config.json` and `dctl.env` are scaffolded.
+- [CLI reference](/en/guide/cli): the flags that override these values.

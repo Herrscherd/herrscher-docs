@@ -4,25 +4,30 @@
 
 # Herrscher
 
-**A self-hosted bridge between a chat platform and an AI agent.** You run one
-daemon. It brings a bot online 24/7, exposes slash commands to spin up isolated
-**sessions**, and for each session it turns your messages into prompts, asks a
-model, and posts the answer back — streaming tool activity and cost as it goes.
-Every session can run in its own git worktree, so an agent works on real code in
-isolation.
+**A self-hosted harness for running fleets of AI coding agents.**
+
+A session is a conversation, an agent, and an isolated git worktree. It is
+supervised, so it survives a restart. It has a memory, so it knows what happened
+last week. It can hand work to another session, on another model vendor, without
+you in the middle.
+
+You talk to it from Discord, from the terminal UI that ships in the binary, or
+from a gateway you write yourself. You run one daemon, and it brings all of that
+online at once: it turns your messages into prompts, asks a model, and posts the
+answer back, streaming tool activity and cost as it goes.
 
 This is the **single binary**: the agnostic domain (`core`), the composition root
 and daemon, and the plugin-management CLI all live here in one module. The
-swappable edges — the channel gateway, the model backend, memory and the
-orchestrator — stay in their own repos and are compiled in. The host itself is
+swappable edges (the channel gateway, the model backend, memory and the
+orchestrator) stay in their own repos and are compiled in. The host itself is
 **gateway-agnostic**: it imports zero `dctl` (the concrete Discord client) and
-drives chat platforms only through the contracts `Gateway` port — an invariant
+drives chat platforms only through the contracts `Gateway` port, an invariant
 guarded by purity tests (`TestHostPurity`, `TestCorePurity`).
 
 > Built with hexagonal architecture: a narrow contract package in the middle,
 > interchangeable edges (the channel, the model), an agnostic domain, and a host
 > that bolts them together. Swapping Discord for Slack, or Claude for another
-> model, is a **one-file** wiring change — never a domain rewrite.
+> model, is a **one-file** wiring change, never a domain rewrite.
 
 ## Architecture at a glance
 

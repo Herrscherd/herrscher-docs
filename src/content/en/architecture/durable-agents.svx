@@ -1,8 +1,8 @@
 # Durable agents
 
 A **durable agent** is a persistent companion that **outlives any single session**.
-Where a [session](/en/architecture/session-lifecycle) is disposable — its worktree is
-removed on close — an agent's home is a long-lived directory holding its identity and
+Where a [session](/en/architecture/session-lifecycle) is disposable (its worktree is
+removed on close), an agent's home is a long-lived directory holding its identity and
 provisioning files, so the **same persona can be dropped into a fresh worktree again
 and again**.
 
@@ -21,11 +21,11 @@ holding `state.json`). Each home seeds three source files:
 |------------------|---------|
 | `SOUL.md` | The agent's **persona** (a default companion persona if none is given). |
 | `mcp.json` | An optional **stdio MCP server** declaration. |
-| `settings.json` | **Zero-prompt Claude settings** — auto-enable project MCP servers, `acceptEdits`, an allow-list. |
+| `settings.json` | **Zero-prompt Claude settings**: auto-enable project MCP servers, `acceptEdits`, an allow-list. |
 
 ## Creating and listing agents
 
-Create and list agents from the operator binary, or through a gateway — the Discord
+Create and list agents from the operator binary, or through a gateway. The Discord
 gateway binds the same verbs as `/agent create` / `/agent list`:
 
 ```text
@@ -74,7 +74,7 @@ companion always needs an **isolated git worktree**:
 > `--agent` is **rejected** with `shared:true` or a non-git project.
 
 The session records which agent it was provisioned from, and threads the agent name
-to the bridge as `--agent NAME` — which also becomes the **private root** of the
+to the bridge as `--agent NAME`, which also becomes the **private root** of the
 [memory scope](/en/architecture/memory).
 
 ## Agents and coordination
@@ -84,7 +84,7 @@ Durable agents are the targets of [inter-session coordination](/en/architecture/
 one deterministically by matching the task text against each agent's `TAGS` file (an
 optional whitespace/comma-separated capability list in the agent home).
 
-Each agent also carries a **backend** (`claude`, `codex`, `cursor`) — the model that
+Each agent also carries a **backend** (`claude`, `codex`, `cursor`), the model that
 answers when a session is provisioned from it. The bridge surfaces the full roster
 (name · backend · tags) to the model every turn, so delegation can be **conscious and
 cross-model**: the model can knowingly hand a mission to a worker on a different
@@ -93,12 +93,12 @@ tags `refactor tests mechanical`) so that path exists out of the box.
 
 ## Related
 
-- [Memory & vault](/en/architecture/memory) — an agent's **private** memory root
+- [Memory & vault](/en/architecture/memory): an agent's **private** memory root
   (`agents/<agent>`), versus the shared project root.
-- [Session lifecycle](/en/architecture/session-lifecycle) — the `--agent` provisioning
+- [Session lifecycle](/en/architecture/session-lifecycle): the `--agent` provisioning
   step in context.
-- [Inter-session coordination](/en/architecture/coordination) — how agents delegate to,
+- [Inter-session coordination](/en/architecture/coordination): how agents delegate to,
   route to, and hand off to one another.
-- [Proactive agents](/en/architecture/proactive) — how an agent gets a session of its
+- [Proactive agents](/en/architecture/proactive): how an agent gets a session of its
   own that starts its turns on a cadence, with nobody in the room.
-- [CLI reference](/en/guide/cli) — the `agent` and `session` verbs.
+- [CLI reference](/en/guide/cli): the `agent` and `session` verbs.

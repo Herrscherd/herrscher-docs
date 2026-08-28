@@ -4,7 +4,7 @@
 
 # Service système
 
-Pour un déploiement toujours actif, ne lancez pas `serve` au premier plan — installez un service OS natif. `herrscher service install` écrit une unité native pour votre OS et un template de secrets `0600`. **Il n'inscrit jamais le token dans le fichier d'unité.**
+Pour un déploiement toujours actif, ne lancez pas `serve` au premier plan : installez un service OS natif. `herrscher service install` écrit une unité native pour votre OS et un template de secrets `0600`. **Il n'inscrit jamais le token dans le fichier d'unité.**
 
 ## Install
 
@@ -63,14 +63,14 @@ cd herrscher
 ./herrscher service update --no-pull # recompile depuis la source locale seulement
 ```
 
-`service update` recompile le binaire **installé** (pas celui que vous avez invoqué) et planifie le redémarrage **hors-bande** — sur Linux via `systemd-run` — pour qu'il survive au daemon tué en plein redémarrage.
+`service update` recompile le binaire **installé** (pas celui que vous avez invoqué) et planifie le redémarrage **hors-bande** (sur Linux via `systemd-run`) pour qu'il survive au daemon tué en plein redémarrage.
 
 | Flag | Effet |
 |------|-------|
 | (défaut) | `git pull --ff-only` depuis `source`, recompile, redémarre. |
 | `--no-pull` | Recompile depuis la source locale seulement (pas de `git pull`). |
 
-C'est la mise à jour côté hôte. Pour rafraîchir plutôt les modules **plugins**, utilisez `herrscher update` — voir [Gérer les plugins](/fr/guide/managing-plugins).
+C'est la mise à jour côté hôte. Pour rafraîchir plutôt les modules **plugins**, utilisez `herrscher update`, voir [Gérer les plugins](/fr/guide/managing-plugins).
 
 ## Uninstall
 
@@ -86,7 +86,7 @@ Uninstall désactive et retire l'unité mais **laisse vos `config.json` et `herr
 
 ## Voir aussi
 
-- [Installation](/fr/guide/installation) — compiler le binaire avant d'installer le service.
-- [Configuration](/fr/guide/configuration) — les champs `config.json` et la précédence `.env`.
-- [Référence CLI](/fr/guide/cli) — le tableau complet des flags `service`.
-- [Gérer les plugins](/fr/guide/managing-plugins) — `herrscher install` compile puis délègue à `service install`.
+- [Installation](/fr/guide/installation) : compiler le binaire avant d'installer le service.
+- [Configuration](/fr/guide/configuration) : les champs `config.json` et la précédence `.env`.
+- [Référence CLI](/fr/guide/cli) : le tableau complet des flags `service`.
+- [Gérer les plugins](/fr/guide/managing-plugins) : `herrscher install` compile puis délègue à `service install`.

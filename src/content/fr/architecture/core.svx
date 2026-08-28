@@ -3,16 +3,16 @@
 `core/` est **le domaine agnostique** de Herrscher : la logique métier qui sait
 router un message mais ne sait jamais *qui* parle ni *quel* modèle répond. Il
 **consomme** [`contracts`](/fr/architecture/contracts) et n'importe **aucun** bord
-concret — un invariant appliqué par `TestCorePurity`, qui échoue le build si un
+concret, un invariant appliqué par `TestCorePurity`, qui échoue le build si un
 adaptateur (comme `dctl`) fuit dans le domaine. Il va même plus loin : le core ne
 doit pas même *nommer* une plateforme concrète. Les kinds de gateway sont injectés
-à la composition root et traversent le core comme des données opaques — le set par
+à la composition root et traversent le core comme des données opaques : le set par
 défaut du daemon, les kinds liés à une session, l'allowlist SSRF des téléchargements
 de pièces jointes, et jusqu'au template de secrets `.env` (rendu depuis les
 variables déclarées par le manifeste de chaque gateway) restent tous aveugles à la
 plateforme. `TestCoreNamesNoConcretePlatform` l'applique à la lettre : il grep
-chaque fichier de `core/` et échoue si la chaîne `discord` apparaît où que ce soit
-— code, commentaire ou fixture de test.
+chaque fichier de `core/` et échoue si la chaîne `discord` apparaît où que ce soit,
+code, commentaire ou fixture de test.
 
 Voir [l'architecture hexagonale](/fr/architecture/hexagonal) pour la vue
 d'ensemble ; cette page détaille ce qui vit *dans* le core.
@@ -25,14 +25,14 @@ neutres :
 | Concept | Rôle |
 |---------|------|
 | **Sessions** | l'unité de travail : un canal + un agent + (optionnellement) un worktree git isolé, supervisé par un bridge long-vivant |
-| **Channels** | l'abstraction des conversations, pilotée uniquement via le port `Gateway` — jamais un client concret |
+| **Channels** | l'abstraction des conversations, pilotée uniquement via le port `Gateway`, jamais un client concret |
 | **Worktrees** | l'isolation git : chaque session peut tourner dans son propre worktree pour qu'un agent travaille sur du vrai code isolément |
 | **Supervision** | le superviseur qui spawne le bridge enfant par session et le redémarre avec backoff+jitter s'il sort |
 
 C'est là que vit la boucle de session (`RunSession`), le FIFO par session, le
 suivi des message-ids et l'autorisation (qui peut *piloter* une session). La
-mécanique du tour — un seul tour actif à la fois, `reply{done}`, le signal
-`abandoned` — est décrite dans [le flux d'un message](/fr/architecture/message-flow).
+mécanique du tour (un seul tour actif à la fois, `reply{done}`, le signal
+`abandoned`) est décrite dans [le flux d'un message](/fr/architecture/message-flow).
 
 ## Core vs host
 
@@ -49,7 +49,7 @@ La frontière est nette et importante :
 
 Le core décrit *comment une session se comporte* ; le host décrit *comment on
 assemble un binaire qui fait tourner des sessions*. Le core n'instancie jamais un
-plugin — c'est le host qui interroge le registry et passe des ports live au core.
+plugin : c'est le host qui interroge le registry et passe des ports live au core.
 Voir [host, la composition root](/fr/architecture/host).
 
 ## Pourquoi le domaine reste stable
@@ -62,8 +62,8 @@ chaque flèche.
 
 ## Pour aller plus loin
 
-- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) — création,
+- [Le cycle de vie d'une session](/fr/architecture/session-lifecycle) : création,
   worktree, running, close.
-- [Le flux d'un message](/fr/architecture/message-flow) — la mécanique du tour.
-- [Les deux run modes](/fr/architecture/run-modes) — `serve` et `bridge`.
-- [contracts, l'autorité](/fr/architecture/contracts) — ce que le core consomme.
+- [Le flux d'un message](/fr/architecture/message-flow) : la mécanique du tour.
+- [Les deux run modes](/fr/architecture/run-modes) : `serve` et `bridge`.
+- [contracts, l'autorité](/fr/architecture/contracts) : ce que le core consomme.

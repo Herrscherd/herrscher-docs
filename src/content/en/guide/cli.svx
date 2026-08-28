@@ -1,6 +1,6 @@
 # CLI reference
 
-`herrscher <command>`. Output is deliberately **minimal** — ids and one-line messages — so an agent reading stdout spends few tokens. This is a design philosophy, not an accident: the host exposes **no raw channel verbs of its own**. All chat I/O goes through the active gateway plugin's `Gateway` port; the low-level Discord poking lives in `dctl`, consumed by the gateway plugin alone.
+`herrscher <command>`. Output is deliberately **minimal** (ids and one-line messages) so an agent reading stdout spends few tokens. This is a design philosophy, not an accident: the host exposes **no raw channel verbs of its own**. All chat I/O goes through the active gateway plugin's `Gateway` port; the low-level Discord poking lives in `dctl`, consumed by the gateway plugin alone.
 
 ## Runtime commands
 
@@ -14,7 +14,7 @@
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Answer, and pre-decide, what a session's tool calls may do. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Manage the daemon as a native OS service. |
 
-The host **self-management verbs** — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
+The host **self-management verbs** (`init`, `plugin`, `update`, `install`) compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
 
 ## A task instead of a verb
 
@@ -28,11 +28,11 @@ herrscher -p refactor                             # a one-word task
 
 Whitespace is the discriminator, and it is what keeps a typo a typo: no verb in the registry contains a space, so a single unrecognised **word** stays a command and fails as one rather than becoming a billed agent turn. `-p` (or `--print`) is the escape hatch for the one-word task that rule necessarily refuses.
 
-A task opens a session of its own — isolated worktree, terminal-only, named after the task's opening words plus a random suffix — sends the task there, and opens the TUI on that tab, so the turn runs in front of you and you can answer it. Whether that window serves or attaches is the same question a bare `herrscher` asks: it serves when nothing else is serving that state, and attaches when the service already is.
+A task opens a session of its own (isolated worktree, terminal-only, named after the task's opening words plus a random suffix), sends the task there, and opens the TUI on that tab, so the turn runs in front of you and you can answer it. Whether that window serves or attaches is the same question a bare `herrscher` asks: it serves when nothing else is serving that state, and attaches when the service already is.
 
 The session is persistent, and closing the window does not end it: `session list` shows it, `session seed --name` continues it, `session close` ends it.
 
-`--print` is the non-interactive form: one turn, the reply on stdout and the session name on stderr, so `herrscher --print "…" > out.md` holds the answer alone. A run that cannot draw a window takes that form on its own — output piped somewhere, or a build with no terminal gateway compiled in — rather than failing on a missing terminal.
+`--print` is the non-interactive form: one turn, the reply on stdout and the session name on stderr, so `herrscher --print "…" > out.md` holds the answer alone. A run that cannot draw a window takes that form on its own (output piped somewhere, or a build with no terminal gateway compiled in) rather than failing on a missing terminal.
 
 ## Flag values
 
@@ -44,7 +44,7 @@ To pass a value that really does begin with `--`, spell it inline:
 herrscher session seed --name s --task=--no-tests, just read it
 ```
 
-Any flag accepts that form. It matters for the flags carrying free text — `--task`, `--text`, `--soul`, `--body`, `--cmd` — where the value is written rather than chosen.
+Any flag accepts that form. It matters for the flags carrying free text (`--task`, `--text`, `--soul`, `--body`, `--cmd`) where the value is written rather than chosen.
 
 ## `serve`
 
@@ -70,7 +70,7 @@ See [The `serve` run mode](/en/architecture/run-modes) for the startup flow.
 
 ## `bridge`
 
-One pure-runner backend loop over the daemon's control socket. Normally you never invoke it by hand — `serve`'s supervisor spawns it per session in that session's worktree. It does **no** gateway I/O: it never reads a channel, posts, or reacts.
+One pure-runner backend loop over the daemon's control socket. Normally you never invoke it by hand: `serve`'s supervisor spawns it per session in that session's worktree. It does **no** gateway I/O: it never reads a channel, posts, or reacts.
 
 ```text
 herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
@@ -186,7 +186,7 @@ run when a create was refused.
 
 ## `memory`
 
-Operate on the durable [memory vault](/en/architecture/memory) directly — inspect,
+Operate on the durable [memory vault](/en/architecture/memory) directly: inspect,
 edit, and reverse curation decisions from outside a turn. Every verb no-ops
 gracefully when no memory plugin is compiled in (or the backend lacks the
 capability). Output stays one-line by design.

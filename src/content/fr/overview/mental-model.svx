@@ -21,7 +21,7 @@ découle.
 
 Le paquet `contracts` dicte la forme que chaque plugin doit implémenter, et ne
 contient **aucune** mécanique spécifique à une plateforme. Pas de « Discord »,
-pas de « Claude » — seulement des ports neutres et des types neutres. C'est la
+pas de « Claude », seulement des ports neutres et des types neutres. C'est la
 source de vérité unique : si un comportement n'est pas exprimé comme un port de
 `contracts`, le cœur ne le connaît pas.
 
@@ -35,7 +35,7 @@ un unique fichier de câblage.
 
 C'est **la règle d'or** : tout pointe *vers l'intérieur*, vers `contracts`.
 C'est ce qui rend les edges interchangeables et le domaine stable. Ni l'hôte ni
-`core` n'importent jamais un adaptateur concret — il n'y a aucun `dctl` dans ce
+`core` n'importent jamais un adaptateur concret : il n'y a aucun `dctl` dans ce
 module. L'invariant est garanti par des tests de pureté (`TestHostPurity`,
 `TestCorePurity`) qui font échouer le build si un client concret venait à fuiter.
 
@@ -55,10 +55,10 @@ Quatre notions suffisent à raisonner sur Herrscher.
 
 À cela s'ajoute la couche de persistance et de politique :
 
-- **Memory** — le port de rappel persistant : un graphe de connaissances durable
+- **Memory** est le port de rappel persistant : un graphe de connaissances durable
   (le plugin Obsidian utilise un vault markdown). Optionnel ; sans lui, le bridge
   tourne en mode transcript uniquement.
-- **Orchestrator** — le port de politique conversationnelle : il décide *comment*
+- **Orchestrator** est le port de politique conversationnelle : il décide *comment*
   un tour est exécuté (transcript roulant, résumé, scope mémoire, apprentissage).
 
 ## Le trajet d'un message, en une phrase

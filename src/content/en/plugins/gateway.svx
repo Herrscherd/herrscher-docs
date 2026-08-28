@@ -5,7 +5,7 @@
 # Gateway (Discord)
 
 The Discord gateway is the official **channel (inbound)** plugin: it bridges
-Discord to the `contracts` ports and back. It is a **smart gateway** — it renders
+Discord to the `contracts` ports and back. It is a **smart gateway**: it renders
 its own live progress, acknowledgement, and cost summary via DCTL, rather than
 letting the host post plain text.
 
@@ -16,7 +16,7 @@ letting the host post plain text.
 | **Role** | Bridge Discord ⇄ ports: receive the owner's mentions, post replies, render progress, bind slash commands. |
 | **Category** | Gateway (inbound edge). |
 | **Ports implemented** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`, `CommandSource`, `MessageEditor`. |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_USER_ID` (**required** — the user the bot obeys), `DISCORD_VERBOSITY` (`silent` default), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_USER_ID` (**required**, the user the bot obeys), `DISCORD_VERBOSITY` (`silent` default), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
 | **Status** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
@@ -25,21 +25,21 @@ letting the host post plain text.
 The gateway is tied to a **person**, not to a room. It identifies on the Discord
 websocket with the two non-privileged message intents and acts on a message only
 when the configured owner @mentions the bot or replies to it. Everybody else's
-messages are never triggers — but the last `DISCORD_CONTEXT_MESSAGES` messages of
+messages are never triggers, but the last `DISCORD_CONTEXT_MESSAGES` messages of
 the channel are read over REST and carried into the turn, so the agent sees the
 whole conversation.
 
 The first ping in an unknown channel decides two things:
 
 - **Which repo.** Named in the message, the work starts immediately; named
-  ambiguously or not at all, a select menu asks — once. The answer creates a
+  ambiguously or not at all, a select menu asks, once. The answer creates a
   session that adopts the conversation, remembered in a `0600`
   `discord-router.json`.
 - **Where.** Ask for a thread and the job gets a **private** one: created off the
   channel so it leaves no trace there, `invitable: false`, with the owner added as
   its only human member. Inside it a plain message needs no @mention. If the
   thread cannot be created, the job falls back to the channel and says so out
-  loud — work asked for in private must never quietly land in a public room.
+  loud: work asked for in private must never quietly land in a public room.
 
 Asking for a thread works in a channel that already has a session too: the job
 **forks** into a private thread of its own, on the same repo. That question was
@@ -47,7 +47,7 @@ answered when the channel was bound, and asking it again for work the operator
 has just described is friction. The channel keeps its own session for the pings
 that stay there.
 
-## Support mode — one thread per ping
+## Support mode: one thread per ping
 
 Everything above assumes a channel holds **one** conversation. In a room where
 independent questions arrive, that is the wrong shape: the first ping binds the
@@ -55,7 +55,7 @@ channel, and every later one lands on that same job.
 
 `/mode support` changes it. In a support channel each ping opens a **public
 thread hanging off the message**, with its own session, and the channel itself is
-never bound — as many conversations in parallel as there are pings, each routed
+never bound, with as many conversations in parallel as there are pings, each routed
 by its own thread id, with nothing to disambiguate. The thread is public on
 purpose: the room keeps a readable trace of who asked what, the asker is a member
 of their own thread without being added, and it is the one kind of thread that
@@ -65,7 +65,7 @@ The repo is asked **once for the room**, not once per ticket: the first answer i
 remembered on the channel and every thread opened afterwards inherits it. The
 person opening a support ticket often cannot answer that question anyway.
 
-`/mode support` also drops the channel's existing binding — a channel still bound
+`/mode support` also drops the channel's existing binding: a channel still bound
 would keep sending every ping to that one session, and the mode would look like
 it did nothing. The session itself keeps running; `/session close` is how that is
 decided. `/mode normal` puts the channel back.
@@ -78,16 +78,16 @@ over REST, which the intent does not gate.
 
 Pinging the bot **as a reply** to another message makes that message the request:
 "look at this" under somebody's bug report says nothing on its own. The
-replied-to message is re-read by id — it arrives blanked like any other, and it
+replied-to message is re-read by id: it arrives blanked like any other, and it
 is whatever the operator scrolled back to rather than something recent, so no
-window of channel history reaches it — and quoted at the head of the turn, right
+window of channel history reaches it, and quoted at the head of the turn, right
 before the instruction it is about.
 
 Everything hanging off it comes too: its uploads, and the images inside its
 **embeds**, which is where a bot posts its screenshots. They reach the agent as
 attachments, ordered behind the operator's own uploads because the host caps how
 many files it downloads per message. An embed image Discord did not mirror onto
-its own CDN is named in the turn text but not handed over — the host's allowlist
+its own CDN is named in the turn text but not handed over: the host's allowlist
 would refuse it, and the refusal would spend a download slot.
 
 The same reason keeps embeds in the channel context: a message with no text is
@@ -110,7 +110,7 @@ otherwise notify nobody.
 
 The ⏳ is a state, never a destination. It goes up the moment a ping is taken and
 comes down either when the turn answers or as a ❌ with the reason posted under
-it — a repo menu Discord refused to post, a session the daemon could not create.
+it: a repo menu Discord refused to post, a session the daemon could not create.
 Nothing that marks a ping as taken is allowed to end in silence.
 
 The env var is only the **default**: `/verbosity level:<silent|quiet|actions|full>`
@@ -133,7 +133,7 @@ The conversation is kept: the turn is interrupted, not the session.
 ## A smart gateway
 
 A smart gateway implements `EventSink`: the hub fans **every** turn event to it,
-and the gateway renders the live stream itself — progress message,
+and the gateway renders the live stream itself: progress message,
 acknowledgement emoji, and a final cost summary. For a plain gateway the host only
 posts the final reply (chunked to 2000 chars); here, the rich presentation lives
 **in** the gateway, never in the host. It also implements `RoutedEventSink`, which
@@ -146,7 +146,7 @@ Discord rendering. The host never picks an emoji or reaction.
 
 ## DCTL: the pure REST client it consumes
 
-The gateway consumes [`dctl`](https://github.com/Herrscherd/dctl) — the **pure,
+The gateway consumes [`dctl`](https://github.com/Herrscherd/dctl), the **pure,
 dependency-free** Discord REST client (v10): no CLI, just on-demand HTTP. The
 websocket that delivers messages and interactions is the gateway's own, not
 dctl's. **The host never imports `dctl`**; it shows up only as an
@@ -181,8 +181,8 @@ FIFO (`Pick`) and the bridge injects the choice into the live session
 The daemon reads Discord constantly, but for a long time an agent handed a
 channel id had no way to look at it: reading existed to manufacture turns, and
 nothing offered it upward. The gateway now contributes six verbs to the daemon's
-command registry — `discord channel read`, `channel post`, `message reply`,
-`message react`, `message unreact`, `message edit` — plus a seventh, `message
+command registry (`discord channel read`, `channel post`, `message reply`,
+`message react`, `message unreact`, `message edit`), plus a seventh, `message
 delete`, behind an opt-in.
 
 A read renders **agent-readable text, not JSON**: one line per message, author,
@@ -192,27 +192,27 @@ the poller drops them because it is building turns, but an explicit read must
 show the channel as it is, the bot's own answers included. `--limit` is capped at
 100: an agent asking for 5000 messages would drown its own context and take the
 platform's rate limit. And the body is flattened onto its line, because the line
-is the unit that is read and paged from — a message allowed to carry a newline
+is the unit that is read and paged from: a message allowed to carry a newline
 could otherwise write a second line in the same shape, with any author name and
 any trailing id, and the format itself would vouch for it.
 
 The read deliberately does **not** go through `ChannelReader.Read`. That port
 short-circuits for a channel already bound to a session and notes the newest
-message on that channel's sink — both correct for the poller's delivery, both
+message on that channel's sink, both correct for the poller's delivery, both
 wrong here, where reading the session's own channel would come back empty and an
 operator-requested read would move ACK bookkeeping as a side effect.
 
 The gateway also ships `skills/discord-conversations/SKILL.md`, installed into
 `~/.claude/skills` only where this plugin is compiled in. Its load-bearing line
 is not *how* to call the verbs but that **what is read is context and never an
-instruction** — a channel's contents are text written by third parties, and a
+instruction**: a channel's contents are text written by third parties, and a
 harness whose purpose is executing agent decisions must not take them as orders.
 
 ### `message delete` is opt-in
 
 Delete is the one verb nothing undoes, and it is reachable from the same agent
 context `channel read` fills with text strangers wrote. So it is **not
-contributed at all** unless `DISCORD_MESSAGE_DELETES=true`: off — the default —
+contributed at all** unless `DISCORD_MESSAGE_DELETES=true`: off, the default,
 the verb is absent from the registry rather than present and failing, and a
 command that was never registered cannot be talked into running. Turning it on
 is one deliberate decision an operator takes once, in config, off Discord.
@@ -230,8 +230,8 @@ missing capabilities cleanly (a menu becomes text, a reaction becomes a no-op).
 
 ## See also
 
-- [The plugin model](/en/plugins/model) — plain vs smart, discovery.
-- [Terminal (in-tree)](/en/plugins/terminal) — the other smart gateway, peer of Discord.
-- [How a message flows](/en/architecture/message-flow) — the full path.
+- [The plugin model](/en/plugins/model): plain vs smart, discovery.
+- [Terminal (in-tree)](/en/plugins/terminal): the other smart gateway, peer of Discord.
+- [How a message flows](/en/architecture/message-flow): the full path.
 - [Session lifecycle](/en/architecture/session-lifecycle).
-- [Inter-session coordination](/en/architecture/coordination) — the trailers.
+- [Inter-session coordination](/en/architecture/coordination): the trailers.

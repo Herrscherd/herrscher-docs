@@ -7,7 +7,7 @@
 The Claude backend is the official **model (outbound)** plugin: it is the model
 edge. It turns one inbound prompt into a reply, optionally emitting intermediate
 progress events along the way. The host neither knows nor cares which model
-answers (Claude, Codex, …) — every backend is one implementation of the `Backend`
+answers (Claude, Codex, …). Every backend is one implementation of the `Backend`
 port.
 
 ## Role · Category · Ports · Config · Status · Repo
@@ -41,7 +41,7 @@ type Backend interface {
 The platform-neutral input a backend answers: the message text, who sent it, its
 identity, and local filesystem paths to any attachments already downloaded for the
 backend to reference. `Context` carries memory-recalled background (empty when no
-Memory plugin is wired) — data the backend fences into the turn for continuity,
+Memory plugin is wired): data the backend fences into the turn for continuity,
 **never** the user's instructions.
 
 ### `BackendEvent`
@@ -86,7 +86,7 @@ per-session `cmd:` overrides it.
 
 ## See also
 
-- [How a message flows](/en/architecture/message-flow) — the full path from prompt to reply.
-- [The plugin model](/en/plugins/model) — discovery, factories.
-- [Writing your own plugin](/en/plugins/writing) — implementing `Backend`.
-- [Distributed transport](/en/architecture/transport) — the backend out-of-process.
+- [How a message flows](/en/architecture/message-flow): the full path from prompt to reply.
+- [The plugin model](/en/plugins/model): discovery, factories.
+- [Writing your own plugin](/en/plugins/writing): implementing `Backend`.
+- [Distributed transport](/en/architecture/transport): the backend out-of-process.

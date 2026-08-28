@@ -20,7 +20,7 @@ them.
 ### 1. `contracts` is the authority
 
 The `contracts` package dictates the shape every plugin must implement, and
-contains **zero** platform-specific mechanics. No "Discord", no "Claude" — just
+contains **zero** platform-specific mechanics. No "Discord", no "Claude", just
 neutral ports and neutral types. It is the single source of truth: if a behaviour
 is not expressed as a `contracts` port, the core does not know about it.
 
@@ -34,7 +34,7 @@ file.
 
 This is **the golden rule**: everything points *in* toward `contracts`. That is
 what makes the edges swappable and the domain stable. Neither the host nor `core`
-ever imports a concrete adapter — there is no `dctl` anywhere in this module. The
+ever imports a concrete adapter: there is no `dctl` anywhere in this module. The
 invariant is enforced by purity tests (`TestHostPurity`, `TestCorePurity`) which
 fail the build if a concrete client ever leaks in.
 
@@ -54,10 +54,10 @@ Four notions are enough to reason about Herrscher.
 
 On top of these sit the persistence and policy layers:
 
-- **Memory** — the persistent-recall port: a durable knowledge graph (the
+- **Memory** is the persistent-recall port: a durable knowledge graph (the
   Obsidian plugin uses a markdown vault). Optional; without it the bridge runs
   transcript-only.
-- **Orchestrator** — the conversation-policy port: it decides *how* a turn is run
+- **Orchestrator** is the conversation-policy port: it decides *how* a turn is run
   (rolling transcript, summarisation, memory scope, learning).
 
 ## A message's journey, in one sentence

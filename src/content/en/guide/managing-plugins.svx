@@ -4,13 +4,13 @@
 
 # Managing plugins
 
-The same binary manages its own plugin composition (the `manage/` package). Four verbs — `init`, `plugin`, `update`, `install` — compose and maintain the compiled-in plugin set. They do **not** run the runtime; they edit **`plugins.go`** (the blank-import list between the `herrscher:plugins` / `herrscher:end` markers) and rebuild.
+The same binary manages its own plugin composition (the `manage/` package). Four verbs (`init`, `plugin`, `update`, `install`) compose and maintain the compiled-in plugin set. They do **not** run the runtime; they edit **`plugins.go`** (the blank-import list between the `herrscher:plugins` / `herrscher:end` markers) and rebuild.
 
-Plugins are compiled **into** the single binary (the xcaddy pattern): you add a blank import and rebuild — there is no dynamic loading. Each plugin self-registers into the global `contracts.Default` registry from its `init()`. For authoring your own plugin, see [Writing a plugin](/en/plugins/writing).
+Plugins are compiled **into** the single binary (the xcaddy pattern): you add a blank import and rebuild, and there is no dynamic loading. Each plugin self-registers into the global `contracts.Default` registry from its `init()`. For authoring your own plugin, see [Writing a plugin](/en/plugins/writing).
 
 <Diagram name="plugin-lifecycle" lang="en" />
 
-## `init` — compose the stack from a catalog
+## `init`: compose the stack from a catalog
 
 `herrscher init` builds a fresh plugin stack from a built-in **catalog** of published modules, picking **one kind per category** (gateway / backend / memory / orchestrator / extractor / skills).
 
@@ -25,11 +25,11 @@ With no flags it writes the batteries-included **default stack**:
 | Extractor | `llm` | `llm` | herrscher-llm-extractor |
 | Skills | `superset` | `superset` | herrscher-superset-skills |
 
-The extractor is what turns the basic orchestrator into a **Learner** — without one the host keeps the plain persist-only `Curator`.
+The extractor is what turns the basic orchestrator into a **Learner**. Without one the host keeps the plain persist-only `Curator`.
 
-The skills plugin builds no port at all: it contributes playbooks, and it costs nothing to keep in a build that does not need them — its factory declines on a machine without Superset, so all it adds there is one line at startup saying so.
+The skills plugin builds no port at all: it contributes playbooks, and it costs nothing to keep in a build that does not need them: its factory declines on a machine without Superset, so all it adds there is one line at startup saying so.
 
-**In-tree plugins are always re-emitted.** The terminal gateway (`github.com/Herrscherd/herrscher/plugins/terminal`) lives inside the host module itself, so `init` puts it back into `plugins.go` on every run — dropping it would silently remove a compiled-in gateway — and it is excluded from `go get`, since it is not an external module.
+**In-tree plugins are always re-emitted.** The terminal gateway (`github.com/Herrscherd/herrscher/plugins/terminal`) lives inside the host module itself, so `init` puts it back into `plugins.go` on every run (dropping it would silently remove a compiled-in gateway), and it is excluded from `go get`, since it is not an external module.
 
 It rewrites `plugins.go` to exactly that set, seeds a `.env` from `.env.example` (never clobbering an existing one), then `go get`s each external module, runs `go mod tidy`, and rebuilds. **If the build fails it restores the original `plugins.go`.**
 
@@ -71,7 +71,7 @@ herrscher init --no-build                          # rewrite plugins.go + seed .
 
 Passing any stack flag (`--gateway/--backend/--memory/--orchestrator/--extractor/--skills/--with`) counts as non-interactive intent and skips the wizard.
 
-## `plugin` — list / add / remove
+## `plugin`: list / add / remove
 
 ```bash
 herrscher plugin list                              # compiled-in plugins
@@ -85,21 +85,21 @@ herrscher plugin remove github.com/acme/slack-gateway
 | `add MODULE` | Add the blank import, `go get`, `go mod tidy`, rebuild. |
 | `remove MODULE` | Remove the blank import and rebuild. |
 
-## `update` — refresh the plugin modules
+## `update`: refresh the plugin modules
 
 ```bash
 herrscher update                                   # go get -u every plugin, tidy, rebuild
 ```
 
-`herrscher update` refreshes the **plugin** modules — the counterpart to `herrscher service update`, which pulls the **host's own** source. See [System service](/en/guide/service) for the host-side update.
+`herrscher update` refreshes the **plugin** modules, the counterpart to `herrscher service update`, which pulls the **host's own** source. See [System service](/en/guide/service) for the host-side update.
 
-## `install` — build then hand off to the service installer
+## `install`: build then hand off to the service installer
 
 ```bash
 herrscher install -- --health-addr :8787           # build the host, then delegate to `service install`
 ```
 
-`herrscher install` builds the binary then forwards everything after `--` to `herrscher service install` — it never reimplements the systemd/launchd glue. For what `service install` does per OS, see [System service](/en/guide/service).
+`herrscher install` builds the binary then forwards everything after `--` to `herrscher service install`, and it never reimplements the systemd/launchd glue. For what `service install` does per OS, see [System service](/en/guide/service).
 
 ## Relationship to the runtime CLI
 
@@ -107,6 +107,6 @@ These verbs are distinct from the runtime commands (`serve`, `bridge`, `session`
 
 ## See also
 
-- [Writing a plugin](/en/plugins/writing) — implement a contracts port and register it.
-- [The plugin model](/en/plugins/model) — the five categories and how they self-register.
-- [Layout & wiring](/en/guide/layout) — how the module and its plugin siblings fit together.
+- [Writing a plugin](/en/plugins/writing): implement a contracts port and register it.
+- [The plugin model](/en/plugins/model): the five categories and how they self-register.
+- [Layout & wiring](/en/guide/layout): how the module and its plugin siblings fit together.

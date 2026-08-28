@@ -1,7 +1,7 @@
 # Mémoire & vault
 
 La mémoire durable dans Herrscher est un graphe de connaissances qu'un agent peut
-**rappeler** au début de chaque tour — décisions, conventions, l'arbre du projet,
+**rappeler** au début de chaque tour : décisions, conventions, l'arbre du projet,
 compétences apprises. Le port est `Memory` (verbes passifs uniquement) ; le
 [plugin mémoire Obsidian](/fr/plugins/memory) stocke le graphe sous forme de vault
 markdown. La mémoire est **optionnelle** : sans plugin mémoire compilé, le bridge
@@ -9,7 +9,7 @@ tourne simplement en mode transcript-only.
 
 ## Le vault (où vit la mémoire)
 
-Le plugin mémoire **auto-provisionne** le vault — aucune installation manuelle et
+Le plugin mémoire **auto-provisionne** le vault : aucune installation manuelle et
 aucune variable d'environnement requise. À la première utilisation il crée le
 répertoire du vault et une config d'application `.obsidian/` minimale, si bien que le
 dossier s'ouvre directement comme un **vault Obsidian** ; une config existante n'est
@@ -17,22 +17,22 @@ jamais écrasée.
 
 | Aspect | Valeur |
 |--------|--------|
-| Emplacement par défaut | `~/.herrscher/memory` — **hors de tout worktree de session**, donc survit au démantèlement du worktree. |
+| Emplacement par défaut | `~/.herrscher/memory`, **hors de tout worktree de session**, donc survit au démantèlement du worktree. |
 | Override | La variable `OBSIDIAN_VAULT` fixe un chemin alternatif (voir [référence env](/fr/reference/env)). |
 | Si non défini | Auto-provisionné à l'emplacement par défaut. |
 | Sans plugin mémoire | Le bridge tourne en transcript-only ; rien n'est provisionné. |
 
-## Portée mémoire — partagée vs privée
+## Portée mémoire : partagée vs privée
 
 Une session porte un **projet** et (optionnellement) un **agent**, et le superviseur
 transmet les deux au bridge en `--project` / `--agent`. L'orchestrateur les
 transforme en **portée mémoire** (`MemoryScope` dans
-[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts)) — deux
+[herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts)) : deux
 racines dans le vault :
 
 | Racine | Schéma de clé | Contenu | Visibilité |
 |--------|---------------|---------|------------|
-| **Partagée** (projet) | `projects/<project>` | Mémoire durable que tout agent de ce projet rappelle — décisions, conventions, l'arbre du studio. | Tout agent du projet. |
+| **Partagée** (projet) | `projects/<project>` | Mémoire durable que tout agent de ce projet rappelle : décisions, conventions, l'arbre du studio. | Tout agent du projet. |
 | **Privée** (agent) | `agents/<agent>` | Les **compétences apprises** de ce compagnon. | Cet agent uniquement. |
 
 Les clés viennent directement de `ProjectKey(name)` = `projects/<name>` et
@@ -47,7 +47,7 @@ le bridge omet les flags et l'orchestrateur retombe sur la continuité transcrip
 Avec un **agent vide**, les écritures privées retombent sur le partagé et le rappel de
 portée ne retourne que la vue partagée.
 
-## Ce que fait le rappel à chaque tour — `RecallScoped`
+## Ce que fait le rappel à chaque tour : `RecallScoped`
 
 À chaque tour l'orchestrateur préfixe la **mémoire projet partagée** et les
 **compétences privées de cet agent** avant le transcript roulant de la session.
@@ -59,13 +59,13 @@ L'aide du contrat qui produit cette vue est `RecallScoped` :
 - **Sans agent** dans la portée, il retourne le sous-graphe partagé seul.
 
 > Une aide connexe, `RecallRelevant`, retourne uniquement les top-k nœuds classés par
-> pertinence au texte du tour — bornant ce qui est amorcé dans un prompt.
+> pertinence au texte du tour, bornant ce qui est amorcé dans un prompt.
 
 ## Collision → le partagé gagne (`mergeSubgraphs`)
 
 Quand la même `Key` est présente à la fois dans le sous-graphe partagé et le privé,
 `mergeSubgraphs` unit les deux, **garde la racine partagée et écarte le doublon
-privé** — la vue partagée l'emporte en cas de collision. C'est le pendant côté rappel
+privé** : la vue partagée l'emporte en cas de collision. C'est le pendant côté rappel
 de la politique côté écriture « le partagé gagne » de
 l'[apprentissage](/fr/architecture/learning).
 
@@ -84,9 +84,9 @@ l'[orchestrateur](/fr/plugins/orchestrator).
 
 ## Liens connexes
 
-- [Apprentissage (côté écriture)](/fr/architecture/learning) — comment la même portée
+- [Apprentissage (côté écriture)](/fr/architecture/learning) : comment la même portée
   devient l'axe pour *faire croître* la mémoire.
-- [Plugin mémoire](/fr/plugins/memory) — l'implémentation vault Obsidian.
-- [Agents durables](/fr/architecture/durable-agents) — d'où vient la racine privée
+- [Plugin mémoire](/fr/plugins/memory) : l'implémentation vault Obsidian.
+- [Agents durables](/fr/architecture/durable-agents) : d'où vient la racine privée
   `agents/<agent>`.
-- [Référence environnement](/fr/reference/env) — `OBSIDIAN_VAULT`.
+- [Référence environnement](/fr/reference/env) : `OBSIDIAN_VAULT`.

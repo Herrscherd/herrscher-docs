@@ -1,6 +1,6 @@
 # Installation
 
-Cette page vous mène d'un répertoire vide à un daemon Herrscher en marche. Herrscher est un **binaire unique** : le domaine agnostique (`core`), la racine de composition et le daemon, ainsi que le CLI de gestion des plugins vivent tous dans un seul module Go. Les bords interchangeables — gateway, backend, mémoire, orchestrateur — sont des modules séparés compilés dedans.
+Cette page vous mène d'un répertoire vide à un daemon Herrscher en marche. Herrscher est un **binaire unique** : le domaine agnostique (`core`), la racine de composition et le daemon, ainsi que le CLI de gestion des plugins vivent tous dans un seul module Go. Les bords interchangeables (gateway, backend, mémoire, orchestrateur) sont des modules séparés compilés dedans.
 
 ## Prérequis
 
@@ -9,11 +9,11 @@ Cette page vous mène d'un répertoire vide à un daemon Herrscher en marche. He
 | **Go 1.25+** | Compile le binaire unique et, lorsqu'une checkout source est présente, le reconstruit avec les plugins compilés dedans. |
 | **Un token de bot Discord** | Le Gateway par défaut est Discord ; le plugin gateway actif déclare lui-même ses variables requises, et le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. |
 
-Si vous remplacez plus tard le gateway par une autre plateforme, l'exigence du token suit le plugin, pas l'hôte — l'hôte résout ce que déclare le gateway actif.
+Si vous remplacez plus tard le gateway par une autre plateforme, l'exigence du token suit le plugin, pas l'hôte. L'hôte résout ce que déclare le gateway actif.
 
 ## Cloner le dépôt
 
-Une checkout fraîche se compile toute seule. Le `go.mod` committé pointe vers des **modules publiés et taggés** de `github.com/Herrscherd`, donc le proxy de modules résout les plugins sans rien de checkouté à côté du dépôt — il n'y a **aucune directive `replace`**.
+Une checkout fraîche se compile toute seule. Le `go.mod` committé pointe vers des **modules publiés et taggés** de `github.com/Herrscherd`, donc le proxy de modules résout les plugins sans rien de checkouté à côté du dépôt : il n'y a **aucune directive `replace`**.
 
 ```bash
 git clone https://github.com/Herrscherd/herrscher.git
@@ -28,7 +28,7 @@ cd herrscher
 go build -o herrscher .          # le seul binaire ; les plugins sont compilés dedans
 ```
 
-Les plugins sont intégrés dans ce binaire via des imports blancs dans `plugins.go` (le pattern xcaddy). Pour changer quels plugins sont compilés, utilisez les verbes de gestion — voir [Gérer les plugins](/fr/guide/managing-plugins).
+Les plugins sont intégrés dans ce binaire via des imports blancs dans `plugins.go` (le pattern xcaddy). Pour changer quels plugins sont compilés, utilisez les verbes de gestion, voir [Gérer les plugins](/fr/guide/managing-plugins).
 
 ## Installer à l'échelle du système (Arch / pacman)
 
@@ -80,7 +80,7 @@ Puis commencez à parler dans le salon de la session. Pour le parcours complet d
 
 ## Installer comme service au démarrage (recommandé)
 
-Pour un déploiement toujours actif, ne tournez pas au premier plan — installez un service OS natif. `herrscher service install` écrit une unité native plus un template de secrets `0600` et n'inscrit jamais le token dans le fichier d'unité :
+Pour un déploiement toujours actif, ne tournez pas au premier plan : installez un service OS natif. `herrscher service install` écrit une unité native plus un template de secrets `0600` et n'inscrit jamais le token dans le fichier d'unité :
 
 ```bash
 ./herrscher service install \
@@ -92,7 +92,7 @@ Les détails par OS, les fichiers scaffoldés et le cycle de vie restart / updat
 
 ## Étapes suivantes
 
-- [Quickstart](/fr/guide/quickstart) — le chemin le plus court vers une session fonctionnelle.
-- [Configuration](/fr/guide/configuration) — précédence, le `.env` racine, et `config.json`.
-- [Service système](/fr/guide/service) — le lancer 24/7 comme service OS natif.
-- [Référence CLI](/fr/guide/cli) — chaque commande et flag.
+- [Quickstart](/fr/guide/quickstart) : le chemin le plus court vers une session fonctionnelle.
+- [Configuration](/fr/guide/configuration) : précédence, le `.env` racine, et `config.json`.
+- [Service système](/fr/guide/service) : le lancer 24/7 comme service OS natif.
+- [Référence CLI](/fr/guide/cli) : chaque commande et flag.

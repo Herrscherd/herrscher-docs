@@ -4,21 +4,21 @@
 
 # Quickstart
 
-The shortest path from a built binary to a working, talking session. If you have not built yet, see [Installation](/en/guide/installation) first. Herrscher runs the same binary in two shapes — an always-on daemon and per-session bridge runners — but for a first session you only need `serve`.
+The shortest path from a built binary to a working, talking session. If you have not built yet, see [Installation](/en/guide/installation) first. Herrscher runs the same binary in two shapes (an always-on daemon and per-session bridge runners), but for a first session you only need `serve`.
 
 ## The one-liner
 
-If all you want is one task done, that is the whole quickstart — no token, no `serve`, no slash command:
+If all you want is one task done, that is the whole quickstart: no token, no `serve`, no slash command:
 
 ```bash
 ./herrscher "read the thread and propose a split"
 ```
 
-An argument carrying whitespace is a task, not a verb. It opens a session of its own, sends the task there, and opens the TUI on that tab, so the turn runs in front of you and you can answer it. Everything below is the same machinery, taken one piece at a time — read on when you want a daemon that stays up, several sessions at once, or Discord.
+An argument carrying whitespace is a task, not a verb. It opens a session of its own, sends the task there, and opens the TUI on that tab, so the turn runs in front of you and you can answer it. Everything below is the same machinery, taken one piece at a time. Read on when you want a daemon that stays up, several sessions at once, or Discord.
 
 ## 1. Set the token
 
-The default gateway is Discord, which declares `DISCORD_BOT_TOKEN` as its required var. Export it (or put it in the root `.env` — see [Configuration](/en/guide/configuration)):
+The default gateway is Discord, which declares `DISCORD_BOT_TOKEN` as its required var. Export it (or put it in the root `.env`, see [Configuration](/en/guide/configuration)):
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # required
@@ -34,9 +34,9 @@ export HERRSCHER_OWNER_ID=...     # optional: the instance-id fallback
 
 `serve` is the always-on daemon (the multi-gateway **hub**): it owns all gateway I/O and supervises one pure-runner **bridge** child process per session. On an interactive TTY it also brings up the in-tree terminal gateway in the foreground; a background service (no TTY) runs headless. See [The two run modes](/en/architecture/run-modes).
 
-You now have two independent front ends to the same hub — Discord and the terminal TUI. Use either.
+You now have two independent front ends to the same hub: Discord and the terminal TUI. Use either.
 
-## Path A — Discord
+## Path A. Discord
 
 Once the bot is online, from any channel the bot can see:
 
@@ -50,9 +50,9 @@ Once the bot is online, from any channel the bot can see:
 
 Then **start talking in the session channel**. Each message becomes one turn: the hub hands it to the session's bridge, the backend streams tool activity and cost, and the smart Discord gateway renders its own progress message, acknowledgement, and summary.
 
-## Path B — Terminal TUI
+## Path B. Terminal TUI
 
-If you ran `serve` on an interactive TTY, the terminal gateway is already in the foreground. Create and drive sessions with slash commands — **no Discord required**:
+If you ran `serve` on an interactive TTY, the terminal gateway is already in the foreground. Create and drive sessions with slash commands, and **no Discord required**:
 
 ```text
 /session create --name foo
@@ -81,7 +81,7 @@ A session is a channel + an agent + (optionally) an isolated git worktree, super
 
 ## Next steps
 
-- [The two run modes](/en/architecture/run-modes) — how `serve` and `bridge` fit together.
-- [Terminal gateway](/en/plugins/terminal) — the tabbed multi-session TUI in full.
-- [CLI reference](/en/guide/cli) — everything `session`, `agent`, and `service` can do.
-- [Configuration](/en/guide/configuration) — set `home`, `cmd`, and secrets persistently.
+- [The two run modes](/en/architecture/run-modes): how `serve` and `bridge` fit together.
+- [Terminal gateway](/en/plugins/terminal): the tabbed multi-session TUI in full.
+- [CLI reference](/en/guide/cli): everything `session`, `agent`, and `service` can do.
+- [Configuration](/en/guide/configuration): set `home`, `cmd`, and secrets persistently.

@@ -7,7 +7,7 @@
 Le backend Claude est le plugin **modèle (sortant)** officiel : c'est le bord du
 modèle. Il transforme un prompt entrant en une réponse, en émettant en chemin des
 événements de progression intermédiaires. Le host ne sait ni ne se soucie de
-*quel* modèle répond (Claude, Codex, …) — chaque backend est une implémentation
+*quel* modèle répond (Claude, Codex, …). Chaque backend est une implémentation
 du port `Backend`.
 
 ## Rôle · Catégorie · Ports · Config · Statut · Repo
@@ -41,7 +41,7 @@ type Backend interface {
 L'entrée neutre plateforme qu'un backend répond : le texte du message, qui l'a
 envoyé, son identité, et les chemins locaux vers les pièces jointes déjà
 téléchargées pour que le backend les référence. `Context` porte le background
-rappelé de la mémoire (vide quand aucun plugin Memory n'est câblé) — des données
+rappelé de la mémoire (vide quand aucun plugin Memory n'est câblé) : des données
 que le backend clôture dans le tour pour la continuité, **jamais** les
 instructions de l'utilisateur.
 
@@ -90,7 +90,7 @@ un `cmd:` par session le surcharge.
 
 ## Pour aller plus loin
 
-- [Le flux d'un message](/fr/architecture/message-flow) — le chemin complet du prompt à la réponse.
-- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
-- [Écrire ton propre plugin](/fr/plugins/writing) — implémenter `Backend`.
-- [Le transport distribué](/fr/architecture/transport) — le backend en out-of-process.
+- [Le flux d'un message](/fr/architecture/message-flow) : le chemin complet du prompt à la réponse.
+- [Le modèle de plugins](/fr/plugins/model) : la découverte, les factories.
+- [Écrire ton propre plugin](/fr/plugins/writing) : implémenter `Backend`.
+- [Le transport distribué](/fr/architecture/transport) : le backend en out-of-process.

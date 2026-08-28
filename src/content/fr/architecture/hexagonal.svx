@@ -8,7 +8,7 @@ Herrscher est bâti sur une **architecture hexagonale** (ports & adaptateurs) :
 un paquet de contrats étroit au centre, des bords interchangeables (le canal, le
 modèle), un domaine agnostique, et un host qui les visse ensemble. Remplacer
 Discord par Slack, ou Claude par un autre modèle, est un changement de câblage
-d'**un seul fichier** — jamais une réécriture du domaine.
+d'**un seul fichier**, jamais une réécriture du domaine.
 
 ## Les deux invariants
 
@@ -17,7 +17,7 @@ la documentation présuppose.
 
 1. **`contracts` est l'autorité.** Il dicte la forme que chaque plugin doit
    implémenter et ne contient **aucune** mécanique spécifique à une plateforme.
-   Pas de « Discord », pas de « Claude » — seulement des ports et des types
+   Pas de « Discord », pas de « Claude », seulement des ports et des types
    neutres. Voir [contracts, l'autorité](/fr/architecture/contracts).
 2. **Toutes les flèches de dépendance pointent vers `contracts`.** Le core ne
    dépend d'aucun bord ; les bords ne dépendent d'aucun core. Seul le host (le
@@ -44,7 +44,7 @@ l'implémentation concrète derrière.
 **La golden rule**, ce sont les flèches ci-dessus : tout pointe *vers l'intérieur*,
 vers `contracts`. C'est ce qui rend les bords interchangeables et le domaine
 stable. Ni le host ni `core` n'importent jamais un adaptateur concret : il n'y a
-**aucun** `dctl` (le client Discord concret) nulle part dans ce module — il ne
+**aucun** `dctl` (le client Discord concret) nulle part dans ce module : il ne
 vit que dans le plugin gateway Discord. Le host parle à toute plateforme de chat
 à travers le port `Gateway` de contracts.
 
@@ -64,10 +64,10 @@ Trois tests de pureté échouent le build si un client concret fuit :
 |------|-------------|----------|
 | `TestHostPurity` | racine | le host ne référence aucun `dctl` ou adaptateur concret directement |
 | `TestCorePurity` | `core/` | le domaine n'importe aucun bord |
-| `TestCoreNamesNoConcretePlatform` | `core/` | le domaine ne *nomme* même jamais une plateforme concrète — grep chaque fichier et échoue si `discord` apparaît dans le code, un commentaire ou une fixture |
+| `TestCoreNamesNoConcretePlatform` | `core/` | le domaine ne *nomme* même jamais une plateforme concrète : grep chaque fichier et échoue si `discord` apparaît dans le code, un commentaire ou une fixture |
 
-Si un `import` de `dctl` fuit dans le host ou le core — ou si le core épelle ne
-serait-ce que le nom d'une plateforme — le build devient rouge. C'est ce qui rend
+Si un `import` de `dctl` fuit dans le host ou le core, ou si le core épelle ne
+serait-ce que le nom d'une plateforme, le build devient rouge. C'est ce qui rend
 la golden rule vérifiable plutôt qu'aspirationnelle.
 
 ## Pourquoi les bords sont interchangeables
@@ -90,13 +90,13 @@ catégories](/fr/architecture/contracts) et les pages [plugins/gateway](/fr/plug
 
 La plateforme est née d'un monolithe Go (`dctl`) qui pontait Discord vers un
 Claude local. Herrscher est ce monolithe **décomposé le long de ses coutures
-naturelles** — canal, modèle, domaine — pour que chacun évolue indépendamment.
+naturelles** (canal, modèle, domaine) pour que chacun évolue indépendamment.
 Les formes des contrats ont été choisies délibérément pour faire du changement de
 transport à venir (in-process → NATS/gRPC) un **détail, pas une réécriture**.
 
 ## Pour aller plus loin
 
-- [contracts, l'autorité](/fr/architecture/contracts) — le paquet de ports.
-- [core, le domaine agnostique](/fr/architecture/core) — ce qui vit dans le domaine.
-- [host, la composition root](/fr/architecture/host) — le seul `main()`.
-- [Le flux d'un message](/fr/architecture/message-flow) — comment tout circule.
+- [contracts, l'autorité](/fr/architecture/contracts) : le paquet de ports.
+- [core, le domaine agnostique](/fr/architecture/core) : ce qui vit dans le domaine.
+- [host, la composition root](/fr/architecture/host) : le seul `main()`.
+- [Le flux d'un message](/fr/architecture/message-flow) : comment tout circule.

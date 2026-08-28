@@ -4,21 +4,21 @@
 
 # Quickstart
 
-Le chemin le plus court d'un binaire compilé à une session fonctionnelle et bavarde. Si vous n'avez pas encore compilé, voir d'abord [Installation](/fr/guide/installation). Herrscher lance le même binaire sous deux formes — un daemon toujours actif et des runners bridge par session — mais pour une première session vous n'avez besoin que de `serve`.
+Le chemin le plus court d'un binaire compilé à une session fonctionnelle et bavarde. Si vous n'avez pas encore compilé, voir d'abord [Installation](/fr/guide/installation). Herrscher lance le même binaire sous deux formes (un daemon toujours actif et des runners bridge par session), mais pour une première session vous n'avez besoin que de `serve`.
 
 ## Le one-liner
 
-Si tout ce que vous voulez est faire faire une tâche, c'est tout le quickstart — pas de token, pas de `serve`, pas de commande slash :
+Si tout ce que vous voulez est faire faire une tâche, c'est tout le quickstart : pas de token, pas de `serve`, pas de commande slash :
 
 ```bash
 ./herrscher "lis le thread et propose un découpage"
 ```
 
-Un argument qui porte une espace est une tâche, pas un verbe. Il ouvre une session à lui, y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Tout ce qui suit est la même mécanique, prise pièce par pièce — lisez la suite quand vous voudrez un daemon qui reste debout, plusieurs sessions à la fois, ou Discord.
+Un argument qui porte une espace est une tâche, pas un verbe. Il ouvre une session à lui, y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Tout ce qui suit est la même mécanique, prise pièce par pièce. Lisez la suite quand vous voudrez un daemon qui reste debout, plusieurs sessions à la fois, ou Discord.
 
 ## 1. Définir le token
 
-Le gateway par défaut est Discord, qui déclare `DISCORD_BOT_TOKEN` comme variable requise. Exportez-le (ou mettez-le dans le `.env` racine — voir [Configuration](/fr/guide/configuration)) :
+Le gateway par défaut est Discord, qui déclare `DISCORD_BOT_TOKEN` comme variable requise. Exportez-le (ou mettez-le dans le `.env` racine, voir [Configuration](/fr/guide/configuration)) :
 
 ```bash
 export DISCORD_BOT_TOKEN=...      # requis
@@ -34,9 +34,9 @@ export HERRSCHER_OWNER_ID=...     # optionnel : le repli pour l'instance-id
 
 `serve` est le daemon toujours actif (le **hub** multi-gateway) : il possède toute l'I/O gateway et supervise un processus enfant **bridge** pure-runner par session. Sur un TTY interactif il amène aussi le gateway terminal in-tree au premier plan ; un service en arrière-plan (sans TTY) tourne en headless. Voir [Les deux modes d'exécution](/fr/architecture/run-modes).
 
-Vous avez maintenant deux front-ends indépendants vers le même hub — Discord et la TUI terminal. Utilisez l'un ou l'autre.
+Vous avez maintenant deux front-ends indépendants vers le même hub : Discord et la TUI terminal. Utilisez l'un ou l'autre.
 
-## Chemin A — Discord
+## Chemin A. Discord
 
 Une fois le bot en ligne, depuis n'importe quel salon que le bot voit :
 
@@ -50,9 +50,9 @@ Une fois le bot en ligne, depuis n'importe quel salon que le bot voit :
 
 Puis **commencez à parler dans le salon de la session**. Chaque message devient un tour : le hub le remet au bridge de la session, le backend streame l'activité outils et le coût, et le gateway Discord smart rend son propre message de progression, son accusé et son résumé.
 
-## Chemin B — TUI terminal
+## Chemin B. TUI terminal
 
-Si vous avez lancé `serve` sur un TTY interactif, le gateway terminal est déjà au premier plan. Créez et pilotez des sessions avec des commandes slash — **sans Discord** :
+Si vous avez lancé `serve` sur un TTY interactif, le gateway terminal est déjà au premier plan. Créez et pilotez des sessions avec des commandes slash, **sans Discord** :
 
 ```text
 /session create --name foo
@@ -81,7 +81,7 @@ Une session est un salon + un agent + (optionnellement) un worktree git isolé, 
 
 ## Étapes suivantes
 
-- [Les deux modes d'exécution](/fr/architecture/run-modes) — comment `serve` et `bridge` s'articulent.
-- [Gateway terminal](/fr/plugins/terminal) — la TUI multi-session à onglets en entier.
-- [Référence CLI](/fr/guide/cli) — tout ce que `session`, `agent` et `service` peuvent faire.
-- [Configuration](/fr/guide/configuration) — définir `home`, `cmd` et les secrets durablement.
+- [Les deux modes d'exécution](/fr/architecture/run-modes) : comment `serve` et `bridge` s'articulent.
+- [Gateway terminal](/fr/plugins/terminal) : la TUI multi-session à onglets en entier.
+- [Référence CLI](/fr/guide/cli) : tout ce que `session`, `agent` et `service` peuvent faire.
+- [Configuration](/fr/guide/configuration) : définir `home`, `cmd` et les secrets durablement.

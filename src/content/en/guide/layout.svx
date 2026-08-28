@@ -1,6 +1,6 @@
 # Layout & wiring
 
-How the repository, its module, and its plugin siblings fit together — and why a fresh clone builds with nothing checked out beside it.
+How the repository, its module, and its plugin siblings fit together, and why a fresh clone builds with nothing checked out beside it.
 
 ## One module, several packages
 
@@ -12,7 +12,7 @@ The binary is **one Go module**:
 | `manage/` | The plugin-composition CLI (`init` / `plugin` / `update` / `install`). |
 | root `main` package | The composition root and daemon (`main.go`, `serve.go`, …) plus `plugins.go`. |
 
-The **contracts** module and the **edge plugins** are separate modules — each its own repo, not part of the binary's module. See [The members](/en/architecture/host) and [The plugin model](/en/plugins/model).
+The **contracts** module and the **edge plugins** are separate modules: each its own repo, not part of the binary's module. See [The members](/en/architecture/host) and [The plugin model](/en/plugins/model).
 
 ## No `replace` directives
 
@@ -55,7 +55,7 @@ go work use ./herrscher ./herrscher-contracts ./herrscher-discord-gateway \
 
 ## Building as a fresh clone
 
-Remove the workspace (or set `GOWORK=off`) to build against the tagged releases exactly as a fresh clone would — bypassing any local `go.work`:
+Remove the workspace (or set `GOWORK=off`) to build against the tagged releases exactly as a fresh clone would, bypassing any local `go.work`:
 
 ```bash
 GOWORK=off go build -o herrscher .
@@ -67,14 +67,14 @@ This is the guarantee that the published tags are self-sufficient: if `GOWORK=of
 
 The `go.work` workspace redirects module paths **only locally**; nothing about the redirection is committed. That keeps two properties simultaneously true:
 
-- **A fresh clone is reproducible** — `go.mod` alone, resolved from the proxy, builds the exact tagged plugin set.
-- **Cross-repo hacking is frictionless** — edit `herrscher-contracts` and the change is picked up by every sibling without touching a single `go.mod`.
+- **A fresh clone is reproducible**: `go.mod` alone, resolved from the proxy, builds the exact tagged plugin set.
+- **Cross-repo hacking is frictionless**: edit `herrscher-contracts` and the change is picked up by every sibling without touching a single `go.mod`.
 
-`dctl` sits at the bottom of the tree because it is **not** a family member of the host: it is the gateway plugin's dependency-free Discord REST client, pulled in transitively by the gateway plugin alone. The host never imports it — it shows up only as an *indirect* dependency. See [The members](/en/architecture/host).
+`dctl` sits at the bottom of the tree because it is **not** a family member of the host: it is the gateway plugin's dependency-free Discord REST client, pulled in transitively by the gateway plugin alone. The host never imports it: it shows up only as an *indirect* dependency. See [The members](/en/architecture/host).
 
 ## See also
 
-- [Hexagonal architecture](/en/architecture/hexagonal) — why the edges are separate modules.
-- [The plugin model](/en/plugins/model) — how plugins are compiled in.
-- [Managing plugins](/en/guide/managing-plugins) — the `manage/` verbs that edit `plugins.go`.
-- [Installation](/en/guide/installation) — the fresh-clone build.
+- [Hexagonal architecture](/en/architecture/hexagonal): why the edges are separate modules.
+- [The plugin model](/en/plugins/model): how plugins are compiled in.
+- [Managing plugins](/en/guide/managing-plugins): the `manage/` verbs that edit `plugins.go`.
+- [Installation](/en/guide/installation): the fresh-clone build.
