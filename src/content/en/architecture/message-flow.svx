@@ -18,7 +18,7 @@ control socket. The bridge talks only to the backend; it streams the turn's even
 back over the same socket, and the hub fans them out to every bound gateway.
 
 **One turn is active at a time**: the next queued input is sent only after the
-current turn ends — either its terminal `reply{done}`, or an abandonment (bridge
+current turn ends, either on its terminal `reply{done}`, or an abandonment (bridge
 disconnect or shutdown), which fans out an abstract `abandoned` signal so smart
 gateways can finalize their live acknowledgement.
 
@@ -35,19 +35,19 @@ Gateways come in two flavours. The switch is whether they implement the optional
 |---|-------------------|-------------------|
 | Ports | only the read/post ports | + `EventSink` (or `RoutedEventSink`) |
 | What the host sends | **only the final reply** (chunked, split to 2000) | the raw turn-event stream |
-| Presentation | none (host stays gateway-agnostic) | live progress, emojis, cost summary — rendered in the gateway |
+| Presentation | none (host stays gateway-agnostic) | live progress, emojis, cost summary, rendered in the gateway |
 
 Both shipped gateways are smart: the in-tree **terminal** (a Bubbletea TUI that
 `serve` brings to the foreground) and **Discord** (which renders its own progress
 message, acknowledgement, and summary via DCTL). Rich presentation lives in the
-gateway — never in the host, which emits only abstract semantic events. See
+gateway, never in the host, which emits only abstract semantic events. See
 [plugins/gateway](/en/plugins/gateway).
 
 ## The PendingChoice / MenuRouter degrade path
 
 If the model hits a permission prompt mid-turn, the backend exposes a
 `PendingChoice` (via the `ChoiceAware` capability). The host can then render a
-select menu — but only if the gateway can do it:
+select menu, but only if the gateway can do it:
 
 <Diagram name="pending-choice" lang="en" />
 
@@ -55,15 +55,15 @@ When the `MenuRouter` capability is present, the gateway posts a **select menu**
 keyed to the session, the hub routes the click to the session's FIFO (`Pick`), and
 the bridge injects the choice into the live session (`InjectChoice` /
 `ChoiceInjector`) out-of-band, serialized with normal turns. Otherwise it
-**degrades** to a plain-text prompt — thanks to the
+**degrades** to a plain-text prompt, thanks to the
 [`Degrade`](/en/architecture/contracts) decorator.
 
 ## Further reading
 
-- [The two run modes](/en/architecture/run-modes) — the `serve` hub and the `bridge`.
-- [The session lifecycle](/en/architecture/session-lifecycle) — the FIFO and
+- [The two run modes](/en/architecture/run-modes): the `serve` hub and the `bridge`.
+- [The session lifecycle](/en/architecture/session-lifecycle): the FIFO and
   supervision over time.
-- [plugins/gateway](/en/plugins/gateway) — smart vs plain, `EventSink`.
-- [plugins/backend](/en/plugins/backend) — `Respond`, `PendingChoice`, `InjectChoice`.
-- [Proactive agents](/en/architecture/proactive) — the one turn nobody typed, entering
+- [plugins/gateway](/en/plugins/gateway): smart vs plain, `EventSink`.
+- [plugins/backend](/en/plugins/backend): `Respond`, `PendingChoice`, `InjectChoice`.
+- [Proactive agents](/en/architecture/proactive): the one turn nobody typed, entering
   this same flow at the seed seam.

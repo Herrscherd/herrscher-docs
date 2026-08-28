@@ -13,13 +13,13 @@ This page ties together [host](/en/architecture/host), [how a message
 flows](/en/architecture/message-flow), and [the session
 lifecycle](/en/architecture/session-lifecycle).
 
-## `serve` — the always-on daemon
+## `serve`: the always-on daemon
 
 `serve` loads state, builds the supervisor and command registry, stands up the
 multi-gateway hub, binds each gateway, and brings persisted sessions live.
 
 When `serve` runs on an **interactive TTY**, it also runs on the main thread the
-bound gateway that implements the `Foreground` capability — the in-tree **terminal
+bound gateway that implements the `Foreground` capability, the in-tree **terminal
 gateway** by default, an in-process Bubbletea TUI that is a first-class peer of
 Discord (quitting it stops the daemon). `serve` never imports a concrete frontend:
 any plugin can implement `Foreground` and replace the default. A background service
@@ -32,7 +32,7 @@ neutral argv into the registry then reconciles the live session set. On `session
 create`, the supervisor spawns the bridge child in the session worktree and
 restarts it with backoff+jitter if it exits.
 
-## `bridge` — the pure-runner backend loop
+## `bridge`: the pure-runner backend loop
 
 `bridge` dials the hub's control socket then loops: it reads the next frame, calls
 the backend, emits events, and signals `reply{Done:true}`. It does **no** gateway
@@ -66,8 +66,8 @@ keybindings, and session management in [plugins/terminal](/en/plugins/terminal).
 
 ## Further reading
 
-- [The session lifecycle](/en/architecture/session-lifecycle) — created, worktree,
+- [The session lifecycle](/en/architecture/session-lifecycle): created, worktree,
   running, close.
-- [plugins/terminal](/en/plugins/terminal) — the foreground TUI, tabs, keybindings.
-- [How a message flows](/en/architecture/message-flow) — the turn mechanics.
-- [host, the composition root](/en/architecture/host) — `Foreground`, `SessionControl`.
+- [plugins/terminal](/en/plugins/terminal): the foreground TUI, tabs, keybindings.
+- [How a message flows](/en/architecture/message-flow): the turn mechanics.
+- [host, the composition root](/en/architecture/host): `Foreground`, `SessionControl`.

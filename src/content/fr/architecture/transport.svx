@@ -7,10 +7,10 @@
 Les plugins tournent **in-process par défaut** : ils sont compilés dans le binaire
 unique et le host les appelle comme de simples interfaces Go. Une catégorie peut
 choisir de tourner en **processus séparé** via le transport NATS/gRPC **sans aucun
-changement de code plugin** — les formes du contrat ont été choisies pour que ce soit
+changement de code plugin**. Les formes du contrat ont été choisies pour que ce soit
 un détail de câblage, pas une réécriture.
 
-## Sortir une catégorie du processus — `HERRSCHER_REMOTE`
+## Sortir une catégorie du processus : `HERRSCHER_REMOTE`
 
 `HERRSCHER_REMOTE` est une liste séparée par virgules de catégories à exécuter
 **hors-processus** :
@@ -32,7 +32,7 @@ Le mode remote nécessite un serveur NATS ; son URL est `HERRSCHER_NATS` (défau
 
 <Diagram name="transport" lang="fr" />
 
-## Multi-machine — hors loopback + mTLS
+## Multi-machine : hors loopback + mTLS
 
 Par défaut le plugin-host se lie à loopback (`HERRSCHER_BIND` défaut `127.0.0.1:0`) et
 le transport reste **plaintext loopback**, exactement comme un déploiement mono-hôte.
@@ -45,11 +45,11 @@ Passer en multi-machine est un **basculement de config**, sans changement de con
 | `HERRSCHER_TLS_CERT` | Certificat mTLS. |
 | `HERRSCHER_TLS_KEY` | Clé privée mTLS. |
 
-Le mTLS est **les trois ou aucun** — un ensemble partiel **échoue en fermeture** (le
+Le mTLS est **les trois ou aucun**, et un ensemble partiel **échoue en fermeture** (le
 daemon refuse de démarrer plutôt que de servir non authentifié hors loopback). Avec les
 variables TLS non définies, le transport reste plaintext loopback.
 
-## Fiabilité — retries et timeouts bornés
+## Fiabilité : retries et timeouts bornés
 
 Les résolutions remote sont **bornées** :
 
@@ -58,16 +58,16 @@ Les résolutions remote sont **bornées** :
 - La résolution in-process reste **immédiate** (pas de timeout, pas de retry).
 
 Le backend **streame** ses événements de tour ; un **stream perdu abandonne proprement
-le tour en cours** et l'entrée suivante procède — les mêmes sémantiques d'abandon
+le tour en cours** et l'entrée suivante procède, les mêmes sémantiques d'abandon
 qu'une déconnexion de bridge in-process. L'objet `metrics` de l'endpoint `/health`
 expose les tentatives/échecs de résolution remote et la latence des appels remote
 (compte, p50/p95).
 
 ## Liens connexes
 
-- [Référence environnement](/fr/reference/env) — toutes les variables de transport
+- [Référence environnement](/fr/reference/env) : toutes les variables de transport
   `HERRSCHER_*`.
-- [Les deux modes d'exécution](/fr/architecture/run-modes) — la séparation hub/bridge
+- [Les deux modes d'exécution](/fr/architecture/run-modes) : la séparation hub/bridge
   sur laquelle le remoting s'appuie.
-- [Le modèle de plugins](/fr/plugins/model) — pourquoi une catégorie peut passer
+- [Le modèle de plugins](/fr/plugins/model) : pourquoi une catégorie peut passer
   hors-processus sans changement de code.

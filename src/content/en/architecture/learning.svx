@@ -1,7 +1,7 @@
 # Learning (the write side)
 
-The [memory scope](/en/architecture/memory) — shared project root and private agent
-root — is also the **write** axis. By default an agent only *recalls* durable memory;
+The [memory scope](/en/architecture/memory), shared project root and private agent
+root, is also the **write** axis. By default an agent only *recalls* durable memory;
 turning on **learning** lets it *grow* that memory by consolidating a session's work
 into new scoped nodes.
 
@@ -16,7 +16,7 @@ Enable it per session at `session create`. The supervisor forwards each param as
 
 | `session create` param | bridge flag | orchestrator config key | meaning |
 |---|---|---|---|
-| `extractor` | `--extractor NAME` | `memory.extractor` | Names a registered curation extractor — **the switch that turns learning on**. |
+| `extractor` | `--extractor NAME` | `memory.extractor` | Names a registered curation extractor, **the switch that turns learning on**. |
 | `journal` | `--journal PATH` | `memory.journal` | The call journal `Consolidate` reads (worktree-relative ok). |
 | `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | Run `Consolidate` every N turns (`0` = manual only). |
 
@@ -39,7 +39,7 @@ The extractor's candidates split by scope, mirroring the recall-side split:
 
 `RecordShared` upserts a node and links it under the project root, making it visible
 to every agent of the project. `RecordPrivate` links under the agent root, keeping it
-private — and with no agent in scope it **falls back to shared** so a fact is never
+private, and with no agent in scope it **falls back to shared** so a fact is never
 dropped on the floor.
 
 That fallback stops at skills. A fact crossing into the shared scope is a fact; a skill
@@ -98,7 +98,7 @@ quietly rewritten into something else and promoted on the strength of the old de
 `--revoke` stops the next promotion; it does not undo one already made, because the shared
 copy is a node of its own (unmake it with `memory unlink` and `memory restore`).
 
-## No default extractor ships — the moat
+## No default extractor ships: the moat
 
 The heuristics that decide **what is worth remembering** are the closed part of the
 moat. This repo wires only the **seam**:
@@ -115,7 +115,7 @@ moat. This repo wires only the **seam**:
   recall surfaces the shared copy and drops the private duplicate (`mergeSubgraphs`,
   see [memory](/en/architecture/memory)).
 - **Idempotent.** `Consolidate` re-runs every N turns over the same journal, but a
-  per-session **`seen` set** skips already-persisted keys — re-running adds no
+  per-session **`seen` set** skips already-persisted keys, so re-running adds no
   duplicate facts/skills, and is a no-op when nothing new is extracted.
 
 ## The consolidation lifecycle
@@ -125,28 +125,28 @@ Persisting new facts is only the first pass. Once an extractor is named, each
 — a background curator that runs out of band and, by a standing invariant, **never
 breaks the turn**: every maintenance pass is best-effort and a failure is swallowed,
 never surfaced to the agent. Each pass runs in order and is independently gated by
-config — **all default off or conservative**, so an untuned deployment behaves
+config, **all default off or conservative**, so an untuned deployment behaves
 exactly as the plain persist-only learner.
 
 | Pass | What it does | Turns on with |
 |------|-------------|---------------|
-| **Staleness** | An `active ↔ stale ↔ archived` state machine driven by *time since last re-observation*. A node unseen for `stale-days` is labelled **stale**; unseen for `archive-days`, **archived** (dropped from recall). Purely **label** changes — reversible, nothing is deleted. | `stale-days` (30) / `archive-days` (90) |
-| **Semantic merge** | Groups related nodes by domain and folds a large group into a single **umbrella** node. Originals are labelled `merged-into`, archived, and linked to the umbrella — **reversible**, never deleted, and never re-fused once merged. | `merge-min-nodes` (0 = off) |
-| **Cross-agent promotion** | Lifts a proven **private** skill (`agents/<agent>/…`) into the **shared** project scope so the whole fleet inherits it — the axis where a scoped multi-agent graph beats a flat mono-agent memory. Gated on the skill having aged past `promote-min-age-days`, and, for a `KindSkill` node, on a human approval. | `promote-min-age-days` (0 = off) |
-| **Report** | After any pass that made ≥1 transition, appends an audit **REPORT node** (`reports/<ts>`) recording every sweep / merge / promote transition — the paper trail that makes the reversible operations auditable. | `report-enabled` (on) |
+| **Staleness** | An `active ↔ stale ↔ archived` state machine driven by *time since last re-observation*. A node unseen for `stale-days` is labelled **stale**; unseen for `archive-days`, **archived** (dropped from recall). Purely **label** changes: reversible, nothing is deleted. | `stale-days` (30) / `archive-days` (90) |
+| **Semantic merge** | Groups related nodes by domain and folds a large group into a single **umbrella** node. Originals are labelled `merged-into`, archived, and linked to the umbrella: **reversible**, never deleted, and never re-fused once merged. | `merge-min-nodes` (0 = off) |
+| **Cross-agent promotion** | Lifts a proven **private** skill (`agents/<agent>/…`) into the **shared** project scope so the whole fleet inherits it, the axis where a scoped multi-agent graph beats a flat mono-agent memory. Gated on the skill having aged past `promote-min-age-days`, and, for a `KindSkill` node, on a human approval. | `promote-min-age-days` (0 = off) |
+| **Report** | After any pass that made ≥1 transition, appends an audit **REPORT node** (`reports/<ts>`) recording every sweep / merge / promote transition, the paper trail that makes the reversible operations auditable. | `report-enabled` (on) |
 
-### Budgets — bounded nodes, forced consolidation
+### Budgets: bounded nodes, forced consolidation
 
 Two independent rune budgets keep memory from growing without bound:
 
 - **Per-node body budget** (`OBSIDIAN_NODE_BUDGET`, default 2000 runes). When a
   record would overflow it the write raises a `BudgetError`; the learner responds by
   asking the extractor to **consolidate the node down to the limit** and retrying
-  once — bounded, never a blind truncation.
+  once: bounded, never a blind truncation.
 - **`USER.md` budget** (`AGENT_USER_BUDGET`, default 1500 runes) bounds the durable
   identity/preferences file the agent carries, split from the fact graph.
 
-### Idle trigger — consolidate when the session goes quiet
+### Idle trigger: consolidate when the session goes quiet
 
 Consolidation normally rides the `consolidate-every` turn cadence. The **idle
 trigger** adds a second path: when a session has been quiet for `idle-hours` *and*
@@ -157,7 +157,7 @@ runs one consolidation in the background. It single-flights against the turn pat
 ### Raw archival tier (full-text)
 
 With `raw-archive` on, the learner also writes **one untruncated raw transcript node
-per turn** — a full-text tier for later search. It is **invisible by default**: raw
+per turn**: a full-text tier for later search. It is **invisible by default**: raw
 nodes never enter recall, sweeps, merges, or promotion, and surface *only* through
 an explicit [`memory search --raw`](/en/guide/cli). The raw body is
 attacker-controlled text, so it is never primed into a prompt and never promoted
@@ -169,7 +169,7 @@ Because every pass only relabels nodes, its effect can be undone from the
 [CLI](/en/guide/cli):
 
 - **`memory restore --key K [--force]`** reactivates an archived (or, with `--force`,
-  a merged) node — clearing its state back to `active` and refreshing `lastSeen`.
+  a merged) node, clearing its state back to `active` and refreshing `lastSeen`.
 - **`memory unlink --from A --to B`** removes the edge `A → B`; force-restore uses it
   internally to drop the residual `merged-into` edge a detached original leaves behind.
 
@@ -196,10 +196,10 @@ flag → env → `config.json` → default). All are optional; see the
 
 ## Related
 
-- [Memory & vault](/en/architecture/memory) — the recall side of the same scope.
-- [Orchestrator plugin](/en/plugins/orchestrator) — where `Curator`/`Learner` live and
+- [Memory & vault](/en/architecture/memory): the recall side of the same scope.
+- [Orchestrator plugin](/en/plugins/orchestrator): where `Curator`/`Learner` live and
   the extractor is wired.
-- [Durable agents](/en/architecture/durable-agents) — the agent whose private skills
+- [Durable agents](/en/architecture/durable-agents): the agent whose private skills
   learning grows.
 - [Cross-backend skills](/en/guide/skills): the engine that reads what the projection
   writes, and the root order that decides who wins a name.

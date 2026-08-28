@@ -1,6 +1,6 @@
 # Référence CLI
 
-`herrscher <commande>`. La sortie est délibérément **minimale** — des ids et des messages d'une ligne — pour qu'un agent lisant stdout dépense peu de tokens. C'est une philosophie de conception, pas un accident : l'hôte n'expose **aucun verbe de salon brut à lui**. Toute l'I/O de chat passe par le port `Gateway` du plugin gateway actif ; le poking Discord bas niveau vit dans `dctl`, consommé par le seul plugin gateway.
+`herrscher <commande>`. La sortie est délibérément **minimale** (des ids et des messages d'une ligne) pour qu'un agent lisant stdout dépense peu de tokens. C'est une philosophie de conception, pas un accident : l'hôte n'expose **aucun verbe de salon brut à lui**. Toute l'I/O de chat passe par le port `Gateway` du plugin gateway actif ; le poking Discord bas niveau vit dans `dctl`, consommé par le seul plugin gateway.
 
 ## Commandes runtime
 
@@ -14,7 +14,7 @@
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Répondre, et décider d'avance, ce que les appels d'outil d'une session ont le droit de faire. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
 
-Les **verbes d'auto-gestion** de l'hôte — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
+Les **verbes d'auto-gestion** de l'hôte (`init`, `plugin`, `update`, `install`) composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
 
 ## Une tâche plutôt qu'un verbe
 
@@ -28,11 +28,11 @@ herrscher -p refactor                               # une tâche d'un seul mot
 
 L'espace est le discriminant, et c'est lui qui garde une faute de frappe honnête : aucun verbe du registre ne contient d'espace, donc un **mot** seul non reconnu reste une commande et échoue comme telle au lieu de devenir un tour d'agent facturé. `-p` (ou `--print`) est la porte de sortie pour la tâche d'un seul mot que cette règle refuse forcément.
 
-Une tâche ouvre une session à elle — worktree isolé, terminal seul, nommée d'après ses premiers mots suivis d'un suffixe aléatoire —, y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Que cette fenêtre serve ou s'attache est la question que pose déjà un `herrscher` nu : elle sert quand rien d'autre ne sert cet état, et s'attache quand le service le fait déjà.
+Une tâche ouvre une session à elle (worktree isolé, terminal seul, nommée d'après ses premiers mots suivis d'un suffixe aléatoire), y envoie la tâche, et ouvre la TUI sur cet onglet, pour que le tour se déroule devant vous et que vous puissiez y répondre. Que cette fenêtre serve ou s'attache est la question que pose déjà un `herrscher` nu : elle sert quand rien d'autre ne sert cet état, et s'attache quand le service le fait déjà.
 
 La session est persistante, et fermer la fenêtre ne la termine pas : `session list` la montre, `session seed --name` la poursuit, `session close` la termine.
 
-`--print` est la forme non interactive : un tour, la réponse sur stdout et le nom de la session sur stderr, si bien que `herrscher --print "…" > out.md` ne retient que la réponse. Une exécution qui ne peut pas dessiner de fenêtre prend cette forme d'elle-même — sortie redirigée, ou build sans gateway terminal compilé — plutôt que d'échouer sur un terminal absent.
+`--print` est la forme non interactive : un tour, la réponse sur stdout et le nom de la session sur stderr, si bien que `herrscher --print "…" > out.md` ne retient que la réponse. Une exécution qui ne peut pas dessiner de fenêtre prend cette forme d'elle-même (sortie redirigée, ou build sans gateway terminal compilé) plutôt que d'échouer sur un terminal absent.
 
 ## Valeurs de flags
 
@@ -44,7 +44,7 @@ Pour passer une valeur qui commence vraiment par `--`, écrivez-la en ligne :
 herrscher session seed --name s --task=--no-tests, lis seulement
 ```
 
-N'importe quel flag accepte cette forme. Elle compte pour ceux qui portent du texte libre — `--task`, `--text`, `--soul`, `--body`, `--cmd` — dont la valeur est écrite plutôt que choisie.
+N'importe quel flag accepte cette forme. Elle compte pour ceux qui portent du texte libre (`--task`, `--text`, `--soul`, `--body`, `--cmd`) dont la valeur est écrite plutôt que choisie.
 
 ## `serve`
 
@@ -70,7 +70,7 @@ Voir [Le mode d'exécution `serve`](/fr/architecture/run-modes) pour le flux de 
 
 ## `bridge`
 
-Une boucle backend pure-runner sur le socket de contrôle du daemon. Normalement vous ne l'invoquez jamais à la main — le superviseur de `serve` le spawne par session dans le worktree de cette session. Il ne fait **aucune** I/O gateway : il ne lit jamais un salon, ne poste ni ne réagit.
+Une boucle backend pure-runner sur le socket de contrôle du daemon. Normalement vous ne l'invoquez jamais à la main : le superviseur de `serve` le spawne par session dans le worktree de cette session. Il ne fait **aucune** I/O gateway : il ne lit jamais un salon, ne poste ni ne réagit.
 
 ```text
 herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']

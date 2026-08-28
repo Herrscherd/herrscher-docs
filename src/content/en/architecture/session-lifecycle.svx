@@ -6,7 +6,7 @@
 
 A **session** is the unit of work in Herrscher: a channel + an agent + (optionally)
 an isolated git worktree, supervised by a long-lived **bridge** child process. A
-session is deliberately **disposable** — its worktree is created on `create` and
+session is deliberately **disposable**: its worktree is created on `create` and
 removed on `close`, so work happens in isolation and leaves no residue in your main
 checkout. The persona and configuration that a session runs with can come from a
 [durable agent](/en/architecture/durable-agents), which outlives any single session.
@@ -18,14 +18,14 @@ checkout. The persona and configuration that a session runs with can come from a
 | State | What happens | Owner |
 |-------|--------------|-------|
 | **Created** | The hub records the session spec (name, project, cmd, backend, agent, allow-list). | Hub |
-| **Worktree** | A `session/<name>` branch and an isolated git worktree are cut from the project tip — **skipped** with `shared:true`. | Core / git |
+| **Worktree** | A `session/<name>` branch and an isolated git worktree are cut from the project tip, and **skipped** with `shared:true`. | Core / git |
 | **Channel** | A channel is opened under `home`: `CreateUnder` for a category or `ForumPost` for a forum. `--under <category-or-forum>` puts this one session somewhere else without moving the home; `--channel_id` adopts a conversation that already exists and creates nothing. | Gateway |
 | **Running** | The supervisor spawns the `bridge` child in the worktree; it dials the control socket and runs the per-session turn loop. If it exits, the supervisor restarts it with **backoff + jitter** and it re-dials, resuming with the next queued input. | Supervisor / bridge |
 | **Closed** | The bridge is stopped, the worktree removed, and a channel the session **created** is put away. The **branch survives**: that is where the committed, unmerged work lives. | Hub |
 
 Session management works identically from the operator **CLI** (`herrscher session
 create|close|list|who`), from the **Discord** slash tree (`/session …`), and from
-the **terminal TUI** (`/session …`) — each formats a neutral argv and dispatches it
+the **terminal TUI** (`/session …`). Each formats a neutral argv and dispatches it
 through the `SessionControl` seam, so the core never learns any platform's command
 surface. See [the two run modes](/en/architecture/run-modes) and the
 [CLI reference](/en/guide/cli).
@@ -33,7 +33,7 @@ surface. See [the two run modes](/en/architecture/run-modes) and the
 When a daemon is running, **it is the one that decides**: the operator CLI hands
 it every `session` verb over its command socket rather than running the verb
 itself. The two processes share a state file but not its in-memory copy, and the
-daemon is the one supervising the live sessions — a close decided beside it would
+daemon is the one supervising the live sessions, so a close decided beside it would
 leave it offering a session that no longer exists, then writing that session back
 on its next save. With no daemon listening the command runs locally, identically.
 
@@ -42,7 +42,7 @@ a conversation that already existed is a **guest** there: that channel belongs t
 the people who were already talking in it, and closing leaves it untouched. The
 distinction matters because putting a plain (non-thread) channel away means
 **deleting** it. A session recorded before this distinction existed counts as a
-guest — the worst outcome is a channel left behind. And if the channel cannot be
+guest, and the worst outcome is a channel left behind. And if the channel cannot be
 put away (a missing permission, say), the close still completes: it is reported,
 never fatal, so a permission gap cannot strand a session whose bridge and
 worktree are already gone.
@@ -50,42 +50,42 @@ worktree are already gone.
 Reopening a session under a name already used **reuses its branch** rather than
 cutting a new one: the session returns to its own work. That is the ordinary case
 for a session named after a channel, which comes back under the same name. A
-branch a live session is sitting on is still an error — two worktrees do not
+branch a live session is sitting on is still an error: two worktrees do not
 share a branch.
 
-## Choosing the working tree — `project:`, `clone:`, `shared:`
+## Choosing the working tree: `project:`, `clone:`, `shared:`
 
 | Flag | Effect |
 |------|--------|
 | `project:<name>` | Picks an **existing** repo from your configured `workspace` and cuts an isolated worktree from it. |
 | `clone:<repo>` | **Forges** the repo first (via `gh`/`glab`), then treats it like `project:`. |
-| `shared:true` | **Skips** the worktree entirely and runs the backend in the main checkout — no `session/<name>` branch, no isolated tree. |
+| `shared:true` | **Skips** the worktree entirely and runs the backend in the main checkout: no `session/<name>` branch, no isolated tree. |
 
 With no project at all, the bridge runs transcript-only: no worktree, no
 [memory scope](/en/architecture/memory) flags, just conversational continuity.
 
-## Closing safely — `force:true`
+## Closing safely: `force:true`
 
 `/session close` (or `herrscher session close --name x`) **refuses to delete a
 worktree that has uncommitted work** unless you pass `force:true` (`--force`). This
-is a guard against silently discarding an agent's unmerged changes — commit, merge
+is a guard against silently discarding an agent's unmerged changes. Commit, merge
 back (see [coordination](/en/architecture/coordination)'s `⟢ merge`), or explicitly
 force.
 
-## Who may drive — `/session allow` and `/allow`
+## Who may drive: `/session allow` and `/allow`
 
 A session distinguishes **drivers** from **observers**:
 
-- `/session allow` and `/allow` gate **who may drive** a session — whose messages
+- `/session allow` and `/allow` gate **who may drive** a session, whose messages
   are turned into prompts and executed.
 - Everyone else is **observed**: their messages are journaled (surfaced by
   `/session who`) but never executed.
 
 All slash handling, including the `/allow` permission lists, lives in the **gateway
-plugin** — the daemon only ever sees neutral argv, and authorization/message-id
+plugin**: the daemon only ever sees neutral argv, and authorization/message-id
 tracking live in the hub, not the bridge.
 
-## Provisioning from a durable agent — `--agent`
+## Provisioning from a durable agent: `--agent`
 
 `session create … --agent NAME` (or `agent:NAME` on Discord) provisions the session
 from a **durable companion agent**: it materializes that agent's persona and config
@@ -103,12 +103,12 @@ substitution, and how to create agents are covered in
 
 ## Related
 
-- [The two run modes](/en/architecture/run-modes) — `serve` (hub) and `bridge`.
-- [Inter-session coordination](/en/architecture/coordination) — how sessions spawn,
+- [The two run modes](/en/architecture/run-modes): `serve` (hub) and `bridge`.
+- [Inter-session coordination](/en/architecture/coordination): how sessions spawn,
   delegate to, and merge one another.
-- [Durable agents](/en/architecture/durable-agents) — the personas sessions are
+- [Durable agents](/en/architecture/durable-agents): the personas sessions are
   provisioned from.
 - [Remote execution](/en/architecture/remote) is where `--host` sends the whole
   lifecycle: the worktree, the agent files and the backend process all live on the named
   machine, and the same rules apply there.
-- [CLI reference](/en/guide/cli) — every `session` flag.
+- [CLI reference](/en/guide/cli): every `session` flag.

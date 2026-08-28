@@ -80,7 +80,7 @@ herrscher plugin add github.com/acme/herrscher-slack-gateway
 ```
 
 `herrscher plugin add` blank-importe le module, fait `go get`, `go mod tidy`, puis
-rebuild — et restaure `plugins.go` si le build échoue.
+rebuild, et restaure `plugins.go` si le build échoue.
 
 ### 4. `go build`
 
@@ -101,24 +101,24 @@ les actions non supportées (pas de méthode `Capabilities()` séparée sur le p
 Les ports optionnels d'un `GatewaySet` (`Reader`, `Admin`, `Prober`) peuvent être
 nil ; le host dégrade via `contracts.Degrade`.
 
-### `Status` — la revendication de maturité
+### `Status` : la revendication de maturité
 
 `Manifest.Status` (contracts **v0.2.13**) est la revendication de maturité que le
 plugin fait sur lui-même, déclarée à la source plutôt que déduite par un lecteur
 depuis la couverture de tests ou la présence d'un fichier CI. Elle est **purement
-descriptive** : elle n'affecte jamais la découverte ni la résolution — le host
+descriptive** : elle n'affecte jamais la découverte ni la résolution : le host
 choisit un plugin par catégorie et par kind, exactement comme avant.
 
 | Constante | Rendu | Signification |
 |-----------|-------|---------------|
 | `contracts.StatusLive` | `live` | La **valeur zéro** : un plugin qui ne déclare rien est supposé prêt à tourner. |
 | `contracts.StatusWIP` | `wip` | Compile et s'enregistre, mais un port qu'il annonce peut être non implémenté ou instable. |
-| `contracts.StatusExperimental` | `experimental` | Complet mais non éprouvé — sa forme peut encore changer. |
+| `contracts.StatusExperimental` | `experimental` | Complet mais non éprouvé, sa forme peut encore changer. |
 | `contracts.StatusDeprecated` | `deprecated` | Fonctionne encore, mais son retrait est programmé. |
 
 Comme `StatusLive` est la valeur zéro, ajouter le champ a laissé correct tel quel
 chaque manifest préexistant. Malgré ça, chaque plugin officiel déclare désormais
-`Status: contracts.StatusLive` explicitement — dis ce que tu veux dire plutôt que
+`Status: contracts.StatusLive` explicitement : dis ce que tu veux dire plutôt que
 de t'appuyer sur une valeur zéro. Le host le rappelle au démarrage, une fois par
 plugin compilé :
 
@@ -142,7 +142,7 @@ Voir [Gérer les plugins](/fr/guide/managing-plugins) pour les verbes complets
 
 ## Pour aller plus loin
 
-- [Le modèle de plugins](/fr/plugins/model) — la découverte, plain vs smart.
-- [Gérer les plugins](/fr/guide/managing-plugins) — `init` / `plugin` / `update` / `install`.
-- [reference/ports](/fr/reference/ports) — toutes les signatures de ports.
-- [Architecture hexagonale](/fr/architecture/hexagonal) — pourquoi ça marche.
+- [Le modèle de plugins](/fr/plugins/model) : la découverte, plain vs smart.
+- [Gérer les plugins](/fr/guide/managing-plugins) : `init` / `plugin` / `update` / `install`.
+- [reference/ports](/fr/reference/ports) : toutes les signatures de ports.
+- [Architecture hexagonale](/fr/architecture/hexagonal) : pourquoi ça marche.

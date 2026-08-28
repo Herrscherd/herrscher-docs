@@ -3,7 +3,7 @@
 The **terminal** gateway is a smart gateway shipped **in-tree**
 (`plugins/terminal`, inside the host repo itself): a Bubbletea TUI that takes over
 the foreground when `serve` runs on an interactive TTY. It is a **first-class peer
-of Discord** — quitting the TUI stops the daemon.
+of Discord**: quitting the TUI stops the daemon.
 
 ## Role · Category · Ports · Config · Status · Repo
 
@@ -19,7 +19,7 @@ of Discord** — quitting the TUI stops the daemon.
 ## `Foreground`: owning the main thread
 
 `Foreground` is an optional gateway capability for a gateway that must own the
-process's main thread — typically a TUI that takes over stdin/stdout. The
+process's main thread, typically a TUI that takes over stdin/stdout. The
 composition root runs at most **one** foreground gateway, and only on an
 interactive TTY; every other bound gateway runs headless inside the hub. Quitting
 the foreground gateway must cancel the daemon: `RunForeground` is handed the
@@ -48,14 +48,14 @@ streams replies into its pane.
 ## What a launch opens on
 
 A launch is the start of something, not the middle of it, so a plain `herrscher`
-opens on a **new, empty session** — the way `claude` in a directory does. It is
+opens on a **new, empty session**, the way `claude` in a directory does. It is
 named after the directory you launched in (that is what you call what you are
 working on); launching there again while the first conversation is still around
 numbers the new one (`herrscher-2`), and a directory whose name is not a legal
 session slug falls back to a random `s-xxxx`.
 
 What came before is not lost: it is a live tab if it is still going, and
-`/resume` otherwise. Nor does this pile sessions up — the window archives the
+`/resume` otherwise. Nor does this pile sessions up: the window archives the
 session it minted when nothing was ever said in it, so a launch you changed your
 mind about leaves nothing behind. It only ever puts away that one session, never
 another window's and never one started for a task, and only while the daemon is
@@ -66,7 +66,7 @@ started for that task.
 
 ## `/session` commands from the TUI
 
-Create, list, and close sessions directly from the TUI using slash commands — no
+Create, list, and close sessions directly from the TUI using slash commands, with no
 Discord required:
 
 ```text
@@ -103,11 +103,11 @@ the full list.
 The terminal is a first-class peer of Discord: any configured Discord gateway
 keeps running headless in the background while the TUI holds the foreground.
 Because quitting the foreground gateway cancels the daemon, pressing `Ctrl+C` in
-the TUI — or `Esc` with nothing running — stops the whole service.
+the TUI (or `Esc` with nothing running) stops the whole service.
 
 ## See also
 
-- [Gateway (Discord)](/en/plugins/gateway) — the other smart gateway.
-- [The plugin model](/en/plugins/model) — plain vs smart, `Foreground`.
-- [The two run modes](/en/architecture/run-modes) — `serve` foreground vs headless.
-- [reference/keybindings](/en/reference/keybindings) — the shortcuts.
+- [Gateway (Discord)](/en/plugins/gateway): the other smart gateway.
+- [The plugin model](/en/plugins/model): plain vs smart, `Foreground`.
+- [The two run modes](/en/architecture/run-modes): `serve` foreground vs headless.
+- [reference/keybindings](/en/reference/keybindings): the shortcuts.

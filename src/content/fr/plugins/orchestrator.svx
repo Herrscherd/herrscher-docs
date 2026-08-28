@@ -5,8 +5,8 @@
 # Orchestrator
 
 L'orchestrateur est le bord **policy de conversation** officiel : il décide
-*comment* un tour est exécuté. Le host le pilote autour de chaque tour — `Context`
-amorce le backend avant un tour, `Observe` enregistre le tour après — et il porte
+*comment* un tour est exécuté. Le host le pilote autour de chaque tour (`Context`
+amorce le backend avant un tour, `Observe` enregistre le tour après), et il porte
 la stratégie de curation qui siège au-dessus de Memory.
 
 ## Rôle · Catégorie · Ports · Config · Statut · Repo
@@ -24,8 +24,8 @@ la stratégie de curation qui siège au-dessus de Memory.
 ## Le port `Orchestrator`
 
 `Orchestrator` est le port de policy de conversation : il décide comment un tour
-est exécuté. Le host le pilote autour de chaque tour — **`Context`** amorce le
-backend avant un tour, **`Observe`** enregistre le tour après — et il possède la
+est exécuté. Le host le pilote autour de chaque tour (**`Context`** amorce le
+backend avant un tour, **`Observe`** enregistre le tour après), et il possède la
 stratégie de curation qui siège sur Memory (un transcript roulant, une
 summarisation, un routage multi-agent, …). C'est le bord où le comportement de
 conversation est échangé sans toucher aux ports gateway, backend ou memory.
@@ -34,7 +34,7 @@ conversation est échangé sans toucher aux ports gateway, backend ou memory.
 
 Un `Orchestrator` est **session-scopé** : le host en construit un par session et
 passe le nom de la session dans la `PluginConfig` de la factory (clé `session`).
-Il compose le port `Memory` que la factory reçoit — un `Memory` nil rend
+Il compose le port `Memory` que la factory reçoit : un `Memory` nil rend
 recall/record no-ops, donc un orchestrateur répond quand même, juste sans
 continuité.
 
@@ -48,13 +48,13 @@ continuité.
   off par défaut**.
 - **Learner (extractor nommé).** Quand un extractor est nommé, l'orchestrateur
   devient un `Learner` : tous les `consolidate-every` tours il fait tourner
-  l'extractor sur le journal et persiste chaque candidat sous la bonne scope — les
+  l'extractor sur le journal et persiste chaque candidat sous la bonne scope : les
   **facts** sous la racine projet partagée (`RecordShared`) et les **skills** sous
   la racine agent privée (`RecordPrivate`).
 
 | Param `session create` | flag bridge | clé config | sens |
 |---|---|---|---|
-| `extractor` | `--extractor NAME` | `memory.extractor` | nomme un extractor de curation enregistré — l'interrupteur du learning |
+| `extractor` | `--extractor NAME` | `memory.extractor` | nomme un extractor de curation enregistré, l'interrupteur du learning |
 | `journal` | `--journal PATH` | `memory.journal` | le journal que `Consolidate` lit |
 | `consolidate_every` | `--consolidate-every N` | `memory.consolidate-every` | fait tourner `Consolidate` tous les N tours (`0` = manuel) |
 
@@ -65,7 +65,7 @@ learning) plutôt que d'erreur. Un extractor concret se branche par blank import
 
 ## Pour aller plus loin
 
-- [Learning (le côté écriture)](/fr/architecture/learning) — Curator vs Learner en détail.
-- [Mémoire (architecture)](/fr/architecture/memory) — les scopes, le recall.
-- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
-- [Memory (Obsidian)](/fr/plugins/memory) — le port que l'orchestrateur pilote.
+- [Learning (le côté écriture)](/fr/architecture/learning) : Curator vs Learner en détail.
+- [Mémoire (architecture)](/fr/architecture/memory) : les scopes, le recall.
+- [Le modèle de plugins](/fr/plugins/model) : la découverte, les factories.
+- [Memory (Obsidian)](/fr/plugins/memory) : le port que l'orchestrateur pilote.

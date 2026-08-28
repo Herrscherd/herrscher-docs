@@ -11,14 +11,14 @@ Pour le principe de conception derrière ces ports, voir
 [L'architecture hexagonale](/fr/architecture/hexagonal) et
 [Le modèle mental](/fr/overview/mental-model).
 
-## Gateway — l'edge du canal (entrant)
+## Gateway : l'edge du canal (entrant)
 
 Les ports qu'un plugin de plateforme de chat implémente. Méthode par méthode : le
 manager appelle toujours la méthode riche, et un décorateur dégradant (`Degrade`)
 se rabat quand le manifest n'annonce pas la capacité.
 
-Le `GatewaySet` que retourne une factory porte quatre champs — `Gateway`,
-`Reader`, `Admin`, `Prober` — dont les trois derniers peuvent être nil. Tout le
+Le `GatewaySet` que retourne une factory porte quatre champs (`Gateway`,
+`Reader`, `Admin`, `Prober`) dont les trois derniers peuvent être nil. Tout le
 reste de ce tableau est découvert par assertion de type sur la valeur `Gateway`
 elle-même.
 
@@ -39,7 +39,7 @@ enveloppe le gateway dans `Degrade`, si bien qu'un `Reply` devient un `Post` et
 qu'un `React` devient un no-op. Voir
 [Le plugin Gateway](/fr/plugins/gateway).
 
-## Backend — l'edge du modèle (sortant)
+## Backend : l'edge du modèle (sortant)
 
 | Port | Rôle |
 |------|------|
@@ -49,7 +49,7 @@ qu'un `React` devient un no-op. Voir
 
 Voir [Le plugin Backend](/fr/plugins/backend).
 
-## Memory — rappel et persistance
+## Memory : rappel et persistance
 
 | Port | Rôle |
 |------|------|
@@ -59,7 +59,7 @@ Voir [Le plugin Backend](/fr/plugins/backend).
 
 Voir [Le plugin Memory](/fr/plugins/memory) et [Mémoire](/fr/architecture/memory).
 
-## Orchestrator — politique conversationnelle
+## Orchestrator : politique conversationnelle
 
 | Port | Rôle |
 |------|------|
@@ -67,7 +67,7 @@ Voir [Le plugin Memory](/fr/plugins/memory) et [Mémoire](/fr/architecture/memor
 
 Voir [Le plugin Orchestrator](/fr/plugins/orchestrator).
 
-## Coordinator — coordination inter-sessions
+## Coordinator : coordination inter-sessions
 
 Le port de coordination inter-sessions. Il vit à la couche qui voit chaque
 session et pilote le hub (l'hôte), **pas** l'`Orchestrator` par session. L'agent
@@ -79,27 +79,27 @@ intention correspond à un [trailer de coordination](/fr/reference/trailers).
 | `Coordinator` | Le port lui-même : exécute les intentions de coordination validées par l'hôte. |
 | `HandoffRequest` | Intent typé d'un relais A→B : `FromSession` termine et B (un profil `ToAgent`) continue le même travail commité. `Task` amorce le tour d'ouverture de B. |
 | `DelegateRequest` | Intent typé d'une délégation L→W : le lead L confie une tâche à un worker W branché sur le tip commité de L. L reste vivant et W enregistre L comme parent pour le canal de retour (`Report`). |
-| `ReportRequest` | Signal d'achèvement d'un worker W vers son lead : W rapporte un résumé ; le coordinateur livre {ref de branche `session/<W>` + résumé} au parent de W. Pure livraison — pas de teardown, pas de merge. |
+| `ReportRequest` | Signal d'achèvement d'un worker W vers son lead : W rapporte un résumé ; le coordinateur livre {ref de branche `session/<W>` + résumé} au parent de W. Pure livraison : pas de teardown, pas de merge. |
 | `MergeRequest` | Intent typé d'un merge L←W : le lead L agrège la branche commitée du worker W (`session/<W>`) dans son propre worktree via un vrai merge git. Initié par le lead ; W reste vivant. |
 | `SealRequest` | Un lead déclare combien de workers sa cohorte attend, transformant le compte de join best-effort en barrière déterministe. |
 | `FanOutRequest` | Un lead engendre toute une cohorte en un seul signal : un worker par tâche, tous enfants de `FromSession`, tous provisionnés depuis l'unique agent `ToAgent`. Le pendant batch de `DelegateRequest`. |
-| `RouteRequest` | Un lead confie une tâche **sans** nommer l'agent : l'hôte choisit l'agent le mieux assorti de façon déterministe (match de capacités). Aucun jugement LLM n'entre dans l'hôte — c'est un pur score des tags déclarés contre le texte de la tâche. |
+| `RouteRequest` | Un lead confie une tâche **sans** nommer l'agent : l'hôte choisit l'agent le mieux assorti de façon déterministe (match de capacités). Aucun jugement LLM n'entre dans l'hôte : c'est un pur score des tags déclarés contre le texte de la tâche. |
 
 Voir [Coordination](/fr/architecture/coordination).
 
-## SessionControl — le pilotage du cycle de vie
+## SessionControl : le pilotage du cycle de vie
 
 Le joint neutre par lequel un gateway pilote le cycle de vie des sessions du hub
 en cours d'exécution. Le hub l'implémente ; un gateway le reçoit via
 `SessionControlReceiver` et l'appelle depuis ses propres gestionnaires de
-commandes, en formatant son entrée de plateforme en argv neutre — le cœur
+commandes, en formatant son entrée de plateforme en argv neutre : le cœur
 n'apprend jamais la surface de commandes du gateway.
 
 | Port / type | Rôle |
 |-------------|------|
 | `SessionControl` | Le port implémenté par le hub : `Create`, `Close`, `List`, `Who`, … pilotés à partir d'argv neutre. |
 | `SessionControlReceiver` | Le joint opt-in par lequel un gateway reçoit le `SessionControl` du hub (`BindSessionControl`, appelé une fois après construction). |
-| `CreateSession` | Spec typée pour `SessionControl.Create` — l'équivalent structuré des flags de `session create`. La valeur zéro de chaque champ optionnel signifie « flag omis ». `Name` est requis. |
+| `CreateSession` | Spec typée pour `SessionControl.Create`, l'équivalent structuré des flags de `session create`. La valeur zéro de chaque champ optionnel signifie « flag omis ». `Name` est requis. |
 | `SessionInfo` | Vue en lecture seule d'une session du hub. |
 
 Voir [Cycle de vie d'une session](/fr/architecture/session-lifecycle).
@@ -107,7 +107,7 @@ Voir [Cycle de vie d'une session](/fr/architecture/session-lifecycle).
 ## Cmd / l'API de commandes
 
 L'unique concept de commande neutre exposé par la plateforme. Une commande est
-déclarée une fois — un `Path` namespacé, ses `Params`, et le handler `Run` — et
+déclarée une fois (un `Path` namespacé, ses `Params`, et le handler `Run`), et
 un format (la CLI aujourd'hui, un binding de gateway plus tard) résout une
 invocation vers elle. Le handler est opaque au registre.
 
@@ -125,10 +125,10 @@ invocation vers elle. Le handler est opaque au registre.
 | `Registry` | Collecte les plugins et les interroge par catégorie. Les plugins s'auto-enregistrent dans `Default` depuis leur `init()` ; l'hôte l'interroge au démarrage. |
 | `Plugin` | Ce qu'un plugin déclare de lui-même : exactement une factory non-nil, cohérente avec `Manifest.Category`. |
 | `GatewayFactory` / `BackendFactory` | Construit une instance de plugin vivante depuis la config runtime. Enregistrer une factory (pas une instance) permet au plugin de s'annoncer en `init()` avant tout token. |
-| `Manifest` | Ce qu'un plugin annonce de lui-même — `Kind`, `Category`, `Capabilities`, `Status`, et les réglages `Config` qu'il lit. En Phase 1 devient la charge utile de l'auto-enregistrement NATS ; la forme reste identique. |
+| `Manifest` | Ce qu'un plugin annonce de lui-même : `Kind`, `Category`, `Capabilities`, `Status`, et les réglages `Config` qu'il lit. En Phase 1 devient la charge utile de l'auto-enregistrement NATS ; la forme reste identique. |
 | `Capabilities` | Les capacités annoncées par un plugin. Le décorateur dégradant les lit pour rabattre les actions non supportées. Source de vérité unique (pas de méthode `Capabilities()` sur le port). |
-| `Status` | La revendication de maturité que le plugin fait sur lui-même, portée par le `Manifest` : `StatusLive` (la valeur zéro, rendue `live`), `StatusWIP`, `StatusExperimental`, `StatusDeprecated`. Purement descriptive — elle n'affecte jamais la découverte ni la résolution ; l'hôte se contente de la logger au démarrage. |
-| `Setting` | Une clé de config déclarée, avec la variable d'environnement à laquelle elle se lie et son caractère requis ou non. L'hôte résout un `PluginConfig` depuis le `Config` du manifest — il n'a jamais besoin de connaître les clés d'un plugin lui-même. |
+| `Status` | La revendication de maturité que le plugin fait sur lui-même, portée par le `Manifest` : `StatusLive` (la valeur zéro, rendue `live`), `StatusWIP`, `StatusExperimental`, `StatusDeprecated`. Purement descriptive : elle n'affecte jamais la découverte ni la résolution ; l'hôte se contente de la logger au démarrage. |
+| `Setting` | Une clé de config déclarée, avec la variable d'environnement à laquelle elle se lie et son caractère requis ou non. L'hôte résout un `PluginConfig` depuis le `Config` du manifest, et il n'a jamais besoin de connaître les clés d'un plugin lui-même. |
 
 ## Les types neutres
 

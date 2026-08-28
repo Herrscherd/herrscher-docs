@@ -2,8 +2,8 @@
 
 Un **skill** est un `SKILL.md` au format Anthropic : un bloc de frontmatter délimité par
 `---` portant `name` et `description`, puis un corps markdown d'instructions. Herrscher
-rend n'importe quel skill utilisable sur **tous** les backends — y compris codex et cursor,
-qui n'ont aucun chargeur de skills natif — en répliquant la divulgation progressive de
+rend n'importe quel skill utilisable sur **tous** les backends, y compris codex et cursor,
+qui n'ont aucun chargeur de skills natif, en répliquant la divulgation progressive de
 Claude au niveau du seam bridge.
 
 Le moteur vit dans le paquet sans dépendances `core/skills` (`Discover` + `Engine`) ; le
@@ -12,11 +12,11 @@ bridge le câble dans `core/bridge/skills.go`.
 ## Où les skills sont découverts
 
 Le chemin de recherche est ordonné, et la **déduplication se fait par `name`, les racines
-les plus tôt gagnant** — donc un skill du dépôt surcharge un skill global du même nom.
+les plus tôt gagnant**, donc un skill du dépôt surcharge un skill global du même nom.
 
 | Ordre | Racine | Pourquoi |
 |-------|--------|----------|
-| 1 | `<workspace>/.claude/skills/<name>/SKILL.md` | Le dépôt de la session — le bridge tourne avec `cwd = workspace`. |
+| 1 | `<workspace>/.claude/skills/<name>/SKILL.md` | Le dépôt de la session : le bridge tourne avec `cwd = workspace`. |
 | 2 | `<workspace>/.herrscher/skills/<name>/SKILL.md` | Les skills que cet agent [s'est écrites](/fr/architecture/learning), projetées depuis la mémoire au démarrage de la session. |
 | 3 | `~/.claude/skills/<name>/SKILL.md` | Les skills globaux de l'utilisateur. |
 | 4 | `skills.roots` de `config.json` | Racines supplémentaires, ajoutées après les trois défauts. |
@@ -31,26 +31,26 @@ main ne doit y vivre.
 
 `Discover` ne scanne que les entrées **immédiates** `<root>/<name>/SKILL.md`. Une racine
 absente, une entrée illisible, ou un `SKILL.md` qui ne commence pas par une clôture `---`
-ou qui n'a pas de `name` est ignoré — jamais fatal.
+ou qui n'a pas de `name` est ignoré, jamais fatal.
 
 ## Qui écrit dans `~/.claude/skills`
 
 La racine 2 n'est pas seulement celle de l'opérateur. À chaque `serve`, le daemon
 y installe les playbooks **embarqués dans le binaire**, puis demande les siens à
 chaque plugin compilé via `Plugin.Skills`. Le playbook d'un plugin n'existe donc
-sur une machine que si ce plugin est dans le build — et seulement si sa factory,
+sur une machine que si ce plugin est dans le build, et seulement si sa factory,
 après avoir regardé la machine, accepte de le remettre. Chaque plugin qui décline
 est nommé sur stderr avec sa raison : un playbook absent n'est jamais silencieux.
 Deux plugins qui revendiquent le même nom de skill sont signalés aussi, et la
 première revendication le garde.
 
 Vos copies restent les vôtres. Un skill que vous avez édité est signalé comme
-**divergent** et laissé tel quel — un playbook est un fichier précisément pour
+**divergent** et laissé tel quel : un playbook est un fichier précisément pour
 être éditable là où l'agent tourne. Une copie encore identique octet pour octet à
 ce qu'une release antérieure a écrit est la nôtre, et elle est remplacée : un
 playbook réécrit atteint donc vraiment l'agent au lieu de se figer à la première
 installation. Les empreintes vivent à côté des skills dans
-`.herrscher-shipped.json` — un fichier et non un répertoire, pour que `Discover`
+`.herrscher-shipped.json`, un fichier et non un répertoire, pour que `Discover`
 ne le prenne jamais pour un skill.
 
 Voir [le modèle de plugins](/fr/plugins/model) pour le côté contrat.
@@ -62,12 +62,12 @@ contexte mémoire avant d'appeler le backend :
 
 1. **Le menu, à chaque tour.** `Engine.Menu()` rend un bloc `<skills data-only="true">` :
    une instruction d'activation, puis une ligne `- name: description` par skill découvert.
-   Il est bon marché par construction — que des descriptions, aucun corps. Sans skill
+   Il est bon marché par construction : que des descriptions, aucun corps. Sans skill
    découvert le menu est vide et rien n'est injecté.
 2. **Le marqueur.** Quand le modèle décide qu'il a besoin d'un skill, il émet
    `<use-skill>NAME</use-skill>` dans sa réponse. `Engine.Detect` active tous les noms
    *connus* qu'il y trouve (les noms inconnus sont ignorés), et `Engine.Strip` retire les
-   marqueurs de la réponse **avant sa livraison** — le marqueur est un signal interne
+   marqueurs de la réponse **avant sa livraison** : le marqueur est un signal interne
    modèle→moteur et n'atteint jamais le message visible par l'humain.
 3. **L'expansion, au tour suivant.** `Engine.Expansions()` émet le corps complet de chaque
    skill actif, chacun clôturé en `<skill name="…" dir="…">` avec son **répertoire absolu**,
@@ -99,7 +99,7 @@ type SkillNative interface {
 
 Le backend **claude** renvoie `true` (le CLI `claude` lit `.claude/skills` et
 `~/.claude/skills` tout seul), donc `newSkillEngine` renvoie un moteur **nil** et le hub
-n'injecte rien — pas de double chargement. Les backends qui n'implémentent pas la
+n'injecte rien, donc pas de double chargement. Les backends qui n'implémentent pas la
 capability, comme codex et cursor, obtiennent le moteur côté hôte.
 
 Le moteur est aussi nil quand la fonctionnalité est coupée en config. Un moteur nil signifie
@@ -108,7 +108,7 @@ que le contexte mémoire traverse `withSkills` inchangé.
 ## Le panneau `/skills` dans la TUI
 
 Dans la TUI terminal, **`/skills`** ouvre un panneau modal en lecture seule listant les
-skills découverts — nom et description par ligne, `↑↓` pour déplacer la sélection, `Esc`
+skills découverts : nom et description par ligne, `↑↓` pour déplacer la sélection, `Esc`
 pour fermer. Il affiche au plus 10 lignes puis une ligne `… +N more`.
 
 Le panneau est **agnostique de la session** (la TUI est un gateway au-dessus de plusieurs
@@ -118,7 +118,7 @@ par nom.
 
 ## Config
 
-Dans `~/.config/herrscher/config.json` — tout est optionnel :
+Dans `~/.config/herrscher/config.json`, tout est optionnel :
 
 ```jsonc
 "skills": {
@@ -132,7 +132,7 @@ Un objet `skills` absent, ou un `enabled` absent, signifie que la fonctionnalit�
 
 ## Liens connexes
 
-- [Backend (Claude)](/fr/plugins/backend) — le backend qui se retire via `SkillNative`.
-- [Les ports contracts](/fr/reference/ports) — là où la capability est déclarée.
-- [Configuration](/fr/guide/configuration) — la chaîne de précédence de `config.json`.
-- [Terminal (in-tree)](/fr/plugins/terminal) — le gateway qui héberge le panneau `/skills`.
+- [Backend (Claude)](/fr/plugins/backend) : le backend qui se retire via `SkillNative`.
+- [Les ports contracts](/fr/reference/ports) : là où la capability est déclarée.
+- [Configuration](/fr/guide/configuration) : la chaîne de précédence de `config.json`.
+- [Terminal (in-tree)](/fr/plugins/terminal) : le gateway qui héberge le panneau `/skills`.

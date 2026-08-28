@@ -11,7 +11,7 @@ implémente le port passif `Memory` et, en option, `Provisioner`.
 | **Rôle** | Persister et rappeler un graphe de connaissances durable ; auto-provisionner le vault Obsidian. |
 | **Catégorie** | Memory (bord recall / persistance). |
 | **Ports implémentés** | `Memory` (+ `Provisioner`). |
-| **Config & env** | `OBSIDIAN_VAULT` (chemin du vault, **optionnel** — auto-provisionné à `~/.herrscher/memory` si absent). |
+| **Config & env** | `OBSIDIAN_VAULT` (chemin du vault, **optionnel**, auto-provisionné à `~/.herrscher/memory` si absent). |
 | **Statut** | live. |
 | **Repo** | [herrscher-obsidian-memory](https://github.com/Herrscherd/herrscher-obsidian-memory). |
 
@@ -21,23 +21,23 @@ implémente le port passif `Memory` et, en option, `Provisioner`.
 de connaissances (le plugin Obsidian utilise un vault markdown). Le host et
 l'orchestrateur ne pilotent que ces **verbes passifs** ; le comportement de
 curation vit au-dessus du port (voir `CurationHook`, implémenté par
-l'orchestrateur — jamais par le port Memory, qui reste des verbes passifs). La
+l'orchestrateur, jamais par le port Memory, qui reste des verbes passifs). La
 mémoire reste **optionnelle** : si aucun plugin memory n'est compilé, le bridge
 tourne en transcript-only.
 
 ## Auto-provisionnement du vault
 
-La mémoire durable est un **vault Obsidian** que le plugin **auto-provisionne** —
+La mémoire durable est un **vault Obsidian** que le plugin **auto-provisionne** :
 aucun setup manuel, aucune variable d'env requise. À la première utilisation il
 crée le répertoire du vault et une config app `.obsidian/` minimale, pour que le
 dossier s'ouvre directement comme un vault Obsidian ; une config existante n'est
-jamais écrasée. Par défaut il vit à **`~/.herrscher/memory`** — hors de tout
-worktree de session, pour qu'il survive au teardown — et la variable optionnelle
+jamais écrasée. Par défaut il vit à **`~/.herrscher/memory`**, hors de tout
+worktree de session, pour qu'il survive au teardown, et la variable optionnelle
 **`OBSIDIAN_VAULT`** surcharge l'emplacement.
 
 Le `Provisioner` est une capacité **optionnelle** de Memory : garantir que les
 nœuds racines vers lesquels pointe un `MemoryScope` existent avant tout
-`Record`/`Recall`. Il est délibérément **hors** du port Memory — les
+`Record`/`Recall`. Il est délibérément **hors** du port Memory : les
 implémentations créatrices de nœuds (le vault Obsidian) le satisfont, et les
 appelants font un type-assert, pour qu'un proxy mémoire distant incapable de créer
 des racines soit simplement sauté.
@@ -69,7 +69,7 @@ l'implémentation officielle.
 
 ## Scope de mémoire (partagé vs privé)
 
-La `MemoryScope` (P1) exprime la policy de partage **sur le graphe existant** — pas
+La `MemoryScope` (P1) exprime la policy de partage **sur le graphe existant**, pas
 un nouveau port. La mémoire durable d'un jeu pend sous le nœud `Project` partagé
 (chaque agent du jeu la rappelle) ; les skills apprises d'un agent pendent sous
 son propre nœud `Agent` (privé à cet agent). Les deux racines
@@ -79,7 +79,7 @@ de la session. Voir [Memory scope](/fr/architecture/memory) et
 
 ## Pour aller plus loin
 
-- [Mémoire (architecture)](/fr/architecture/memory) — le vault, les scopes, le recall.
-- [Learning](/fr/architecture/learning) — le côté écriture, la consolidation.
-- [Le modèle de plugins](/fr/plugins/model) — la découverte, les factories.
-- [Orchestrator](/fr/plugins/orchestrator) — qui pilote le recall/record.
+- [Mémoire (architecture)](/fr/architecture/memory) : le vault, les scopes, le recall.
+- [Learning](/fr/architecture/learning) : le côté écriture, la consolidation.
+- [Le modèle de plugins](/fr/plugins/model) : la découverte, les factories.
+- [Orchestrator](/fr/plugins/orchestrator) : qui pilote le recall/record.

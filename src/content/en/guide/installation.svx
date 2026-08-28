@@ -1,6 +1,6 @@
 # Installation
 
-This page takes you from an empty directory to a running Herrscher daemon. Herrscher is a **single binary**: the agnostic domain (`core`), the composition root and daemon, and the plugin-management CLI all live in one Go module. The swappable edges — gateway, backend, memory, orchestrator — are separate modules compiled in.
+This page takes you from an empty directory to a running Herrscher daemon. Herrscher is a **single binary**: the agnostic domain (`core`), the composition root and daemon, and the plugin-management CLI all live in one Go module. The swappable edges (gateway, backend, memory, orchestrator) are separate modules compiled in.
 
 ## Prerequisites
 
@@ -9,11 +9,11 @@ This page takes you from an empty directory to a running Herrscher daemon. Herrs
 | **Go 1.25+** | Builds the single binary and, when a source checkout is present, rebuilds it with the compiled-in plugins. |
 | **A Discord bot token** | The default Gateway is Discord; the active gateway plugin declares its own required vars, and the Discord gateway needs `DISCORD_BOT_TOKEN`. |
 
-If you later swap the gateway for another platform, the token requirement follows the plugin, not the host — the host resolves whatever the active gateway declares.
+If you later swap the gateway for another platform, the token requirement follows the plugin, not the host. The host resolves whatever the active gateway declares.
 
 ## Clone the repository
 
-A fresh clone builds on its own. The committed `go.mod` points at **published, tagged modules** from `github.com/Herrscherd`, so the module proxy resolves the plugins with nothing checked out beside the repo — there are no `replace` directives.
+A fresh clone builds on its own. The committed `go.mod` points at **published, tagged modules** from `github.com/Herrscherd`, so the module proxy resolves the plugins with nothing checked out beside the repo: there are no `replace` directives.
 
 ```bash
 git clone https://github.com/Herrscherd/herrscher.git
@@ -28,7 +28,7 @@ cd herrscher
 go build -o herrscher .          # the only binary; plugins are compiled in
 ```
 
-The plugins are baked into this one binary via blank imports in `plugins.go` (the xcaddy pattern). To change which plugins are compiled in, use the management verbs — see [Managing plugins](/en/guide/managing-plugins).
+The plugins are baked into this one binary via blank imports in `plugins.go` (the xcaddy pattern). To change which plugins are compiled in, use the management verbs, see [Managing plugins](/en/guide/managing-plugins).
 
 ## Install system-wide (Arch / pacman)
 
@@ -80,7 +80,7 @@ Then start talking in the session channel. For the full first-session walkthroug
 
 ## Install as a boot-started service (recommended)
 
-For an always-on deployment, don't run in the foreground — install a native OS service. `herrscher service install` writes a native unit plus a `0600` secrets template and never bakes the token into the unit file:
+For an always-on deployment, don't run in the foreground: install a native OS service. `herrscher service install` writes a native unit plus a `0600` secrets template and never bakes the token into the unit file:
 
 ```bash
 ./herrscher service install \
@@ -92,7 +92,7 @@ The per-OS details, scaffolded files, and the restart / update / uninstall lifec
 
 ## Next steps
 
-- [Quickstart](/en/guide/quickstart) — the shortest path to a working session.
-- [Configuration](/en/guide/configuration) — precedence, the root `.env`, and `config.json`.
-- [System service](/en/guide/service) — run it 24/7 as a native OS service.
-- [CLI reference](/en/guide/cli) — every command and flag.
+- [Quickstart](/en/guide/quickstart): the shortest path to a working session.
+- [Configuration](/en/guide/configuration): precedence, the root `.env`, and `config.json`.
+- [System service](/en/guide/service): run it 24/7 as a native OS service.
+- [CLI reference](/en/guide/cli): every command and flag.

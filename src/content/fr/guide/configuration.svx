@@ -4,7 +4,7 @@
 
 # Configuration
 
-Herrscher résout chaque réglage via une **chaîne de précédence** stricte, et charge ses secrets depuis un fichier env `0600` que le service source — ainsi les tokens ne vivent jamais dans l'unité.
+Herrscher résout chaque réglage via une **chaîne de précédence** stricte, et charge ses secrets depuis un fichier env `0600` que le service source, ainsi les tokens ne vivent jamais dans l'unité.
 
 ## Précédence
 
@@ -25,18 +25,18 @@ Une vraie variable d'environnement l'emporte toujours sur le fichier `.env` (le 
 
 ## Le `.env` racine
 
-Au démarrage, l'hôte auto-charge un **`.env`** à la racine du projet pour que chaque commande — et la résolution de config de chaque plugin — voie ses variables sans `--env-file` explicite.
+Au démarrage, l'hôte auto-charge un **`.env`** à la racine du projet pour que chaque commande, et la résolution de config de chaque plugin, voie ses variables sans `--env-file` explicite.
 
 | Propriété | Comportement |
 |-----------|--------------|
 | **Auto-chargé** | L'hôte lit `./.env` au démarrage pour toutes les commandes. |
 | **L'env gagne** | Une vraie variable d'environnement bat toujours une valeur du fichier. |
 | **Chemin surchargeable** | `$HERRSCHER_ENV_FILE` surcharge quel fichier est chargé. |
-| **Ré-export absolu** | Le chemin choisi est résolu en absolu et ré-exporté, ainsi chaque sous-processus `bridge` — qui tourne avec son répertoire de travail réglé sur un worktree par session — charge le **même** fichier plutôt qu'un `.env` égaré dans cet arbre. |
+| **Ré-export absolu** | Le chemin choisi est résolu en absolu et ré-exporté, ainsi chaque sous-processus `bridge` (qui tourne avec son répertoire de travail réglé sur un worktree par session) charge le **même** fichier plutôt qu'un `.env` égaré dans cet arbre. |
 | **Implicite best-effort** | Le `./.env` implicite est best-effort : un fichier manquant n'est **pas** une erreur. |
 | **Explicite autoritaire** | Un `$HERRSCHER_ENV_FILE` explicite est autoritaire : un échec de chargement y est **fatal**. |
 
-Un `.env.example` est fourni comme squelette à remplir ; `herrscher init` amorce `.env` à partir de lui (voir [Gérer les plugins](/fr/guide/managing-plugins)). Quelles clés sont requises dépend du plugin gateway actif — le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. Le catalogue complet des variables est dans la [Référence environnement](/fr/reference/env).
+Un `.env.example` est fourni comme squelette à remplir ; `herrscher init` amorce `.env` à partir de lui (voir [Gérer les plugins](/fr/guide/managing-plugins)). Quelles clés sont requises dépend du plugin gateway actif : le gateway Discord a besoin de `DISCORD_BOT_TOKEN`. Le catalogue complet des variables est dans la [Référence environnement](/fr/reference/env).
 
 <Diagram name="config-flow" lang="fr" />
 
@@ -65,17 +65,17 @@ Le service scaffolde `~/.config/herrscher/config.json` (voir [Service système](
 | `instance` | Slug de namespace pour les ressources partagées (`HERRSCHER_INSTANCE_ID`). |
 | `owner` | L'id du propriétaire ; le repli dont l'instance-id du daemon est dérivé quand `instance` est vide. |
 | `home` | Où `/session create` place les salons (une catégorie ou un forum), défini via `/set home`. `{ "id": …, "type": "category" }`. |
-| `workspace` | Racine scannée pour `project:` — le sous-répertoire sur lequel le backend d'une session travaille. |
+| `workspace` | Racine scannée pour `project:`, le sous-répertoire sur lequel le backend d'une session travaille. |
 | `source` | La checkout depuis laquelle `service update` recompile. |
 
 Chacun est surchargeable par le flag CLI ou la variable d'environnement correspondante, selon la chaîne de précédence ci-dessus. Par exemple `healthAddr` cède à `serve --health-addr`, et `home` est défini au runtime par la commande gateway `/set home`.
 
 ## Secrets vs config
 
-Gardez les secrets hors de `config.json`. Le service les source depuis un fichier env `0600` séparé (`~/.config/herrscher/herrscher.env`) tenant `DISCORD_BOT_TOKEN` et `DISCORD_USER_ID`. `herrscher service install` scaffolde ce fichier et n'inscrit jamais le token dans l'unité — voir [Service système](/fr/guide/service).
+Gardez les secrets hors de `config.json`. Le service les source depuis un fichier env `0600` séparé (`~/.config/herrscher/herrscher.env`) tenant `DISCORD_BOT_TOKEN` et `DISCORD_USER_ID`. `herrscher service install` scaffolde ce fichier et n'inscrit jamais le token dans l'unité, voir [Service système](/fr/guide/service).
 
 ## Voir aussi
 
-- [Référence environnement](/fr/reference/env) — chaque variable d'environnement, y compris le logging (`HERRSCHER_LOG`) et le transport distant (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
-- [Service système](/fr/guide/service) — où `config.json` et `dctl.env` sont scaffoldés.
-- [Référence CLI](/fr/guide/cli) — les flags qui surchargent ces valeurs.
+- [Référence environnement](/fr/reference/env) : chaque variable d'environnement, y compris le logging (`HERRSCHER_LOG`) et le transport distant (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
+- [Service système](/fr/guide/service) : où `config.json` et `dctl.env` sont scaffoldés.
+- [Référence CLI](/fr/guide/cli) : les flags qui surchargent ces valeurs.

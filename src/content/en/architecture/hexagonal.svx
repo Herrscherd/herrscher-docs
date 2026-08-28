@@ -7,7 +7,7 @@
 Herrscher is built with **hexagonal architecture** (ports & adapters): a narrow
 contract package in the middle, interchangeable edges (the channel, the model),
 an agnostic domain, and a host that bolts them together. Swapping Discord for
-Slack, or Claude for another model, is a **one-file** wiring change — never a
+Slack, or Claude for another model, is a **one-file** wiring change, never a
 domain rewrite.
 
 ## The two invariants
@@ -17,7 +17,7 @@ documentation assumes.
 
 1. **`contracts` is the authority.** It dictates the shape every plugin must
    implement, and contains **zero** platform-specific mechanics. No "Discord",
-   no "Claude" — just neutral ports and types. See
+   no "Claude", just neutral ports and types. See
    [contracts, the authority](/en/architecture/contracts).
 2. **All dependency arrows point toward `contracts`.** The core depends on no
    edge; the edges depend on no core. Only the host (the binary's `main`) ever
@@ -43,7 +43,7 @@ the concrete implementation behind it.
 **The golden rule** is the arrows above: everything points *in* toward
 `contracts`. That is what makes the edges swappable and the domain stable.
 Neither the host nor `core` ever imports a concrete adapter: there is **no**
-`dctl` (the concrete Discord client) anywhere in this module — it lives only in
+`dctl` (the concrete Discord client) anywhere in this module: it lives only in
 the Discord gateway plugin. The host talks to every chat platform through the
 contracts `Gateway` port.
 
@@ -63,10 +63,10 @@ purity tests fail the build if a concrete client leaks in:
 |------|----------|------------|
 | `TestHostPurity` | root | the host references no `dctl` or concrete adapter directly |
 | `TestCorePurity` | `core/` | the domain imports no edge |
-| `TestCoreNamesNoConcretePlatform` | `core/` | the domain never even *names* a concrete platform — greps every source file and fails if `discord` appears in code, comment, or fixture |
+| `TestCoreNamesNoConcretePlatform` | `core/` | the domain never even *names* a concrete platform: it greps every source file and fails if `discord` appears in code, comment, or fixture |
 
-If a `dctl` import ever leaks into the host or core — or the core so much as spells
-a platform's name — the build goes red. That is what makes the golden rule
+If a `dctl` import ever leaks into the host or core, or the core so much as spells
+a platform's name, the build goes red. That is what makes the golden rule
 verifiable rather than aspirational.
 
 ## Why the edges are swappable
@@ -88,13 +88,13 @@ categories](/en/architecture/contracts) and the [plugins/gateway](/en/plugins/ga
 
 The platform grew out of a Go monolith (`dctl`) that bridged Discord to a local
 Claude. Herrscher is that monolith **decomposed along its natural seams** —
-channel, model, domain — so each can evolve independently. The contract shapes
+channel, model, domain, so each can evolve independently. The contract shapes
 were chosen deliberately to make the eventual transport change (in-process →
 NATS/gRPC) a **detail, not a rewrite**.
 
 ## Further reading
 
-- [contracts, the authority](/en/architecture/contracts) — the ports package.
-- [core, the agnostic domain](/en/architecture/core) — what lives in the domain.
-- [host, the composition root](/en/architecture/host) — the only `main()`.
-- [How a message flows](/en/architecture/message-flow) — how it all moves.
+- [contracts, the authority](/en/architecture/contracts): the ports package.
+- [core, the agnostic domain](/en/architecture/core): what lives in the domain.
+- [host, the composition root](/en/architecture/host): the only `main()`.
+- [How a message flows](/en/architecture/message-flow): how it all moves.

@@ -4,13 +4,13 @@
 
 # Gérer les plugins
 
-Le même binaire gère sa propre composition de plugins (le package `manage/`). Quatre verbes — `init`, `plugin`, `update`, `install` — composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent **pas** le runtime ; ils éditent **`plugins.go`** (la liste d'imports blancs entre les marqueurs `herrscher:plugins` / `herrscher:end`) et recompilent.
+Le même binaire gère sa propre composition de plugins (le package `manage/`). Quatre verbes (`init`, `plugin`, `update`, `install`) composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent **pas** le runtime ; ils éditent **`plugins.go`** (la liste d'imports blancs entre les marqueurs `herrscher:plugins` / `herrscher:end`) et recompilent.
 
-Les plugins sont compilés **dans** le binaire unique (le pattern xcaddy) : vous ajoutez un import blanc et recompilez — il n'y a aucun chargement dynamique. Chaque plugin s'auto-enregistre dans le registre global `contracts.Default` depuis son `init()`. Pour écrire votre propre plugin, voir [Écrire un plugin](/fr/plugins/writing).
+Les plugins sont compilés **dans** le binaire unique (le pattern xcaddy) : vous ajoutez un import blanc et recompilez, et il n'y a aucun chargement dynamique. Chaque plugin s'auto-enregistre dans le registre global `contracts.Default` depuis son `init()`. Pour écrire votre propre plugin, voir [Écrire un plugin](/fr/plugins/writing).
 
 <Diagram name="plugin-lifecycle" lang="fr" />
 
-## `init` — composer la stack depuis un catalogue
+## `init` : composer la stack depuis un catalogue
 
 `herrscher init` construit une stack de plugins fraîche depuis un **catalogue** intégré de modules publiés, en choisissant **un kind par catégorie** (gateway / backend / mémoire / orchestrateur / extracteur / skills).
 
@@ -25,11 +25,11 @@ Sans flags il écrit la **stack par défaut** batteries-included :
 | Extracteur | `llm` | `llm` | herrscher-llm-extractor |
 | Skills | `superset` | `superset` | herrscher-superset-skills |
 
-L'extracteur est ce qui transforme l'orchestrateur basic en **Learner** — sans lui, l'hôte garde le `Curator` simple, qui ne fait que persister.
+L'extracteur est ce qui transforme l'orchestrateur basic en **Learner**. Sans lui, l'hôte garde le `Curator` simple, qui ne fait que persister.
 
-Le plugin skills ne construit aucun port : il apporte des playbooks, et il ne coûte rien à garder dans un build qui n'en a pas besoin — sa factory décline sur une machine sans Superset, et tout ce qu'il y ajoute est une ligne au démarrage qui le dit.
+Le plugin skills ne construit aucun port : il apporte des playbooks, et il ne coûte rien à garder dans un build qui n'en a pas besoin : sa factory décline sur une machine sans Superset, et tout ce qu'il y ajoute est une ligne au démarrage qui le dit.
 
-**Les plugins in-tree sont toujours réémis.** Le gateway terminal (`github.com/Herrscherd/herrscher/plugins/terminal`) vit à l'intérieur du module hôte lui-même : `init` le réinscrit dans `plugins.go` à chaque exécution — le retirer supprimerait silencieusement un gateway compilé — et il est exclu du `go get`, puisque ce n'est pas un module externe.
+**Les plugins in-tree sont toujours réémis.** Le gateway terminal (`github.com/Herrscherd/herrscher/plugins/terminal`) vit à l'intérieur du module hôte lui-même : `init` le réinscrit dans `plugins.go` à chaque exécution (le retirer supprimerait silencieusement un gateway compilé), et il est exclu du `go get`, puisque ce n'est pas un module externe.
 
 Il réécrit `plugins.go` exactement pour cet ensemble, amorce un `.env` depuis `.env.example` (sans jamais écraser un existant), puis `go get` chaque module externe, lance `go mod tidy` et recompile. **Si la compilation échoue, il restaure le `plugins.go` d'origine.**
 
@@ -71,7 +71,7 @@ herrscher init --no-build                          # réécrire plugins.go + amo
 
 Passer n'importe quel flag de stack (`--gateway/--backend/--memory/--orchestrator/--extractor/--skills/--with`) compte comme intention non-interactive et saute l'assistant.
 
-## `plugin` — list / add / remove
+## `plugin` : list / add / remove
 
 ```bash
 herrscher plugin list                              # plugins compilés
@@ -85,21 +85,21 @@ herrscher plugin remove github.com/acme/slack-gateway
 | `add MODULE` | Ajouter l'import blanc, `go get`, `go mod tidy`, recompiler. |
 | `remove MODULE` | Retirer l'import blanc et recompiler. |
 
-## `update` — rafraîchir les modules de plugins
+## `update` : rafraîchir les modules de plugins
 
 ```bash
 herrscher update                                   # go get -u chaque plugin, tidy, recompiler
 ```
 
-`herrscher update` rafraîchit les modules **plugins** — le pendant de `herrscher service update`, qui tire la source **de l'hôte lui-même**. Voir [Service système](/fr/guide/service) pour la mise à jour côté hôte.
+`herrscher update` rafraîchit les modules **plugins**, le pendant de `herrscher service update`, qui tire la source **de l'hôte lui-même**. Voir [Service système](/fr/guide/service) pour la mise à jour côté hôte.
 
-## `install` — compiler puis passer la main à l'installeur de service
+## `install` : compiler puis passer la main à l'installeur de service
 
 ```bash
 herrscher install -- --health-addr :8787           # compile l'hôte, puis délègue à `service install`
 ```
 
-`herrscher install` compile le binaire puis transmet tout ce qui suit `--` à `herrscher service install` — il ne réimplémente jamais la glu systemd/launchd. Pour ce que fait `service install` par OS, voir [Service système](/fr/guide/service).
+`herrscher install` compile le binaire puis transmet tout ce qui suit `--` à `herrscher service install`, et il ne réimplémente jamais la glu systemd/launchd. Pour ce que fait `service install` par OS, voir [Service système](/fr/guide/service).
 
 ## Relation avec le CLI runtime
 
@@ -107,6 +107,6 @@ Ces verbes sont distincts des commandes runtime (`serve`, `bridge`, `session`, `
 
 ## Voir aussi
 
-- [Écrire un plugin](/fr/plugins/writing) — implémenter un port contracts et l'enregistrer.
-- [Le modèle de plugins](/fr/plugins/model) — les cinq catégories et leur auto-enregistrement.
-- [Layout & câblage](/fr/guide/layout) — comment le module et ses plugins frères s'articulent.
+- [Écrire un plugin](/fr/plugins/writing) : implémenter un port contracts et l'enregistrer.
+- [Le modèle de plugins](/fr/plugins/model) : les cinq catégories et leur auto-enregistrement.
+- [Layout & câblage](/fr/guide/layout) : comment le module et ses plugins frères s'articulent.

@@ -16,7 +16,7 @@ For how the terminal gateway works, see
 | `Shift+Enter`, `Alt+Enter`, or a trailing `\` | Newline in the composer instead of sending. |
 | `↑` / `↓` | Walk back through prompts you have already sent (only on an empty or already-recalling one-line composer; otherwise they move the cursor). |
 | `Esc` | Interrupt the turn in flight. With the session idle, it quits. |
-| `Ctrl+C` | Quit the TUI — this **stops the daemon**. |
+| `Ctrl+C` | Quit the TUI: this **stops the daemon**. |
 
 ## Moving around
 
@@ -24,7 +24,7 @@ For how the terminal gateway works, see
 |-----|--------|
 | `Tab` / `Shift+Tab` | Switch to the next / previous session tab. |
 | `PgUp` / `PgDn`, wheel | Scroll the active tab's transcript. |
-| `Alt+↑` / `Alt+↓` | Jump by **turn** — the unit a reader actually scrolls in. |
+| `Alt+↑` / `Alt+↓` | Jump by **turn**, the unit a reader actually scrolls in. |
 | `Ctrl+S` | Search the transcript. Inside the search: `Enter` or `Ctrl+N` next hit, `Ctrl+P` previous, `Esc` closes. |
 | `Ctrl+T` | Fold / unfold whole turns. |
 | `Ctrl+F` | Fold / unfold code blocks. |
@@ -33,7 +33,7 @@ For how the terminal gateway works, see
 ## Getting text back out
 
 The transcript lives on the alternate screen and the window captures the mouse so
-the wheel can scroll it — which is exactly what takes your terminal's own
+the wheel can scroll it, which is exactly what takes your terminal's own
 click-drag selection away. There are two answers, and they fail in different
 places:
 
@@ -41,8 +41,8 @@ places:
 |-----|--------|
 | `Alt+Y` | Copy the **last answer** to the clipboard, with no selection at all. |
 | `Ctrl+Y` | Copy the **last code block**. |
-| `Ctrl+G` | Hand the mouse back to the terminal, so its own selection works again; press it again to take the mouse back. While the mouse is free the status bar reads `mouse → terminal` and the wheel no longer scrolls — use `PgUp`/`PgDn`. |
-| `Shift+drag` | Select with the mouse without releasing it — supported by most terminals, but not all, and not always the way its owner configured it. That is what `Ctrl+G` is for. |
+| `Ctrl+G` | Hand the mouse back to the terminal, so its own selection works again; press it again to take the mouse back. While the mouse is free the status bar reads `mouse → terminal` and the wheel no longer scrolls, so use `PgUp`/`PgDn`. |
+| `Shift+drag` | Select with the mouse without releasing it, supported by most terminals, but not all, and not always the way its owner configured it. That is what `Ctrl+G` is for. |
 
 `/copy` does the same from the composer, with a wider reach:
 
@@ -52,7 +52,7 @@ places:
 /copy all      # the whole transcript of this tab
 ```
 
-Only what was *said* is copied — your messages and the agent's answers. Tool
+Only what was *said* is copied: your messages and the agent's answers. Tool
 lines, reasoning and cost lines are the window talking about the conversation,
 and a paste of them into an issue is noise the reader has to step over.
 
@@ -92,7 +92,7 @@ rest.
 
 The context figure is the **live prompt**, not the turn's billing total. Each
 message of an agentic turn reports its own whole prompt; adding them up is how a
-gauge ends up claiming `1252.2k/200k · 100%` — six windows' worth of tokens, none
+gauge ends up claiming `1252.2k/200k · 100%`, six windows' worth of tokens, none
 of them the context. `/usage` spells the same numbers out in the transcript.
 
 ## Commands from the TUI

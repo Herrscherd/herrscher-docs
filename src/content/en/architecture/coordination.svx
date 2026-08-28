@@ -2,21 +2,21 @@
 
 A session's agent can spin up, hand off to, and collect other sessions **without any
 human in the loop**. It signals an intent by ending its reply with a single
-**trailer** — one line, the reply's very last, prefixed with `⟢`. The hub parses that
+**trailer**: one line, the reply's very last, prefixed with `⟢`. The hub parses that
 trailer after the turn and a **deterministic coordinator** executes it. Each trailer
 maps one-to-one onto a method of the `Coordinator` port in
 [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts).
 
 The agent only *signals* intent; the **host validates** and the **Coordinator
-executes**. No LLM judgment ever enters the host — see capability routing below.
+executes**. No LLM judgment ever enters the host, see capability routing below.
 
 ## The model knows its roster (conscious delegation)
 
 The trailers are only useful if the model **knows they exist and who it can call**.
 So every turn the bridge injects a `<delegation>` block into the prompt: a short
-statement that a full mission can be handed to another agent — which runs
+statement that a full mission can be handed to another agent, which runs
 autonomously in its own isolated worktree, **on its own backend**, and reports back
-asynchronously — followed by the **live roster** (each agent's `name`, `backend`,
+asynchronously, followed by the **live roster** (each agent's `name`, `backend`,
 and `TAGS`). This is what makes delegation *cross-model*: the roster carries each
 agent's backend (`claude`, `codex`, `cursor`), so the model can consciously route a
 mechanical refactor to a Codex worker while it keeps talking to the human.
@@ -34,14 +34,14 @@ cross-backend path is available out of the box.
 | `⟢ done:` | `<summary>` | Report result back to the parent that delegated this session. |
 | `⟢ delegate:` | `<agent> — <task>` | Spawn a worker on `agent`; the lead stays alive, the worker reports back with `⟢ done`. |
 | `⟢ fanout:` | `<agent> — <task1> ;; <task2> …` | Spawn a whole cohort of workers on one agent, one per task. |
-| `⟢ route:` | `<task>` | Let the **host** pick the best-matching agent by capability — no agent named. |
+| `⟢ route:` | `<task>` | Let the **host** pick the best-matching agent by capability, with no agent named. |
 | `⟢ seal:` | `<N>` | Declare the expected cohort size, turning a best-effort join into a deterministic barrier at `N`. |
 | `⟢ merge:` | `<worker>` | Merge a finished worker's worktree back into the lead's. |
-| `⟢ handoff:` | `<agent> — <task>` | Hand the conversation to another agent (no result-back — a transfer, not a loan). |
+| `⟢ handoff:` | `<agent> — <task>` | Hand the conversation to another agent (no result-back, a transfer, not a loan). |
 
 See the [trailer reference](/en/reference/trailers) for exact grammar and examples.
 
-## Priority — exactly one trailer acts per turn
+## Priority: exactly one trailer acts per turn
 
 The hub checks trailers in a fixed **priority order** and the first match wins:
 
@@ -57,13 +57,13 @@ what the coordination layer did.
 
 Each trailer is the agent-facing signal for one typed request on the `Coordinator`
 port. `Coordinator` lives at the layer that **sees every session and drives the hub**
-(the host) — **not** the per-session
+(the host), **not** the per-session
 [Orchestrator](/en/plugins/orchestrator) plugin, which only sees its own turns and
 holds no hub handle.
 
 | Trailer | Coordinator request | Meaning |
 |---------|--------------------|---------|
-| `⟢ done:` | `ReportRequest` | Worker W reports a summary; the coordinator delivers `{session/<W> branch ref + summary}` to W's parent. W stays alive (pure delivery — no teardown, no merge). |
+| `⟢ done:` | `ReportRequest` | Worker W reports a summary; the coordinator delivers `{session/<W> branch ref + summary}` to W's parent. W stays alive (pure delivery: no teardown, no merge). |
 | `⟢ delegate:` | `DelegateRequest` | Lead L hands a task to a worker W branched off L's committed tip. L stays alive; W records L as parent for the result-back channel (Report). |
 | `⟢ fanout:` | `FanOutRequest` | The batch counterpart of `DelegateRequest`: one worker per task, all children of `FromSession` off its committed tip, all provisioned from the single agent `ToAgent`. |
 | `⟢ route:` | `RouteRequest` | A lead handing off a task WITHOUT naming the agent; the host picks the best-matching agent deterministically (capability match). |
@@ -74,11 +74,11 @@ holds no hub handle.
 ## Deterministic capability routing (`⟢ route:`)
 
 Capability routing **stays deterministic**. The host never asks an LLM which agent
-should handle a task — that would break the invariant that only agents judge.
+should handle a task, since that would break the invariant that only agents judge.
 Instead:
 
 1. Each agent **declares its own capabilities** in an optional `TAGS` file in its
-   home — whitespace/comma-separated tokens, e.g. `network lua roblox`.
+   home: whitespace/comma-separated tokens, e.g. `network lua roblox`.
 2. On `⟢ route:`, the host **tokenizes the task text** and picks the agent whose tags
    overlap it most.
 3. **Ties** break to the lexicographically smallest name.
@@ -91,9 +91,9 @@ Instead:
 
 ## Related
 
-- [Trailer reference](/en/reference/trailers) — grammar, examples, edge cases.
-- [Session lifecycle](/en/architecture/session-lifecycle) — what a spawned worker
+- [Trailer reference](/en/reference/trailers): grammar, examples, edge cases.
+- [Session lifecycle](/en/architecture/session-lifecycle): what a spawned worker
   session actually is.
-- [Durable agents](/en/architecture/durable-agents) — the agents `delegate`/`fanout`/
+- [Durable agents](/en/architecture/durable-agents): the agents `delegate`/`fanout`/
   `route`/`handoff` target, and the `TAGS` file.
-- [Ports reference](/en/reference/ports) — the full `Coordinator` interface.
+- [Ports reference](/en/reference/ports): the full `Coordinator` interface.

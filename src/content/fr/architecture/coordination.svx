@@ -2,14 +2,14 @@
 
 L'agent d'une session peut lancer d'autres sessions, leur passer la main et les
 collecter **sans aucun humain dans la boucle**. Il signale une intention en terminant
-sa réponse par un unique **trailer** — une ligne, la toute dernière de la réponse,
+sa réponse par un unique **trailer** : une ligne, la toute dernière de la réponse,
 préfixée par `⟢`. Le hub parse ce trailer après le tour et un **coordinateur
 déterministe** l'exécute. Chaque trailer correspond un-à-un à une méthode du port
 `Coordinator` dans
 [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts).
 
 L'agent ne fait que *signaler* l'intention ; le **host valide** et le **Coordinator
-exécute**. Aucun jugement LLM n'entre jamais dans le host — voir le routage par
+exécute**. Aucun jugement LLM n'entre jamais dans le host, voir le routage par
 capacité plus bas.
 
 ## Le modèle connaît son roster (délégation consciente)
@@ -17,8 +17,8 @@ capacité plus bas.
 Les trailers ne servent que si le modèle **sait qu'ils existent et qui il peut
 appeler**. À chaque tour, le bridge injecte donc un bloc `<delegation>` dans le
 prompt : un court énoncé rappelant qu'une mission complète peut être confiée à un
-autre agent — qui tourne de façon autonome dans son propre worktree isolé, **sur son
-propre backend**, et rapporte de manière asynchrone — suivi du **roster vivant** (le
+autre agent, qui tourne de façon autonome dans son propre worktree isolé, **sur son
+propre backend**, et rapporte de manière asynchrone, suivi du **roster vivant** (le
 `name`, le `backend` et les `TAGS` de chaque agent). C'est ce qui rend la délégation
 *cross-model* : le roster porte le backend de chaque agent (`claude`, `codex`,
 `cursor`), si bien que le modèle peut consciemment router un refactor mécanique vers
@@ -38,15 +38,15 @@ cross-backend soit disponible d'entrée.
 | `⟢ done:` | `<résumé>` | Rapporter le résultat au parent qui a délégué cette session. |
 | `⟢ delegate:` | `<agent> — <tâche>` | Lancer un worker sur `agent` ; le lead reste vivant, le worker rapporte avec `⟢ done`. |
 | `⟢ fanout:` | `<agent> — <tâche1> ;; <tâche2> …` | Lancer toute une cohorte de workers sur un seul agent, un par tâche. |
-| `⟢ route:` | `<tâche>` | Laisser le **host** choisir l'agent le mieux adapté par capacité — aucun agent nommé. |
+| `⟢ route:` | `<tâche>` | Laisser le **host** choisir l'agent le mieux adapté par capacité, sans agent nommé. |
 | `⟢ seal:` | `<N>` | Déclarer la taille de cohorte attendue, transformant une jointure best-effort en barrière déterministe à `N`. |
 | `⟢ merge:` | `<worker>` | Fusionner le worktree d'un worker terminé dans celui du lead. |
-| `⟢ handoff:` | `<agent> — <tâche>` | Passer la conversation à un autre agent (pas de retour de résultat — un transfert, pas un prêt). |
+| `⟢ handoff:` | `<agent> — <tâche>` | Passer la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
 
 Voir la [référence des trailers](/fr/reference/trailers) pour la grammaire exacte et
 des exemples.
 
-## Priorité — exactement un trailer agit par tour
+## Priorité : exactement un trailer agit par tour
 
 Le hub vérifie les trailers dans un **ordre de priorité** fixe et la première
 correspondance l'emporte :
@@ -63,12 +63,12 @@ le transcript enregistre exactement ce que la couche de coordination a fait.
 
 Chaque trailer est le signal côté agent d'une requête typée du port `Coordinator`.
 `Coordinator` vit à la couche qui **voit toutes les sessions et pilote le hub** (le
-host) — **pas** le plugin [Orchestrator](/fr/plugins/orchestrator) par session, qui
+host), **pas** le plugin [Orchestrator](/fr/plugins/orchestrator) par session, qui
 ne voit que ses propres tours et ne détient aucune poignée sur le hub.
 
 | Trailer | Requête Coordinator | Signification |
 |---------|--------------------|---------------|
-| `⟢ done:` | `ReportRequest` | Le worker W rapporte un résumé ; le coordinateur livre `{ref de branche session/<W> + résumé}` au parent de W. W reste vivant (livraison pure — pas de démantèlement, pas de merge). |
+| `⟢ done:` | `ReportRequest` | Le worker W rapporte un résumé ; le coordinateur livre `{ref de branche session/<W> + résumé}` au parent de W. W reste vivant (livraison pure : pas de démantèlement, pas de merge). |
 | `⟢ delegate:` | `DelegateRequest` | Le lead L confie une tâche à un worker W branché depuis le tip commité de L. L reste vivant ; W enregistre L comme parent pour le canal de retour (Report). |
 | `⟢ fanout:` | `FanOutRequest` | Le pendant par lot de `DelegateRequest` : un worker par tâche, tous enfants de `FromSession` depuis son tip commité, tous provisionnés depuis l'unique agent `ToAgent`. |
 | `⟢ route:` | `RouteRequest` | Un lead passe une tâche SANS nommer l'agent ; le host choisit l'agent le mieux adapté de façon déterministe (match de capacité). |
@@ -79,11 +79,11 @@ ne voit que ses propres tours et ne détient aucune poignée sur le hub.
 ## Routage par capacité déterministe (`⟢ route:`)
 
 Le routage par capacité **reste déterministe**. Le host ne demande jamais à un LLM
-quel agent devrait traiter une tâche — cela briserait l'invariant selon lequel seuls
+quel agent devrait traiter une tâche, car cela briserait l'invariant selon lequel seuls
 les agents jugent. À la place :
 
 1. Chaque agent **déclare ses propres capacités** dans un fichier `TAGS` optionnel
-   dans son home — des tokens séparés par espaces/virgules, ex. `network lua roblox`.
+   dans son home : des tokens séparés par espaces/virgules, ex. `network lua roblox`.
 2. Au `⟢ route:`, le host **tokenize le texte de la tâche** et choisit l'agent dont
    les tags le recouvrent le plus.
 3. Les **égalités** se départagent vers le nom lexicographiquement le plus petit.
@@ -91,14 +91,14 @@ les agents jugent. À la place :
    qu'envoyée à un défaut.
 
 > Le seul jugement est celui des tags de l'agent lui-même plus la formulation de la
-> tâche par le lead — le host se contente de scorer. C'est le même invariant « seuls
+> tâche par le lead : le host se contente de scorer. C'est le même invariant « seuls
 > les agents jugent » qui garde le host libre de toute dépendance modèle.
 
 ## Liens connexes
 
-- [Référence des trailers](/fr/reference/trailers) — grammaire, exemples, cas limites.
-- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) — ce qu'est
+- [Référence des trailers](/fr/reference/trailers) : grammaire, exemples, cas limites.
+- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) : ce qu'est
   réellement une session worker lancée.
-- [Agents durables](/fr/architecture/durable-agents) — les agents que ciblent
+- [Agents durables](/fr/architecture/durable-agents) : les agents que ciblent
   `delegate`/`fanout`/`route`/`handoff`, et le fichier `TAGS`.
-- [Référence des ports](/fr/reference/ports) — l'interface `Coordinator` complète.
+- [Référence des ports](/fr/reference/ports) : l'interface `Coordinator` complète.

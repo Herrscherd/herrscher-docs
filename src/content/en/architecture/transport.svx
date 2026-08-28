@@ -6,10 +6,10 @@
 
 Plugins run **in-process by default**: they are compiled into the single binary and
 the host calls them as ordinary Go interfaces. A category can opt into running as a
-**separate process** over the NATS/gRPC transport with **no plugin code change** — the
+**separate process** over the NATS/gRPC transport with **no plugin code change**. The
 contract shapes were chosen so this is a wiring detail, not a rewrite.
 
-## Opting a category out-of-process — `HERRSCHER_REMOTE`
+## Opting a category out-of-process: `HERRSCHER_REMOTE`
 
 `HERRSCHER_REMOTE` is a comma-separated list of categories to run **out-of-process**:
 
@@ -30,7 +30,7 @@ Remote mode needs a NATS server; its URL is `HERRSCHER_NATS` (default
 
 <Diagram name="transport" lang="en" />
 
-## Multi-machine — off loopback + mTLS
+## Multi-machine: off loopback + mTLS
 
 By default the plugin-host binds loopback (`HERRSCHER_BIND` default `127.0.0.1:0`) and
 the transport stays **plaintext loopback**, exactly as a single-host deployment.
@@ -43,11 +43,11 @@ Going multi-machine is a **config flip**, no contract change:
 | `HERRSCHER_TLS_CERT` | mTLS certificate. |
 | `HERRSCHER_TLS_KEY` | mTLS private key. |
 
-mTLS is **all three or none** — a partial set **fails closed** (the daemon refuses to
+mTLS is **all three or none**, and a partial set **fails closed** (the daemon refuses to
 start rather than serve unauthenticated off loopback). With the TLS vars unset the
 transport stays plaintext loopback.
 
-## Reliability — bounded retries and timeouts
+## Reliability: bounded retries and timeouts
 
 Remote resolves are **bounded**:
 
@@ -56,14 +56,14 @@ Remote resolves are **bounded**:
 - In-process resolution stays **immediate** (no timeout, no retry).
 
 The backend **streams** its turn events; a **lost stream abandons the in-flight turn
-cleanly** and the next input proceeds — the same abandonment semantics as an
+cleanly** and the next input proceeds, the same abandonment semantics as an
 in-process bridge disconnect. The `/health` endpoint's `metrics` object exposes remote
 resolve attempts/failures and remote-call latency (count, p50/p95).
 
 ## Related
 
-- [Environment reference](/en/reference/env) — every `HERRSCHER_*` transport var.
-- [The two run modes](/en/architecture/run-modes) — the hub/bridge split that remoting
+- [Environment reference](/en/reference/env): every `HERRSCHER_*` transport var.
+- [The two run modes](/en/architecture/run-modes): the hub/bridge split that remoting
   builds on.
-- [The plugin model](/en/plugins/model) — why a category can move out-of-process with
+- [The plugin model](/en/plugins/model): why a category can move out-of-process with
   no code change.

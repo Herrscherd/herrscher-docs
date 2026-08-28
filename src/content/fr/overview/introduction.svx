@@ -4,26 +4,32 @@
 
 # Herrscher
 
-**Un pont auto-hébergé entre un salon de chat et un agent IA.** Tu lances un
-seul daemon. Il met un bot en ligne 24/7, expose des commandes slash pour créer
-des **sessions** isolées, et pour chaque session il transforme tes messages en
-prompts, interroge un modèle, et renvoie la réponse — en streamant l’activité des
-outils et le coût au fil de l’eau. Chaque session peut tourner dans son propre
-git worktree : l’agent travaille sur du vrai code, en isolation.
+**Un harnais auto-hébergé pour faire tourner des flottes d’agents de code.**
+
+Une session, c’est une conversation, un agent et un git worktree isolé. Elle est
+supervisée, donc elle survit à un redémarrage. Elle a une mémoire, donc elle sait
+ce qui s’est passé la semaine dernière. Elle peut passer du travail à une autre
+session, chez un autre fournisseur de modèle, sans toi au milieu.
+
+Tu lui parles depuis Discord, depuis l’interface terminal embarquée dans le
+binaire, ou depuis un gateway que tu écris toi-même. Tu lances un seul daemon, et
+il met tout ça en ligne d’un coup : il transforme tes messages en prompts,
+interroge un modèle et renvoie la réponse, en streamant l’activité des outils et
+le coût au fil de l’eau.
 
 C’est le **binaire unique** : le domaine agnostique (`core`), la composition root
 et le daemon, et la CLI de gestion des plugins vivent tous ici dans un seul
-module. Les bords interchangeables — le gateway de salon, le backend modèle, la
-mémoire et l’orchestrateur — restent dans leurs propres repos et sont compilés
+module. Les bords interchangeables (le gateway de salon, le backend modèle, la
+mémoire et l’orchestrateur) restent dans leurs propres repos et sont compilés
 dedans. Le host lui-même est **gateway-agnostique** : il n’importe aucun `dctl`
 (le client Discord concret) et pilote les plateformes de chat uniquement via le
-port `Gateway` de `contracts` — un invariant gardé par des tests de pureté
+port `Gateway` de `contracts`, un invariant gardé par des tests de pureté
 (`TestHostPurity`, `TestCorePurity`).
 
 > Construit en architecture hexagonale : un paquet de contrats étroit au centre,
 > des bords interchangeables (le salon, le modèle), un domaine agnostique, et un
 > host qui les boulonne ensemble. Remplacer Discord par Slack, ou Claude par un
-> autre modèle, est un changement de câblage d’**un seul fichier** — jamais une
+> autre modèle, est un changement de câblage d’**un seul fichier**, jamais une
 > réécriture du domaine.
 
 ## Architecture en un coup d’œil

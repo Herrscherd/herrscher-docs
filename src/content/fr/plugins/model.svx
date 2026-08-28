@@ -5,7 +5,7 @@
 # Le modèle de plugins
 
 Les plugins sont compilés **dans** le binaire unique (le pattern [xcaddy]) : tu
-ajoutes un blank import et tu recompiles — **aucun chargement dynamique**, aucun
+ajoutes un blank import et tu recompiles : **aucun chargement dynamique**, aucun
 `.so`, aucun sous-processus obligatoire. Chaque plugin s'auto-enregistre dans le
 registre global `contracts.Default` depuis son `init()`, avant même qu'un token
 ou une config runtime n'existe. Le host demande ensuite au registre ce dont il a
@@ -18,7 +18,7 @@ besoin au démarrage et l'instancie avec la config live.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Le mécanisme qui rend les bords interchangeables : déclaration `init()` → enregistrement → découverte au démarrage. |
-| **Catégorie** | Méta — décrit les **cinq** catégories (Gateway / Backend / Memory / Orchestrator / Skills). |
+| **Catégorie** | Méta, décrit les **cinq** catégories (Gateway / Backend / Memory / Orchestrator / Skills). |
 | **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` remplie par le host depuis env > `config.json`. Chaque plugin lit seulement les clés qu'il connaît. |
 | **Statut** | live (in-process par défaut ; une catégorie peut opter pour l'out-of-process via `HERRSCHER_REMOTE`). |
@@ -70,12 +70,12 @@ requête.
 
 Une factory de gateway qui échoue n'arrête pas les autres : le daemon démarre
 avec ce qui a pu être construit, et nomme au log les gateways réellement
-debout. Mais elle a d'abord droit à une seconde chance — le daemon la rejoue en
+debout. Mais elle a d'abord droit à une seconde chance : le daemon la rejoue en
 backoff doublant pendant deux minutes avant de servir. Au boot d'une machine,
 le daemon gagne souvent la course contre son propre réseau : la factory ne
 résout pas encore de nom, alors qu'elle réussira quelques secondes plus tard.
-Sans cette attente, le processus reste debout — donc aucun superviseur ne le
-relance — et tout un bord reste éteint jusqu'à ce que quelqu'un s'en aperçoive.
+Sans cette attente, le processus reste debout (donc aucun superviseur ne le
+relance) et tout un bord reste éteint jusqu'à ce que quelqu'un s'en aperçoive.
 
 Rien ne supervise encore de session à ce moment-là : l'attente ne coûte qu'un
 démarrage plus lent. Un identifiant réellement invalide, lui, échoue jusqu'au
@@ -100,7 +100,7 @@ bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
 
 Toutes les cinq catégories ont un plugin officiel. Chaque plugin se branche de
-la même façon — un blank import et un rebuild, aucun changement de domaine.
+la même façon : un blank import et un rebuild, aucun changement de domaine.
 
 ## Ce qu'un plugin apporte au-delà de ses ports
 
@@ -110,29 +110,29 @@ l'opérateur et à l'agent.
 
 **Des commandes.** Un gateway qui implémente `CommandSource` déclare des valeurs
 `contracts.Cmd`, et le host les greffe sur le registre de commandes du daemon.
-Chaque chemin est préfixé par le `Manifest.Kind` du plugin qui l'apporte — le
+Chaque chemin est préfixé par le `Manifest.Kind` du plugin qui l'apporte : le
 gateway Discord déclare `channel read`, l'opérateur tape `discord channel read`.
 Le préfixe est **imposé par le host et jamais choisi par le plugin**, ce qui rend
 une collision entre plugins impossible plutôt que simplement improbable : deux
 plugins ont deux kinds distincts. Un plugin qui entre en collision avec lui-même,
-ou avec un verbe intégré, refuse le démarrage du daemon en nommant le coupable —
+ou avec un verbe intégré, refuse le démarrage du daemon en nommant le coupable, car
 un verbe disparu en silence enverrait l'opérateur déboguer la commande au lieu du
 build.
 
-Les verbes apportés n'existent **que sous le daemon**. Instancier un gateway —
-ouvrir une connexion, dépenser un token — pour qu'un `herrscher session list`
+Les verbes apportés n'existent **que sous le daemon**. Instancier un gateway (ouvrir
+une connexion, dépenser un token) pour qu'un `herrscher session list`
 local puisse parser un argv qu'il n'utilisera pas est un coût que chaque
 invocation paierait pour un cas qui ne se présente pas. Un binaire sans daemon
 qui tourne répond `unknown command`, ce qui est honnête plutôt que trompeur, et
 `herrscher commands` sur un daemon vivant liste tout ce qu'il accepte vraiment.
 
-**Des skills.** `Plugin.Skills` est une `SkillsFactory` — `func(context.Context,
-PluginConfig) (fs.FS, error)` — qui remet les playbooks `SKILL.md` que le host
+**Des skills.** `Plugin.Skills` est une `SkillsFactory`, `func(context.Context,
+PluginConfig) (fs.FS, error)`, qui remet les playbooks `SKILL.md` que le host
 installe dans `~/.claude/skills`, et seulement si ce plugin fait partie du build.
 Le host l'appelle **seule, jamais à travers la factory de port**, délibérément :
 un gateway auquel il manque ses identifiants ne s'instancie jamais, mais
 installer du texte n'exige aucune connexion, et son playbook devrait quand même
-être là. La réciproque compte davantage — un playbook Discord posé dans
+être là. La réciproque compte davantage : un playbook Discord posé dans
 `~/.claude/skills` sur une machine sans gateway Discord est du bruit dans le
 contexte de chaque agent, pour toujours, pour une capacité qui n'existe pas là.
 
@@ -144,13 +144,13 @@ décline n'entraîne pas le suivant.
 
 Les skills sont **orthogonaux à la catégorie** : n'importe quel plugin peut
 porter des playbooks à côté du port qu'il construit, et un plugin peut ne porter
-que ça — c'est ce qu'est `CategorySkills`, un plugin sans aucun port, ajouté,
+que ça : c'est ce qu'est `CategorySkills`, un plugin sans aucun port, ajouté,
 listé, épinglé et retiré par les mêmes verbes que les autres. Deux plugins qui
 revendiquent le même nom de skill sont signalés et la première revendication le
 garde : un nom de skill est lu par l'agent, il ne peut donc pas être préfixé par
 le kind du plugin comme l'est un verbe apporté.
 
-Une copie **éditée sur la machine** n'est jamais écrasée — le host la signale
+Une copie **éditée sur la machine** n'est jamais écrasée : le host la signale
 comme divergente et la laisse telle quelle, parce qu'un playbook est un fichier
 précisément pour être éditable là où l'agent tourne. Une copie encore identique
 octet pour octet à celle qu'une release antérieure a écrite est la nôtre, et une
@@ -171,14 +171,14 @@ Un `GatewaySet` fournit le port de messagerie sortant plus chaque port dont les
 boucles daemon/bridge ont besoin, tous construits depuis une seule
 `PluginConfig`. Les ports optionnels (`Reader`, `Admin`, `Prober`) **peuvent
 être nil** : le host enveloppe le gateway dans un décorateur dégradant
-(`contracts.Degrade`) — un plugin qui ne sait pas, disons, rendre des select-menus
+(`contracts.Degrade`) : un plugin qui ne sait pas, disons, rendre des select-menus
 retombe sur du texte brut au lieu de crasher. Les `Capabilities` annoncées sont
 la source unique de vérité que le décorateur lit pour rabattre les actions non
 supportées.
 
 Le décorateur a un **jeu de méthodes fixe**, et c'est un piège qui mérite d'être
-nommé : une capacité que le host découvre par assertion de type —
-`CommandSource`, `Foreground` — est invisible sur un gateway enveloppé, parce que
+nommé : une capacité que le host découvre par assertion de type,
+`CommandSource` ou `Foreground`, est invisible sur un gateway enveloppé, parce que
 le wrapper ne l'implémente pas et ne déballe rien. Une telle capacité doit être
 lue sur le gateway **brut**, avant que `Degrade` ne soit appliqué. Une
 composition root qui se trompe d'ordre compile, passe ses tests contre des fakes
@@ -205,9 +205,9 @@ afficher. Le host ne choisit jamais un emoji lui-même.
 
 ## Pour aller plus loin
 
-- [Écrire ton propre plugin](/fr/plugins/writing) — le pas-à-pas complet.
-- [Gérer les plugins](/fr/guide/managing-plugins) — les verbes `init` / `plugin` / `update` / `install`.
-- [Le transport distribué](/fr/architecture/transport) — l'out-of-process.
-- [Architecture hexagonale](/fr/architecture/hexagonal) — la golden rule.
+- [Écrire ton propre plugin](/fr/plugins/writing) : le pas-à-pas complet.
+- [Gérer les plugins](/fr/guide/managing-plugins) : les verbes `init` / `plugin` / `update` / `install`.
+- [Le transport distribué](/fr/architecture/transport) : l'out-of-process.
+- [Architecture hexagonale](/fr/architecture/hexagonal) : la golden rule.
 - Les pages par plugin : [gateway](/fr/plugins/gateway), [backend](/fr/plugins/backend), [memory](/fr/plugins/memory), [orchestrator](/fr/plugins/orchestrator), [terminal](/fr/plugins/terminal).
-- [Skills cross-backend](/fr/guide/skills) — comment un `SKILL.md` atteint le modèle.
+- [Skills cross-backend](/fr/guide/skills) : comment un `SKILL.md` atteint le modèle.

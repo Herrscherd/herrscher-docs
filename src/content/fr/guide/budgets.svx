@@ -3,7 +3,7 @@
 Une session peut recevoir un **plafond de dépense**. Quand il est atteint, la session se
 **met en pause** au lieu de brûler plus de votre argent. Les plafonds sont vérifiés par un
 gate injecté dans la boucle de tours de l'hôte. Les plafonds de coût sont à la granularité
-du tour — un tour déjà commencé va toujours jusqu'au bout, parce qu'un backend ne rapporte
+du tour : un tour déjà commencé va toujours jusqu'au bout, parce qu'un backend ne rapporte
 ce qu'il a coûté qu'une fois terminé. **Les plafonds de tokens, eux, s'appliquent aussi en
 plein tour** : un tour qui dépenserait au-delà du plafond est coupé sur place.
 
@@ -14,7 +14,7 @@ Il y a quatre plafonds. Chacun d'eux : **`0` = sans plafond**.
 | Plafond | Unité | Portée |
 |---------|-------|--------|
 | `cost_cap` | USD (un flottant, replié depuis le coût rapporté à chaque tour) | Cette session. |
-| `token_cap` | Tokens totaux — entrée **+** sortie | Cette session. |
+| `token_cap` | Tokens totaux, entrée **+** sortie | Cette session. |
 | `cohort_cost_cap` | USD | Toute la cohorte. |
 | `cohort_token_cap` | Tokens totaux | Toute la cohorte. |
 
@@ -54,7 +54,7 @@ herrscher session set-budget --name refactor
 | `--cohort_token_cap N` | Plafond de tokens de cohorte (`0` = sans plafond). |
 | `--scope session\|cohort` | `session` (défaut) patche cette session ; `cohort` patche **chaque membre** de sa cohorte. |
 
-Seuls les paramètres que vous fournissez vraiment sont patchés — un flag omis (ou vide) laisse
+Seuls les paramètres que vous fournissez vraiment sont patchés : un flag omis (ou vide) laisse
 ce plafond inchangé. Passer `0` explicitement, c'est comme ça que vous **retirez** le plafond.
 
 Comme toute commande opérateur, `session set-budget` est un `contracts.Cmd` neutre, donc le
@@ -62,7 +62,7 @@ même verbe est joignable depuis le CLI comme depuis la surface de commandes d'u
 
 ## Ce qui se passe quand un plafond est atteint
 
-Le `Check` du gate renvoie la première raison qui saute, dans un ordre fixe — les plafonds
+Le `Check` du gate renvoie la première raison qui saute, dans un ordre fixe : les plafonds
 de session avant ceux de cohorte, pour qu'un déclenchement au niveau session nomme sa propre
 unité :
 
@@ -76,7 +76,7 @@ unité :
 La comparaison est `>=`, donc un plafond saute dès que l'usage l'*atteint*.
 
 Le gate est consulté à **deux** endroits de la boucle de tours. Un seul appel répond aux deux
-questions — la raison et la marge de tokens sortent du même repli de transcript, les demander
+questions : la raison et la marge de tokens sortent du même repli de transcript, les demander
 séparément ne ferait que replier deux fois :
 
 1. **Avant d'ouvrir un nouveau tour**, quand un événement `input` est défilé. Si la session
@@ -92,10 +92,10 @@ séparément ne ferait que replier deux fois :
 
 2. **Après un tour terminé** (sur le `reply{done}` terminal). En cas de déclenchement le
    driver appelle `emitPaused`, qui diffuse un événement `paused` portant la raison par le
-   même chemin que toute autre frame visible des abonnés — donc un abonné LIVE voit la pause
+   même chemin que toute autre frame visible des abonnés, donc un abonné LIVE voit la pause
    immédiatement plutôt qu'au prochain sondage de statut. Le tour s'arrête là.
 
-Un événement `pick` n'est délibérément **pas** gaté — il répond à un tour en vol ou déjà
+Un événement `pick` n'est délibérément **pas** gaté : il répond à un tour en vol ou déjà
 rendu plutôt que d'en ouvrir un nouveau.
 
 La raison est persistée comme `paused_reason` de la session à l'instant où elle saute, donc
@@ -109,7 +109,7 @@ Ne vérifier qu'aux frontières laisse un trou : un *seul* tour peut dépenser a
 loin au-delà du plafond, et la pause n'arrive qu'une fois l'argent parti. Les plafonds de
 tokens s'appliquent donc aussi pendant que le tour tourne.
 
-Le `Check` du moment du défilement répond aussi une **marge** — combien de tokens ce tour
+Le `Check` du moment du défilement répond aussi une **marge** : combien de tokens ce tour
 peut dépenser avant que le plus serré des plafonds de session et de cohorte ne saute,
 c'est-à-dire le plafond moins ce que le transcript dit de déjà dépensé, avec un plancher à
 zéro. Elle est lue **une seule fois par tour** : la re-dériver à chaque événement relirait le
@@ -121,7 +121,7 @@ courants sur chaque événement rendu (c'est de là que vient le compteur live d
 donc la boucle de tours a le nombre qu'il lui faut sans rien demander à personne. Quand ce
 compteur atteint la marge, le driver :
 
-- envoie la **même frame `interrupt` hors-bande** que `/stop` — le bridge annule le tour du
+- envoie la **même frame `interrupt` hors-bande** que `/stop`, et le bridge annule le tour du
   backend, qui émet sa réponse terminale comme d'habitude, donc le tour se termine proprement
   au lieu d'être tranché ;
 - diffuse **un seul** événement de statut nommant le plafond (le répéter à chaque chunk
@@ -140,13 +140,13 @@ Deux limites délibérées :
 - **Un backend qui ne rapporte aucun usage ne l'est pas non plus.** Seul le backend Claude
   diffuse des compteurs de tokens aujourd'hui ; avec codex ou cursor le compteur reste à
   zéro, donc les plafonds de tokens retombent sur l'application aux frontières. Rien ne
-  casse — le garde-fou ne se déclenche simplement jamais.
+  casse : le garde-fou ne se déclenche simplement jamais.
 
 ## Reprendre
 
 **Relever ou retirer le plafond est le mécanisme de reprise.** `session set-budget`
 réévalue la pause après avoir appliqué le patch : si l'usage courant de la session ne
-dépasse plus le plafond qui a sauté — ou si ce plafond est désormais `0` — la raison de
+dépasse plus le plafond qui a sauté (ou si ce plafond est désormais `0`), la raison de
 pause est effacée et la session est de nouveau vivante.
 
 ```text
@@ -165,7 +165,7 @@ avez changé est effacée, donc relever le plafond de coût de la session ne dé
 silencieusement une session en réalité bloquée sur un plafond de tokens de cohorte. Les
 raisons de cohorte sont réévaluées contre les totaux de cohorte dans la même passe.
 
-Ensuite **renvoyez le message qui a été refusé** — effacer la pause ne le rejoue pas.
+Ensuite **renvoyez le message qui a été refusé** : effacer la pause ne le rejoue pas.
 
 ## À ne pas confondre avec le budget de nœud mémoire
 
@@ -177,6 +177,6 @@ session. Voir [le cycle de consolidation](/fr/architecture/learning).
 
 ## Liens connexes
 
-- [Référence CLI](/fr/guide/cli) — le reste des verbes `session`.
-- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) — où `paused` se situe parmi les états.
-- [Coordination inter-sessions](/fr/architecture/coordination) — d'où vient le lien `Parent` à partir duquel une cohorte est construite.
+- [Référence CLI](/fr/guide/cli) : le reste des verbes `session`.
+- [Cycle de vie d'une session](/fr/architecture/session-lifecycle) : où `paused` se situe parmi les états.
+- [Coordination inter-sessions](/fr/architecture/coordination) : d'où vient le lien `Parent` à partir duquel une cohorte est construite.

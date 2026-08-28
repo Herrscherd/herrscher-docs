@@ -5,7 +5,7 @@
 # The plugin model
 
 Plugins are compiled **into** the single binary (the [xcaddy] pattern): you add a
-blank import and rebuild — **no dynamic loading**, no `.so`, no mandatory
+blank import and rebuild: **no dynamic loading**, no `.so`, no mandatory
 subprocess. Each plugin self-registers into the global `contracts.Default`
 registry from its `init()`, before any token or runtime config exists. The host
 then asks the registry for what it needs at startup and instantiates it with live
@@ -18,7 +18,7 @@ config.
 | Aspect | Value |
 |--------|-------|
 | **Role** | The mechanism that makes edges interchangeable: `init()` declaration → registration → startup discovery. |
-| **Category** | Meta — describes the **five** categories (Gateway / Backend / Memory / Orchestrator / Skills). |
+| **Category** | Meta, describes the **five** categories (Gateway / Backend / Memory / Orchestrator / Skills). |
 | **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` filled by the host from env > `config.json`. Each plugin reads only the keys it knows. |
 | **Status** | live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
@@ -69,11 +69,11 @@ self-registration with the **same** `Manifest` and the **same** query surface.
 
 A gateway factory that fails does not stop the others: the daemon starts with
 whatever it could build, and names in the log the gateways actually up. But it
-gets a second chance first — the daemon replays it, with a doubling backoff, for
+gets a second chance first: the daemon replays it, with a doubling backoff, for
 two minutes before serving. On a machine that has just booted, the daemon often
 wins the race against its own network: the factory cannot resolve a name yet,
 though it would succeed a few seconds later. Without that wait the process
-stays up — so no supervisor restarts it — and a whole edge stays dark until
+stays up (so no supervisor restarts it) and a whole edge stays dark until
 somebody notices.
 
 Nothing is supervising a session at that point: the wait only costs a slower
@@ -108,23 +108,23 @@ things the daemon offers back **upward**, to the operator and to the agent.
 
 **Commands.** A gateway implementing `CommandSource` declares `contracts.Cmd`
 values, and the host grafts them onto the daemon's own command registry. Each
-path is prefixed with the contributing plugin's `Manifest.Kind` — the Discord
+path is prefixed with the contributing plugin's `Manifest.Kind`: the Discord
 gateway declares `channel read`, an operator types `discord channel read`. The
 prefix is **imposed by the host and never chosen by the plugin**, which is what
 makes a cross-plugin collision impossible rather than merely unlikely: two
 plugins have two distinct kinds. A plugin colliding with itself, or with a
-built-in verb, refuses the daemon's start by name — a verb that quietly
+built-in verb, refuses the daemon's start by name, since a verb that quietly
 disappeared would send an operator debugging the command instead of the build.
 
 Contributed verbs exist **only under the daemon**. Instantiating a gateway —
-opening a connection, spending a token — so a local `herrscher session list`
+opening a connection, spending a token, so a local `herrscher session list`
 could parse an argv it will not use is a cost every invocation would pay for a
 case that does not arise. A binary with no daemon running answers `unknown
 command`, which is honest rather than misleading, and `herrscher commands` on a
 running daemon lists everything it does accept.
 
-**Skills.** `Plugin.Skills` is a `SkillsFactory` — `func(context.Context,
-PluginConfig) (fs.FS, error)` — handing over the `SKILL.md` playbooks the host
+**Skills.** `Plugin.Skills` is a `SkillsFactory`, `func(context.Context,
+PluginConfig) (fs.FS, error)`, handing over the `SKILL.md` playbooks the host
 installs into `~/.claude/skills`, and only if that plugin is part of the build.
 The host calls it **on its own and never through the port factory**, deliberately:
 a gateway missing its credentials never instantiates, but installing text needs
@@ -140,13 +140,13 @@ nothing and names the plugin and the reason. Nothing about it is fatal, and one
 plugin declining does not touch the next.
 
 Skills are **orthogonal to the category**: any plugin may carry playbooks
-alongside the port it builds, and a plugin may carry nothing else — that is what
+alongside the port it builds, and a plugin may carry nothing else, and that is what
 `CategorySkills` is, a plugin with no port at all, added, listed, pinned and
 removed by the same verbs as any other. Two plugins claiming one skill name is
 reported and the first claim keeps it: a skill name is read by the agent, so it
 cannot be prefixed with the plugin's kind the way a contributed verb is.
 
-A copy **edited on the machine** is never overwritten — the host reports it as
+A copy **edited on the machine** is never overwritten: the host reports it as
 diverged and leaves it alone, because a playbook is a file precisely so it can be
 edited where the agent runs. A copy still byte-identical to the one an earlier
 release wrote is ours, and a new release replaces it, so a rewritten playbook
@@ -164,13 +164,13 @@ code change, via `HERRSCHER_REMOTE` (comma-separated categories: `memory`,
 A `GatewaySet` provides the outbound messaging port plus every port the
 daemon/bridge loops need, all built from one `PluginConfig`. Optional ports
 (`Reader`, `Admin`, `Prober`) **may be nil**: the host wraps the gateway in a
-degrading decorator (`contracts.Degrade`) — a plugin that can't, say, render
+degrading decorator (`contracts.Degrade`): a plugin that can't, say, render
 select-menus falls back to plain text instead of crashing. The announced
 `Capabilities` are the single source of truth the decorator reads to rabat
 unsupported actions.
 
 The decorator has a **fixed method set**, and that is a trap worth naming: a
-capability the host discovers by type assertion — `CommandSource`, `Foreground`
+capability the host discovers by type assertion: `CommandSource`, `Foreground`
 — is invisible on a wrapped gateway, because the wrapper does not implement it
 and does not unwrap. Such a capability must be read off the **raw** gateway,
 before `Degrade` is applied. A composition root that gets the order wrong
@@ -197,9 +197,9 @@ host never picks an emoji itself.
 
 ## See also
 
-- [Writing your own plugin](/en/plugins/writing) — the full step-by-step.
-- [Managing plugins](/en/guide/managing-plugins) — the `init` / `plugin` / `update` / `install` verbs.
-- [Distributed transport](/en/architecture/transport) — out-of-process.
-- [Hexagonal architecture](/en/architecture/hexagonal) — the golden rule.
+- [Writing your own plugin](/en/plugins/writing): the full step-by-step.
+- [Managing plugins](/en/guide/managing-plugins): the `init` / `plugin` / `update` / `install` verbs.
+- [Distributed transport](/en/architecture/transport): out-of-process.
+- [Hexagonal architecture](/en/architecture/hexagonal): the golden rule.
 - The per-plugin pages: [gateway](/en/plugins/gateway), [backend](/en/plugins/backend), [memory](/en/plugins/memory), [orchestrator](/en/plugins/orchestrator), [terminal](/en/plugins/terminal).
-- [Cross-backend skills](/en/guide/skills) — how a `SKILL.md` reaches the model.
+- [Cross-backend skills](/en/guide/skills): how a `SKILL.md` reaches the model.

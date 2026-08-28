@@ -2,7 +2,7 @@
 
 A session can be given a **spend ceiling**. When it is reached, the session **pauses**
 instead of burning more of your money. Caps are checked by a gate injected into the host
-turn loop. Cost caps are turn-granular — a turn that has started always finishes, because a
+turn loop. Cost caps are turn-granular: a turn that has started always finishes, because a
 backend only reports what it cost once it is done. **Token caps are also enforced
 mid-turn**: a turn that would spend past the ceiling is cut where it stands.
 
@@ -13,7 +13,7 @@ There are four caps. Every one of them is **`0` = uncapped**.
 | Cap | Unit | Scope |
 |-----|------|-------|
 | `cost_cap` | USD (a float, folded from each turn's reported cost) | This session. |
-| `token_cap` | Total tokens — input **+** output | This session. |
+| `token_cap` | Total tokens, input **+** output | This session. |
 | `cohort_cost_cap` | USD | The whole cohort. |
 | `cohort_token_cap` | Total tokens | The whole cohort. |
 
@@ -52,7 +52,7 @@ herrscher session set-budget --name refactor
 | `--cohort_token_cap N` | Cohort token cap (`0` = uncapped). |
 | `--scope session\|cohort` | `session` (default) patches this session; `cohort` patches **every member** of its cohort. |
 
-Only the params you actually supply are patched — an omitted (or empty) flag leaves that
+Only the params you actually supply are patched: an omitted (or empty) flag leaves that
 cap unchanged. Passing `0` explicitly is how you **uncap**.
 
 Like every operator command, `session set-budget` is a neutral `contracts.Cmd`, so the same
@@ -60,7 +60,7 @@ verb is reachable from the CLI and from a gateway's command surface.
 
 ## What happens when a cap is hit
 
-The gate's `Check` returns the first reason that trips, in a fixed order — session caps
+The gate's `Check` returns the first reason that trips, in a fixed order: session caps
 before cohort caps, so a session-level trip names its own unit:
 
 | Reason | Condition |
@@ -87,10 +87,10 @@ would only mean folding twice:
 
 2. **After a completed turn** (on the terminal `reply{done}`). On a trip the driver calls
    `emitPaused`, which fans a `paused` event carrying the reason out through the same path
-   as every other subscriber-visible frame — so a LIVE subscriber sees the pause
+   as every other subscriber-visible frame, so a LIVE subscriber sees the pause
    immediately rather than on its next status poll. The turn ends there.
 
-A `pick` event is deliberately **not** gated — it answers an in-flight or already-rendered
+A `pick` event is deliberately **not** gated: it answers an in-flight or already-rendered
 turn rather than opening a new one.
 
 The reason is persisted as the session's `paused_reason` the moment it trips, so a session
@@ -103,7 +103,7 @@ Checking only at boundaries leaves one hole: a *single* turn can spend arbitrari
 a cap, and the pause lands once the money is already gone. So token caps are also enforced
 while the turn runs.
 
-The dispatch-time `Check` also answers a **headroom** — how many tokens this turn may spend
+The dispatch-time `Check` also answers a **headroom**: how many tokens this turn may spend
 before the tightest of the session and cohort token caps trips, i.e. the cap minus what the
 transcript says is already spent, floored at zero. It is read **once per turn**: re-deriving
 it per event would re-read the transcript hundreds of times a turn. A session with no token
@@ -114,7 +114,7 @@ every rendered event (that is what a gateway's live token counter is built from)
 turn loop has the number it needs without asking anyone. When that counter reaches the
 headroom, the driver:
 
-- sends the **same out-of-band `interrupt` frame** `/stop` uses — the bridge cancels the
+- sends the **same out-of-band `interrupt` frame** `/stop` uses, and the bridge cancels the
   backend turn, which emits its terminal reply as usual, so the turn ends cleanly rather
   than being severed;
 - fans **one** status event naming the cap (repeating it every chunk would flood the view);
@@ -129,13 +129,13 @@ Two deliberate limits:
   leave that turn unanswered.
 - **A backend that reports no usage is not watched either.** Only the Claude backend streams
   token counts today; with codex or cursor the counter stays at zero, so token caps fall back
-  to boundary-only enforcement. Nothing breaks — the guard simply never fires.
+  to boundary-only enforcement. Nothing breaks: the guard simply never fires.
 
 ## Resuming
 
 **Raising or clearing the cap is the resume mechanism.** `session set-budget` re-evaluates
 the pause after applying the patch: if the session's current usage no longer exceeds the
-cap that tripped — or that cap is now `0` — the paused reason is cleared and the session
+cap that tripped (or that cap is now `0`), the paused reason is cleared and the session
 is live again.
 
 ```text
@@ -154,7 +154,7 @@ cleared, so raising the session cost cap does not silently un-pause a session th
 actually stuck on a cohort token cap. Cohort reasons are re-evaluated against the cohort
 totals in the same pass.
 
-Then **resend the message that was refused** — clearing the pause does not replay it.
+Then **resend the message that was refused**: clearing the pause does not replay it.
 
 ## Not the same as the memory node budget
 
@@ -166,6 +166,6 @@ but it has nothing to do with session spend. See
 
 ## Related
 
-- [CLI reference](/en/guide/cli) — the rest of the `session` verbs.
-- [Session lifecycle](/en/architecture/session-lifecycle) — where `paused` sits among the states.
-- [Inter-session coordination](/en/architecture/coordination) — where the `Parent` link a cohort is built from comes from.
+- [CLI reference](/en/guide/cli): the rest of the `session` verbs.
+- [Session lifecycle](/en/architecture/session-lifecycle): where `paused` sits among the states.
+- [Inter-session coordination](/en/architecture/coordination): where the `Parent` link a cohort is built from comes from.

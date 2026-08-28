@@ -11,14 +11,14 @@ For the design principle behind these ports, see
 [Hexagonal architecture](/en/architecture/hexagonal) and
 [The mental model](/en/overview/mental-model).
 
-## Gateway — the channel edge (inbound)
+## Gateway: the channel edge (inbound)
 
 The ports a chat-platform plugin implements. Method-based: the manager always
 calls the rich method, and a degrading decorator (`Degrade`) falls back when the
 manifest does not announce the capability.
 
-The `GatewaySet` a factory returns carries four fields — `Gateway`, `Reader`,
-`Admin`, `Prober` — and the last three may be nil. Everything else in this table
+The `GatewaySet` a factory returns carries four fields (`Gateway`, `Reader`,
+`Admin`, `Prober`) and the last three may be nil. Everything else in this table
 is discovered by type-asserting the `Gateway` value itself.
 
 | Port | Purpose |
@@ -37,7 +37,7 @@ A capability the manifest does not announce degrades instead of failing: the hos
 wraps the gateway in `Degrade`, so a `Reply` becomes a `Post` and a `React`
 becomes a no-op. See [The Gateway plugin](/en/plugins/gateway).
 
-## Backend — the model edge (outbound)
+## Backend: the model edge (outbound)
 
 | Port | Purpose |
 |------|---------|
@@ -47,7 +47,7 @@ becomes a no-op. See [The Gateway plugin](/en/plugins/gateway).
 
 See [The Backend plugin](/en/plugins/backend).
 
-## Memory — recall and persistence
+## Memory: recall and persistence
 
 | Port | Purpose |
 |------|---------|
@@ -57,7 +57,7 @@ See [The Backend plugin](/en/plugins/backend).
 
 See [The Memory plugin](/en/plugins/memory) and [Memory](/en/architecture/memory).
 
-## Orchestrator — conversation policy
+## Orchestrator: conversation policy
 
 | Port | Purpose |
 |------|---------|
@@ -65,7 +65,7 @@ See [The Memory plugin](/en/plugins/memory) and [Memory](/en/architecture/memory
 
 See [The Orchestrator plugin](/en/plugins/orchestrator).
 
-## Coordinator — inter-session coordination
+## Coordinator: inter-session coordination
 
 The inter-session coordination port. It lives at the layer that sees every
 session and drives the hub (the host), **not** the per-session `Orchestrator`.
@@ -77,26 +77,26 @@ Each intent maps to a [coordination trailer](/en/reference/trailers).
 | `Coordinator` | The port itself: executes the coordination intents the host has validated. |
 | `HandoffRequest` | Typed intent for a relay A→B: `FromSession` finishes and B (a `ToAgent` profile) continues the same committed work. `Task` seeds B's opening turn. |
 | `DelegateRequest` | Typed intent for a delegation L→W: the lead L hands a task to a worker W branched off L's committed tip. L stays alive and W records L as its parent for the result-back channel (`Report`). |
-| `ReportRequest` | A worker W's completion signal to its lead: W reports a summary; the coordinator delivers {`session/<W>` branch ref + summary} to W's parent. Pure delivery — no teardown, no merge. |
+| `ReportRequest` | A worker W's completion signal to its lead: W reports a summary; the coordinator delivers {`session/<W>` branch ref + summary} to W's parent. Pure delivery: no teardown, no merge. |
 | `MergeRequest` | Typed intent for a merge L←W: the lead L aggregates worker W's committed branch (`session/<W>`) into its own worktree via a real git merge. Lead-initiated; W stays alive. |
 | `SealRequest` | A lead declaring how many workers its cohort expects, turning the best-effort join count into a deterministic barrier. |
 | `FanOutRequest` | A lead spawning a whole cohort in one signal: one worker per task, all children of `FromSession`, all provisioned from the single agent `ToAgent`. The batch counterpart of `DelegateRequest`. |
-| `RouteRequest` | A lead handing off a task **without** naming the agent: the host picks the best-matching agent deterministically (capability match). No LLM judgment enters the host — it is a pure score of declared tags against the task text. |
+| `RouteRequest` | A lead handing off a task **without** naming the agent: the host picks the best-matching agent deterministically (capability match). No LLM judgment enters the host: it is a pure score of declared tags against the task text. |
 
 See [Coordination](/en/architecture/coordination).
 
-## SessionControl — driving the lifecycle
+## SessionControl: driving the lifecycle
 
 The neutral seam by which a gateway drives the running hub's session lifecycle.
 The hub implements it; a gateway receives it via `SessionControlReceiver` and
 calls it from its own command handlers, formatting its platform input into a
-neutral argv — the core never learns the gateway's command surface.
+neutral argv: the core never learns the gateway's command surface.
 
 | Port / type | Purpose |
 |-------------|---------|
 | `SessionControl` | The port implemented by the hub: `Create`, `Close`, `List`, `Who`, … driven from neutral argv. |
 | `SessionControlReceiver` | The opt-in seam by which a gateway receives the hub's `SessionControl` (`BindSessionControl`, called once after build). |
-| `CreateSession` | Typed spec for `SessionControl.Create` — the structured equivalent of the `session create` flags. The zero value of each optional field means "flag omitted". `Name` is required. |
+| `CreateSession` | Typed spec for `SessionControl.Create`, the structured equivalent of the `session create` flags. The zero value of each optional field means "flag omitted". `Name` is required. |
 | `SessionInfo` | A read-only view of a hub session. |
 
 See [Session lifecycle](/en/architecture/session-lifecycle).
@@ -104,7 +104,7 @@ See [Session lifecycle](/en/architecture/session-lifecycle).
 ## Cmd / the command API
 
 The one neutral command concept the platform exposes. A command is declared once
-— a namespaced `Path`, its `Params`, and the `Run` handler — and a format (the
+(a namespaced `Path`, its `Params`, and the `Run` handler), and a format (the
 CLI today, a gateway binding later) resolves an invocation to it. The handler is
 opaque to the registry.
 
@@ -122,10 +122,10 @@ opaque to the registry.
 | `Registry` | Collects plugins and queries them by category. Plugins self-register into `Default` from their `init()`; the host queries it at startup. |
 | `Plugin` | What a plugin declares about itself: exactly one non-nil factory, consistent with `Manifest.Category`. |
 | `GatewayFactory` / `BackendFactory` | Builds a live plugin instance from runtime config. Registering a factory (not an instance) lets a plugin announce itself in `init()` before any token is known. |
-| `Manifest` | What a plugin announces about itself — `Kind`, `Category`, `Capabilities`, `Status`, and the `Config` settings it reads. In Phase 1 this becomes the NATS self-registration payload; the shape stays identical. |
+| `Manifest` | What a plugin announces about itself: `Kind`, `Category`, `Capabilities`, `Status`, and the `Config` settings it reads. In Phase 1 this becomes the NATS self-registration payload; the shape stays identical. |
 | `Capabilities` | The capabilities a plugin announces. The degrading decorator reads them to fall back on unsupported actions. Single source of truth (no `Capabilities()` method on the port). |
-| `Status` | A plugin's own maturity claim, carried on the `Manifest`: `StatusLive` (the zero value, renders as `live`), `StatusWIP`, `StatusExperimental`, `StatusDeprecated`. Purely descriptive — it never affects discovery or resolution; the host only logs it at startup. |
-| `Setting` | One declared config key, with the env var it binds from and whether it is required. The host resolves a `PluginConfig` from the manifest's `Config` — it never needs to know a plugin's keys itself. |
+| `Status` | A plugin's own maturity claim, carried on the `Manifest`: `StatusLive` (the zero value, renders as `live`), `StatusWIP`, `StatusExperimental`, `StatusDeprecated`. Purely descriptive: it never affects discovery or resolution; the host only logs it at startup. |
+| `Setting` | One declared config key, with the env var it binds from and whether it is required. The host resolves a `PluginConfig` from the manifest's `Config`, and it never needs to know a plugin's keys itself. |
 
 ## The neutral types
 

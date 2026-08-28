@@ -1,6 +1,6 @@
 # Layout & câblage
 
-Comment le dépôt, son module et ses plugins frères s'articulent — et pourquoi une checkout fraîche se compile sans rien de checkouté à côté.
+Comment le dépôt, son module et ses plugins frères s'articulent, et pourquoi une checkout fraîche se compile sans rien de checkouté à côté.
 
 ## Un module, plusieurs packages
 
@@ -12,7 +12,7 @@ Le binaire est **un seul module Go** :
 | `manage/` | Le CLI de composition de plugins (`init` / `plugin` / `update` / `install`). |
 | package `main` racine | La racine de composition et le daemon (`main.go`, `serve.go`, …) plus `plugins.go`. |
 
-Le module **contracts** et les **plugins de bord** sont des modules séparés — chacun son propre dépôt, hors du module du binaire. Voir [Les membres](/fr/architecture/host) et [Le modèle de plugins](/fr/plugins/model).
+Le module **contracts** et les **plugins de bord** sont des modules séparés : chacun son propre dépôt, hors du module du binaire. Voir [Les membres](/fr/architecture/host) et [Le modèle de plugins](/fr/plugins/model).
 
 ## Aucune directive `replace`
 
@@ -55,7 +55,7 @@ go work use ./herrscher ./herrscher-contracts ./herrscher-discord-gateway \
 
 ## Compiler comme une checkout fraîche
 
-Retirez le workspace (ou définissez `GOWORK=off`) pour compiler contre les releases taggées exactement comme le ferait une checkout fraîche — en contournant tout `go.work` local :
+Retirez le workspace (ou définissez `GOWORK=off`) pour compiler contre les releases taggées exactement comme le ferait une checkout fraîche, en contournant tout `go.work` local :
 
 ```bash
 GOWORK=off go build -o herrscher .
@@ -67,14 +67,14 @@ C'est la garantie que les tags publiés sont auto-suffisants : si `GOWORK=off` c
 
 Le workspace `go.work` redirige les chemins de modules **seulement localement** ; rien de la redirection n'est committé. Cela garde deux propriétés vraies simultanément :
 
-- **Une checkout fraîche est reproductible** — `go.mod` seul, résolu depuis le proxy, compile l'ensemble exact de plugins taggés.
-- **Le bidouillage multi-dépôts est sans friction** — éditez `herrscher-contracts` et le changement est capté par chaque frère sans toucher un seul `go.mod`.
+- **Une checkout fraîche est reproductible** : `go.mod` seul, résolu depuis le proxy, compile l'ensemble exact de plugins taggés.
+- **Le bidouillage multi-dépôts est sans friction** : éditez `herrscher-contracts` et le changement est capté par chaque frère sans toucher un seul `go.mod`.
 
-`dctl` est au bas de l'arbre car il n'est **pas** un membre de la famille de l'hôte : c'est le client REST Discord sans dépendances du plugin gateway, tiré transitivement par le seul plugin gateway. L'hôte ne l'importe jamais — il n'apparaît que comme dépendance *indirecte*. Voir [Les membres](/fr/architecture/host).
+`dctl` est au bas de l'arbre car il n'est **pas** un membre de la famille de l'hôte : c'est le client REST Discord sans dépendances du plugin gateway, tiré transitivement par le seul plugin gateway. L'hôte ne l'importe jamais : il n'apparaît que comme dépendance *indirecte*. Voir [Les membres](/fr/architecture/host).
 
 ## Voir aussi
 
-- [Architecture hexagonale](/fr/architecture/hexagonal) — pourquoi les bords sont des modules séparés.
-- [Le modèle de plugins](/fr/plugins/model) — comment les plugins sont compilés dedans.
-- [Gérer les plugins](/fr/guide/managing-plugins) — les verbes `manage/` qui éditent `plugins.go`.
-- [Installation](/fr/guide/installation) — le build en checkout fraîche.
+- [Architecture hexagonale](/fr/architecture/hexagonal) : pourquoi les bords sont des modules séparés.
+- [Le modèle de plugins](/fr/plugins/model) : comment les plugins sont compilés dedans.
+- [Gérer les plugins](/fr/guide/managing-plugins) : les verbes `manage/` qui éditent `plugins.go`.
+- [Installation](/fr/guide/installation) : le build en checkout fraîche.
