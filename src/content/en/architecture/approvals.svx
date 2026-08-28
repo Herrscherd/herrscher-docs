@@ -44,7 +44,9 @@ call nobody was asked about. Four situations produce that warning: a backend tha
 nothing, a shared session with no isolated worktree to gate, a remote session without an
 agent and so no materialization channel, and a daemon built without a way to tell what its
 backends enforce. The session is created regardless and the mode is still recorded: what is
-refused is the silence.
+refused is the silence. `session switch` warns the same way when a vendor change
+lands a gated session on a backend that cannot enforce its mode: the mode stays
+recorded, and nothing applies it any more.
 
 ## The hook, not the stream
 
@@ -93,9 +95,15 @@ all, so a gated session falling back to it is warned about rather than silently 
 A rule is therefore not a fleet-wide setting: it binds the sessions herrscher started on a
 backend that can enforce it.
 
-Adding rather than rewriting matters too: a session that wants no hook is the settings
-herrscher already wrote, untouched. `--approvals bypass` is exactly that. No hook, no
-subprocess, no round trip, which is the behaviour that existed before this page did.
+Writing the hook is idempotent: any entry herrscher wrote before is dropped, so a worktree
+reused by a second session carries one hook and not two. Two would ask you twice for every
+tool call, and dropping also repairs the path when the daemon's binary moved between the two
+sessions. A `PreToolUse` hook somebody else wrote is left where it is: only a command ending
+in herrscher's own verb matches.
+
+A session that wants no hook is simply never written one. `--approvals bypass` is exactly
+that. No hook, no subprocess, no round trip, which is the behaviour that existed before this
+page did.
 
 The chain, once it fires:
 

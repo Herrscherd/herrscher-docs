@@ -48,6 +48,9 @@ avertissement : un backend qui n'arbitre rien, une session partagée donc sans w
 à garder, une session distante et sans agent donc sans canal de matérialisation, et une
 daemon construite sans moyen de savoir ce que ses backends tiennent. La session est créée
 quand même et le mode reste enregistré : ce qui est refusé, c'est le silence.
+`session switch` avertit de la même façon quand un changement de vendeur pose une session
+gatée sur un backend qui ne sait pas appliquer son mode : le mode reste enregistré, et plus
+rien ne l'applique.
 
 ## Le hook, pas la lecture du flux
 
@@ -97,8 +100,15 @@ d'approbation : une session gatée qui y retombe est avertie plutôt que gatée 
 Une règle n'est donc pas un réglage de flotte : elle engage les sessions que herrscher a
 lancées sur un backend qui sait l'appliquer.
 
-Ajouter plutôt que réécrire compte aussi : une session qui ne veut pas de hook, ce sont les
-réglages que herrscher avait déjà écrits, intacts. `--approvals bypass` est exactement cela.
+L'écriture du hook est idempotente : toute entrée que herrscher avait déjà écrite est
+retirée, donc un worktree réutilisé par une deuxième session porte un hook et pas deux. Deux
+vous poseraient la question deux fois à chaque appel d'outil, et le retrait répare aussi le
+chemin quand le binaire du daemon a bougé entre les deux sessions. Un hook `PreToolUse`
+écrit par quelqu'un d'autre reste où il est : seule une commande qui se termine par le verbe
+de herrscher correspond.
+
+Une session qui ne veut pas de hook n'en reçoit tout simplement jamais. `--approvals bypass`
+est exactement cela.
 Pas de hook, pas de sous-processus, pas d'aller-retour, c'est-à-dire le comportement qui
 existait avant cette page.
 
