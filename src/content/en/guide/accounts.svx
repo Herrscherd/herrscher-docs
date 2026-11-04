@@ -15,7 +15,22 @@ A profile is a separate login directory for one vendor. Only `claude` and `codex
 
 A profile name is 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, and cannot be `native`.
 
-The choice follows a strict order: the profile picked for the session, then the vendor default, then the machine's native login. The bridge's `--account` flag forces the choice for one spawn.
+Each vendor's default is stored in `accounts/defaults.json`, with mode `0600`. When you change the default, `account default` lists the sessions that will resume under the new account.
+
+## Choosing a session's account
+
+The choice follows a strict order: the account picked for the session, then the agent's account, then the vendor default, then the machine's native login.
+
+| Command | Effect |
+|---------|--------|
+| `herrscher session create ... --account <profile>` | Sets the account of the new session. |
+| `herrscher session set-account <session> <profile\|native>` | Changes the account of an existing session. Empty = the vendor default. |
+| `herrscher session accounts <session>` | Lists the vendor's profiles, with the default and the session's choice. |
+| `/account` in the TUI | Shows the same list; `/account <profile>` changes the session's account. |
+
+An agent can set its account in its directory (an `account` file), used by default for its sessions.
+
+Changing the account of a session that already has a conversation is refused, with a message: either you rerun the command with `fresh` (the conversation starts over under the new account), or you cancel. Herrscher never switches account without you asking.
 
 ## Key proxy
 
@@ -32,10 +47,13 @@ The key proxy is a local reverse proxy bound to `127.0.0.1` on a random port. Ea
 | `maxBodyBytes` | Largest request body buffered so it can be replayed. |
 | `baseURL` | The provider address, when it differs from the official one. |
 
-A key file (`key_file`) must be readable by its owner only (`chmod 600`), otherwise the proxy refuses to load it.
+A key file (`key_file`) must be readable by its owner only (`chmod 600`), otherwise the proxy refuses to load it. A key command (`key_cmd`) runs without a shell, with a 30-second timeout and an output capped at 16 KiB; its error message never contains the key or its stderr.
+
+When the proxy is on, the gateway route (Neublox) goes through it too: the spawn receives only the ephemeral token, never the gateway token.
+
+A `codex` profile goes through the proxy thanks to a `CODEX_HOME` placed in its directory, which holds `herrscher-proxy/config.toml` pointing at the proxy.
 
 ## Limits
 
-- No automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another profile.
-- A `codex` profile cannot go through the proxy: the codex backend replaces `CODEX_HOME` on that route. Herrscher refuses the combination.
+- No automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another account (`/account`).
 - The proxy's cooldowns and log belong to each session's bridge process.

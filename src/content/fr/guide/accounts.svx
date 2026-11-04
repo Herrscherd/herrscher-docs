@@ -15,7 +15,22 @@ Un profil est un dossier de connexion séparé pour un vendeur. Seuls `claude` e
 
 Le nom d'un profil fait 1 à 32 caractères parmi `a-z`, `0-9`, `-` et `_`, et ne peut pas être `native`.
 
-La sélection suit un ordre strict : le profil choisi pour la session, puis le défaut du vendeur, puis la connexion native de la machine. Le flag `--account` du bridge force le choix pour un spawn.
+Le défaut de chaque vendeur est stocké dans `accounts/defaults.json`, en mode `0600`. Quand vous changez le défaut, `account default` liste les sessions qui reprendront sous ce nouveau compte.
+
+## Choisir le compte d'une session
+
+La sélection suit un ordre strict : le compte choisi pour la session, puis celui de l'agent, puis le défaut du vendeur, puis la connexion native de la machine.
+
+| Commande | Effet |
+|----------|-------|
+| `herrscher session create ... --account <profil>` | Fixe le compte de la nouvelle session. |
+| `herrscher session set-account <session> <profil\|native>` | Change le compte d'une session existante. Vide = défaut du vendeur. |
+| `herrscher session accounts <session>` | Liste les profils du vendeur, avec le défaut et le choix de la session. |
+| `/account` dans le TUI | Affiche la même liste ; `/account <profil>` change le compte de la session. |
+
+Un agent peut fixer son compte dans son dossier (fichier `account`), utilisé par défaut pour ses sessions.
+
+Changer le compte d'une session qui a déjà une conversation en cours est refusé, avec un message : soit vous relancez la commande avec `fresh` (la conversation repart de zéro sous le nouveau compte), soit vous annulez. Herrscher ne change jamais de compte sans que vous le demandiez.
 
 ## Proxy de clés
 
@@ -32,10 +47,13 @@ Le proxy de clés est un reverse proxy local, lié à `127.0.0.1` sur un port al
 | `maxBodyBytes` | Taille maximale d'une requête bufferisée pour la rejouer. |
 | `baseURL` | Adresse du fournisseur, si elle diffère de l'officielle. |
 
-Un fichier de clé (`key_file`) doit être lisible par son seul propriétaire (`chmod 600`), sinon le proxy refuse de le charger.
+Un fichier de clé (`key_file`) doit être lisible par son seul propriétaire (`chmod 600`), sinon le proxy refuse de le charger. Une commande de clé (`key_cmd`) est lancée sans shell, avec un délai de 30 secondes et une sortie limitée à 16 KiB ; son message d'erreur ne contient jamais la clé ni son stderr.
+
+Quand le proxy est actif, la route gateway (Neublox) passe aussi par lui : le spawn ne reçoit que le jeton éphémère, jamais le jeton de la gateway.
+
+Un profil `codex` passe par le proxy grâce à un `CODEX_HOME` placé dans son dossier, qui contient `herrscher-proxy/config.toml` pointant vers le proxy.
 
 ## Limites
 
-- Aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre profil.
-- Un profil `codex` ne peut pas passer par le proxy : le backend codex remplace `CODEX_HOME` sur cette route. Herrscher refuse cette combinaison.
+- Aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre compte (`/account`).
 - Les cooldowns et le journal du proxy sont propres au processus bridge de chaque session.
