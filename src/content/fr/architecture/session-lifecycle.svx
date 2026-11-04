@@ -110,23 +110,32 @@ Le mapping exact des fichiers (`SOUL.md → .claude/CLAUDE.md`, etc.), la substi
 `session handoff --name SOURCE --to NEW`, ou `/handoff NEW` dans le TUI, ouvre une
 nouvelle session dont le premier message est un brief que SOURCE écrit elle-même, pour
 que la nouvelle session sache ce qui est construit, décidé et resté ouvert. Sans `--to`,
-elle ne crée rien. Par défaut, la nouvelle session est rattachée sous la session
-SOURCE.
+elle ne crée rien.
+
+Le rattachement de la nouvelle session dépend de qui lance le verbe. La passation d'un
+agent se rattache sous la session qu'il passe, la sienne sauf si `--name` en désigne une
+autre. La passation de l'opérateur est créée comme le ferait `session create` : dans la
+maison du démon par défaut, sous la catégorie ou le forum donné par `--under`, ou sur la
+conversation donnée par `--channel_id`.
 
 Les bornes ci-dessous sont normatives :
 
 - **Quota par arbre de sessions.** L'arbre est la session la plus haute encore connue
-  dont l'appelant descend (le plus haut ancêtre enregistré). Ses passations partagent un
-  seul quota : au plus **3 par heure**, et **une en vol** à la fois.
+  dont l'agent appelant descend (le plus haut ancêtre enregistré). Ses passations
+  partagent un seul quota : au plus **3 par heure**, et **une en vol** à la fois. Les
+  passations de l'opérateur n'ont pas de quota.
 - **Ce qui compte.** Une passation prend son emplacement quand son brief démarre, et le
-  garde même si le brief ou la création échoue ensuite. Une demande refusée avant ce
-  point (nom invalide, quota épuisé, arbre déjà occupé) ne coûte rien.
+  garde même si le brief ou la création échoue ensuite. C'est le cas d'un nom invalide,
+  car le nom n'est validé qu'à la création de la session, après le brief. Une demande
+  refusée avant ce point ne coûte rien : arbre déjà occupé, quota épuisé, agent qui passe
+  `--under` ou `--channel_id`, source inexistante, ou `--under` et `--channel_id`
+  ensemble.
 - **Garde-fou local.** Le compteur vit dans la mémoire du démon. Il repart à zéro au
   redémarrage du démon, et ce n'est pas une frontière de sécurité : le socket opérateur
   est accessible au même uid.
-- **Agents seulement.** Un agent ne peut pas passer `--under` ni `--channel_id` : sa
-  passation est refusée avec l'un ou l'autre drapeau et se rattache sous sa propre
-  session. L'opérateur n'a pas de quota et peut utiliser les deux.
+- **Les agents ne choisissent pas l'emplacement.** Un agent ne peut pas passer `--under`
+  ni `--channel_id` : la demande est refusée avant la lecture du brief. L'opérateur peut
+  passer l'un des deux, pas les deux.
 - **Fermer une session.** Quand l'opérateur ferme une session, ses enfants directs
   deviennent des racines et leur quota repart à zéro.
 - **Pas le trailer.** `⟢ handoff:` passe une tâche à un autre agent dans la
