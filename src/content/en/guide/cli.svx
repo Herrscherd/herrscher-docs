@@ -8,7 +8,7 @@
 |---------|--------------|
 | `serve [flags]` | The always-on Gateway daemon: per-session bridge supervision, health endpoint. |
 | `bridge -c CHANNEL --hub-socket SOCK [flags]` | One pure-runner backend over the daemon's control socket. Normally spawned by `serve`. |
-| `session <create\|close\|list\|who> [flags]` | Manage sessions. |
+| `session <create\|close\|list\|who\|handoff> [flags]` | Manage sessions. `handoff` opens a new one whose brief this session writes ([Session lifecycle](/en/architecture/session-lifecycle)). |
 | `agent <create\|list> [flags]` | Manage durable companion agents. |
 | `host <add\|list\|check\|provision\|rm> [flags]` | Manage the machines a session can run on. |
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Answer, and pre-decide, what a session's tool calls may do. |
@@ -98,7 +98,7 @@ herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
 Manage sessions: create a bridged channel + worktree + backend (optionally provisioned from a durable [agent](/en/architecture/durable-agents)), close one, or list / inspect active ones.
 
 ```text
-herrscher session <create|close|list|who>
+herrscher session <create|close|list|who|handoff>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]

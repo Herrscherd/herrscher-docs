@@ -101,6 +101,43 @@ The exact file mapping (`SOUL.md → .claude/CLAUDE.md`, etc.), the `{{WORKTREE}
 substitution, and how to create agents are covered in
 [Durable agents](/en/architecture/durable-agents).
 
+## Handoff: `session handoff`
+
+`session handoff --name SOURCE --to NEW`, or `/handoff NEW` in the TUI, opens a new
+session whose first message is a brief that SOURCE writes itself, so the new session
+starts knowing what was built, decided and left open. Without `--to` it creates
+nothing.
+
+Where the new session attaches depends on who runs the verb. An agent's handoff
+attaches under the session it hands off, which is its own unless `--name` names
+another. An operator's handoff is created as `session create` would create it: in the
+daemon's home by default, under the category or forum given by `--under`, or on the
+conversation given by `--channel_id`.
+
+The bounds below are normative:
+
+- **Quota per session tree.** The tree is the top existing session the calling agent
+  descends from (the highest ancestor still on record). Its handoffs share one quota:
+  at most **3 per hour**, and **one in flight** at a time. The operator's handoffs have
+  no quota.
+- **What counts.** A handoff takes its slot when its brief starts, and keeps it even if
+  the brief or the creation then fails. That includes an invalid name, because the name
+  is checked only when the session is created, after the brief. A request refused before
+  that point costs nothing: a tree already busy, an exhausted quota, an agent passing
+  `--under` or `--channel_id`, a source that does not exist, or `--under` and
+  `--channel_id` together.
+- **Local guard.** The counter lives in the daemon's memory. It resets when the daemon
+  restarts, and it is a local guard, not a security boundary: the operator socket is
+  reachable by the same user.
+- **Agents cannot choose a place.** An agent cannot pass `--under` or `--channel_id`; the
+  request is refused before the brief is read. The operator may pass one of the two,
+  not both.
+- **Closing a session.** When the operator closes a session, its direct children become
+  roots and their quota restarts at zero.
+- **Not the trailer.** `⟢ handoff:` passes a task to another agent inside
+  [coordination](/en/architecture/coordination). It is a different mechanism and does
+  not use this quota.
+
 ## Related
 
 - [The two run modes](/en/architecture/run-modes): `serve` (hub) and `bridge`.

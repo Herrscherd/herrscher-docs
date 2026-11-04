@@ -116,6 +116,8 @@ aussi se taper dans un shell :
 /mouse         # comme Ctrl+G
 ```
 
+`/handoff <nom>` ouvre une nouvelle session nommée `<nom>`, qui est le nom de la nouvelle session et non celui de celle où vous êtes. Son premier message est un brief écrit par cette session, pour que la nouvelle sache ce qui est construit, décidé et resté ouvert. Sans nom, il ne crée rien et indique comment ouvrir cette session dans le TUI. Ce n'est pas le trailer `⟢ handoff:`, qui passe une tâche à un autre agent dans la coordination. Son quota et les bornes qui s'appliquent aux agents sont dans la section Passation de [Cycle de vie d'une session](/fr/architecture/session-lifecycle).
+
 Tout le reste part au daemon : `/session create --name foo`, `/memory search …` et
 n'importe quel verbe contribué par un gateway marchent aussi d'ici.
 

@@ -16,7 +16,7 @@ letting the host post plain text.
 | **Role** | Bridge Discord ⇄ ports: receive the owner's mentions, post replies, render progress, bind slash commands. |
 | **Category** | Gateway (inbound edge). |
 | **Ports implemented** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`, `CommandSource`, `MessageEditor`. |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_USER_ID` (**required**, the user the bot obeys), `DISCORD_VERBOSITY` (`silent` default), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**required**), `DISCORD_USER_ID` (**required**, the user the bot obeys), `DISCORD_VERBOSITY` (`silent` default), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
 | **Status** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 
@@ -187,7 +187,7 @@ delete`, behind an opt-in.
 
 A read renders **agent-readable text, not JSON**: one line per message, author,
 timestamp, body, and the message id last so a follow-up can page with `--after`.
-The output lands in an agent's context, not in a parser. Bot messages are kept —
+The output lands in an agent's context, not in a parser. Bot messages are kept:
 the poller drops them because it is building turns, but an explicit read must
 show the channel as it is, the bot's own answers included. `--limit` is capped at
 100: an agent asking for 5000 messages would drown its own context and take the
