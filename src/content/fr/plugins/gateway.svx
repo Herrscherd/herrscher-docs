@@ -16,7 +16,7 @@ que de laisser le host poster du texte brut.
 | **Rôle** | Ponter Discord ⇄ ports : recevoir les mentions du propriétaire, poster les réponses, rendre la progression, binder les slash commands. |
 | **Catégorie** | Gateway (bord entrant). |
 | **Ports implémentés** | `Gateway`, `EventSink` (smart), `RoutedEventSink`, `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`, `Prober`, `CommandSource`, `MessageEditor`. |
-| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis**, l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_PLAYBOOK` (`pr-job`), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
+| **Config & env** | `DISCORD_BOT_TOKEN` (**requis**), `DISCORD_USER_ID` (**requis**, l'utilisateur auquel le bot obéit), `DISCORD_VERBOSITY` (`silent` par défaut), `DISCORD_CONTEXT_MESSAGES` (30), `DISCORD_TIDY_PINGS` (off), `DISCORD_MESSAGE_DELETES` (off), `DCTL_STATE_DIR`. |
 | **Statut** | live. |
 | **Repo** | [herrscher-discord-gateway](https://github.com/Herrscherd/herrscher-discord-gateway). |
 

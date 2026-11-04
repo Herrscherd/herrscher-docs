@@ -105,6 +105,7 @@ they have no other way in, while every daemon verb can also be typed at a shell:
 /clear         # clear this tab's transcript
 /session switch  # switch between live sessions
 /resume        # reopen an archived session
+/handoff <name> # open a new session seeded with a brief of this one
 /usage         # cost, tokens and context for this session
 /skills        # the skills available to this session
 /capabilities  # what this terminal can render, and what it falls back to

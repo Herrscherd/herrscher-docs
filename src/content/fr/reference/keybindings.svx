@@ -107,6 +107,7 @@ aussi se taper dans un shell :
 /clear         # vider le transcript de cet onglet
 /session switch  # basculer entre les sessions vivantes
 /resume        # rouvrir une session archivée
+/handoff <nom>  # ouvrir une nouvelle session amorcée par un brief de celle-ci
 /usage         # coût, tokens et contexte de cette session
 /skills        # les skills disponibles pour cette session
 /capabilities  # ce que ce terminal sait rendre, et ses replis
