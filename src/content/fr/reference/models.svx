@@ -31,7 +31,7 @@ explicite ne prend aucun modèle, puisque la commande en nomme un elle-même.
 | `HERRSCHER_MODELS_DISCOVER` | tous les backends | vendeurs interrogés pour leurs modèles, séparés par des virgules, ou `none` |
 | `HERRSCHER_MODELS_TTL` | `24h` | durée de vie d'une liste en cache avant une nouvelle interrogation |
 | `HERRSCHER_MODELS_TIMEOUT` | `15s` | attente maximale de la réponse d'un vendeur |
-| `HERRSCHER_MODELS_HIDDEN` | aucun | IDs de modèles masqués du catalogue, séparés par des virgules |
+| `HERRSCHER_MODELS_HIDDEN` | aucun | IDs de modèles masqués de la liste et du sélecteur, séparés par des virgules ; une session déjà sur l'un d'eux le reprend |
 
 ## Découverte
 
@@ -40,10 +40,17 @@ arrière-plan : le démon n'attend jamais. Les réponses sont mises en cache dan
 `models-discovered.json`, dans `HERRSCHER_STATE_DIR` ou, à défaut, dans
 `~/.config/herrscher`.
 
-Un modèle découvert rejoint le catalogue statique et n'en retire jamais aucun. Sa
-source apparaît dans `herrscher models list` : `catalog` pour un modèle livré par
-le backend, `discovered` pour un modèle trouvé à l'exécution. `herrscher models
-refresh` interroge à nouveau tous les backends activés et réécrit le cache.
+Un modèle découvert rejoint le catalogue statique et n'en retire jamais aucun. Un
+ID découvert qu'un autre backend sert déjà est écarté avec un avertissement, et le
+reste de la liste de ce backend est conservé. Sa source apparaît dans `herrscher
+models list` : `catalog` pour un modèle livré par le backend, `discovered` pour un
+modèle trouvé à l'exécution. `herrscher models refresh` interroge à nouveau tous
+les backends activés et réécrit le cache.
+
+Avec `HERRSCHER_ROUTE_POLICY=gateway-only`, la découverte ne s'exécute pas : aucun
+backend n'est interrogé et le cache n'est pas rafraîchi. Les modèles routés par la
+passerelle présents dans le cache ne sont proposés que tant que les identifiants de
+la passerelle sont définis.
 
 Un vendeur qui échoue, ou qui reste muet au-delà de `HERRSCHER_MODELS_TIMEOUT`,
 garde la dernière liste qu'il a fournie, et le démon journalise un avertissement.
