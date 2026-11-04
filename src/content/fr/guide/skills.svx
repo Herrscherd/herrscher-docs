@@ -51,7 +51,7 @@ installation. Les empreintes vivent à côté des skills dans
 `.herrscher-shipped.json`, un fichier et non un répertoire, pour que `Discover`
 ne le prenne jamais pour un skill.
 
-Un playbook qu'aucun build ne livre plus est retiré au même démarrage. Une copie intacte est supprimée et nommée sur stderr. Une copie modifiée est gardée et signalée comme divergente, avec le chemin à supprimer à la main. Un lien symbolique à cet endroit n'est jamais adopté, jamais supprimé et jamais suivi : il est signalé comme divergent et laissé tel quel. Rien n'est retiré tant qu'un plugin n'a pas pu être lu lors de ce démarrage, puisque ses playbooks sont toujours livrés, simplement non lus.
+Un playbook qu'aucun build ne livre plus est retiré au même démarrage. Une copie intacte est supprimée et nommée sur stderr. Une copie modifiée est gardée et signalée comme divergente, avec le chemin à supprimer à la main. Un lien symbolique à cet endroit n'est jamais adopté, jamais supprimé et jamais suivi : il est signalé comme lien symbolique et laissé tel quel, avec le chemin à supprimer pour retirer le lien. Rien n'est retiré tant qu'un plugin n'a pas pu être lu lors de ce démarrage, puisque ses playbooks sont toujours livrés, simplement non lus.
 
 Voir [le modèle de plugins](/fr/plugins/model) pour le côté contrat.
 

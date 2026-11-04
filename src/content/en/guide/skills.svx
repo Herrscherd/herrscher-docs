@@ -47,7 +47,7 @@ at first install. The fingerprints live beside the skills in
 `.herrscher-shipped.json`, a file and not a directory, so `Discover` never
 mistakes it for a skill.
 
-A playbook no build ships any more is retired on the same run. An unedited copy is removed and named on stderr. An edited copy is kept and named as diverged, with the path to delete by hand. A symbolic link at that path is never adopted, never removed and never followed: it is reported as diverged and left as it is. Nothing is retired while a plugin failed to load this run, since its playbooks are still shipped, only unread.
+A playbook no build ships any more is retired on the same run. An unedited copy is removed and named on stderr. An edited copy is kept and named as diverged, with the path to delete by hand. A symbolic link at that path is never adopted, never removed and never followed: it is reported as a symbolic link and left as it is, with the path to delete to remove the link. Nothing is retired while a plugin failed to load this run, since its playbooks are still shipped, only unread.
 
 See [the plugin model](/en/plugins/model) for the contract side of this.
 
