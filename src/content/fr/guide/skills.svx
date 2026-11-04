@@ -35,9 +35,7 @@ ou qui n'a pas de `name` est ignoré, jamais fatal.
 
 ## Qui écrit dans `~/.claude/skills`
 
-La racine 2 n'est pas seulement celle de l'opérateur. À chaque `serve`, le daemon
-y installe les playbooks **embarqués dans le binaire**, puis demande les siens à
-chaque plugin compilé via `Plugin.Skills`. Le playbook d'un plugin n'existe donc
+La racine 2 n'est pas seulement celle de l'opérateur. À chaque `serve`, le daemon demande à chaque plugin compilé ses playbooks via `Plugin.Skills` et les installe là. Le binaire n'embarque aucun playbook à lui. Le playbook d'un plugin n'existe donc
 sur une machine que si ce plugin est dans le build, et seulement si sa factory,
 après avoir regardé la machine, accepte de le remettre. Chaque plugin qui décline
 est nommé sur stderr avec sa raison : un playbook absent n'est jamais silencieux.
@@ -52,6 +50,8 @@ playbook réécrit atteint donc vraiment l'agent au lieu de se figer à la premi
 installation. Les empreintes vivent à côté des skills dans
 `.herrscher-shipped.json`, un fichier et non un répertoire, pour que `Discover`
 ne le prenne jamais pour un skill.
+
+Un playbook qu'aucun build ne livre plus est retiré au même démarrage. Une copie intacte est supprimée et nommée sur stderr. Une copie modifiée est gardée et signalée comme divergente, avec le chemin à supprimer à la main. Un lien symbolique à cet endroit n'est jamais adopté, jamais supprimé et jamais suivi : il est signalé comme divergent et laissé tel quel. Rien n'est retiré tant qu'un plugin n'a pas pu être lu lors de ce démarrage, puisque ses playbooks sont toujours livrés, simplement non lus.
 
 Voir [le modèle de plugins](/fr/plugins/model) pour le côté contrat.
 

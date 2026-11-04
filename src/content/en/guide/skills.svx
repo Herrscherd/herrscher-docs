@@ -33,9 +33,7 @@ is skipped, never fatal.
 
 ## Who writes into `~/.claude/skills`
 
-Root 2 is not only the operator's. On every `serve` the daemon installs the
-playbooks **embedded in the binary** there, then asks each compiled-in plugin for
-its own through `Plugin.Skills`. A plugin's playbook therefore exists on a machine
+Root 2 is not only the operator's. On every `serve` the daemon asks each compiled-in plugin for its playbooks through `Plugin.Skills` and installs them there. The binary carries no playbook of its own. A plugin's playbook therefore exists on a machine
 only if that plugin is in the build, and only if its factory, having looked at
 the machine, agrees to hand it over. Every plugin that declined is named on
 stderr with its reason, so a missing playbook is never silent. Two plugins
@@ -48,6 +46,8 @@ replaced, so a rewritten playbook actually reaches the agent instead of freezing
 at first install. The fingerprints live beside the skills in
 `.herrscher-shipped.json`, a file and not a directory, so `Discover` never
 mistakes it for a skill.
+
+A playbook no build ships any more is retired on the same run. An unedited copy is removed and named on stderr. An edited copy is kept and named as diverged, with the path to delete by hand. A symbolic link at that path is never adopted, never removed and never followed: it is reported as diverged and left as it is. Nothing is retired while a plugin failed to load this run, since its playbooks are still shipped, only unread.
 
 See [the plugin model](/en/plugins/model) for the contract side of this.
 
