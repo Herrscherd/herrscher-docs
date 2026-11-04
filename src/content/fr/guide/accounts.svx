@@ -47,7 +47,7 @@ Le proxy de clés est un reverse proxy local, lié à `127.0.0.1` sur un port al
 | `maxBodyBytes` | Taille maximale d'une requête bufferisée pour la rejouer. |
 | `baseURL` | Adresse du fournisseur, si elle diffère de l'officielle. |
 
-Un fichier de clé (`key_file`) ne doit être accessible ni au groupe ni aux autres : mode `600` ou `400`. Sinon le proxy refuse de le charger, de même pour un lien symbolique, un tube ou un périphérique. Une commande de clé (`key_cmd`) est lancée sans shell, avec un délai de 30 secondes et une sortie limitée à 16 KiB ; son message d'erreur ne contient jamais la clé ni son stderr.
+Un fichier de clé (`key_file`) ne doit être accessible ni au groupe ni aux autres : aucun bit de groupe ou d'autre ne doit être posé, quels que soient les bits du propriétaire (`600`, `400` ou `700` par exemple). Sinon le proxy refuse de le charger, de même pour un lien symbolique, un tube ou un périphérique, et pour un fichier dont un dossier parent est un lien symbolique. Le fichier est lu par le descripteur ouvert, jamais relu par son chemin. Une commande de clé (`key_cmd`) est lancée sans shell, avec un délai de 30 secondes et une sortie limitée à 16 KiB ; son message d'erreur ne contient jamais la clé ni son stderr.
 
 Quand le proxy est actif, la route gateway (Neublox) passe aussi par lui : le spawn ne reçoit que le jeton éphémère, jamais le jeton de la gateway.
 
@@ -57,5 +57,5 @@ Un profil `codex` passe par le proxy grâce à `CODEX_HOME`, qui pointe vers le 
 
 - Aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre compte (`/account`).
 - Les cooldowns et le journal du proxy sont propres au processus bridge de chaque session.
-- Le jeton éphémère d'un spawn reste valide pendant toute la vie du backend de la session. Il est révoqué à la fermeture de ce backend, pas à chaque redémarrage du processus enfant.
-- Les requêtes bufferisées se partagent un budget global de 256 MiB. Au-delà, le proxy répond `503` avec `Retry-After: 1`.
+- Le jeton éphémère d'un spawn reste valide pendant toute la vie du backend de la session, et non pendant celle du processus enfant. Le contrat backend ne prévoit aucun signal de fin de processus enfant, et l'environnement de l'enfant est figé à la construction du backend : le jeton n'est donc révoqué qu'à la fermeture de ce backend. Une révocation par processus enfant demande une évolution du contrat et des backends (limitation connue).
+- Les requêtes bufferisées se partagent un budget de 256 MiB par processus de proxy. Au-delà, le proxy répond `503` avec `Retry-After: 1`.

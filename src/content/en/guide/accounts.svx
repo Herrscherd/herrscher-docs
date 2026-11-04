@@ -47,7 +47,7 @@ The key proxy is a local reverse proxy bound to `127.0.0.1` on a random port. Ea
 | `maxBodyBytes` | Largest request body buffered so it can be replayed. |
 | `baseURL` | The provider address, when it differs from the official one. |
 
-A key file (`key_file`) must not be accessible to the group or to others: mode `600` or `400`. Otherwise the proxy refuses to load it, and the same goes for a symbolic link, a pipe or a device. A key command (`key_cmd`) runs without a shell, with a 30-second timeout and an output capped at 16 KiB; its error message never contains the key or its stderr.
+A key file (`key_file`) must not be accessible to the group or to others: no group or other bit may be set, whatever the owner's bits (`600`, `400` or `700` for instance). Otherwise the proxy refuses to load it, and the same goes for a symbolic link, a pipe or a device, and for a file whose parent directory is a symbolic link. The file is read through the descriptor opened once, never re-read by its path. A key command (`key_cmd`) runs without a shell, with a 30-second timeout and an output capped at 16 KiB; its error message never contains the key or its stderr.
 
 When the proxy is on, the gateway route (Neublox) goes through it too: the spawn receives only the ephemeral token, never the gateway token.
 
@@ -57,5 +57,5 @@ A `codex` profile goes through the proxy thanks to `CODEX_HOME`, which points to
 
 - No automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another account (`/account`).
 - The proxy's cooldowns and log belong to each session's bridge process.
-- A spawn's ephemeral token stays valid for the whole life of the session's backend. It is revoked when that backend closes, not on each restart of the child process.
-- Buffered request bodies share one global budget of 256 MiB. Beyond it, the proxy answers `503` with `Retry-After: 1`.
+- A spawn's ephemeral token stays valid for the whole life of the session's backend, not for the life of the child process. The backend contract has no signal for a child process ending, and the child's environment is fixed when the backend is built: the token is therefore revoked only when that backend closes. Revoking per child process would need a change to the contract and to the backends (known limitation).
+- Buffered request bodies share a budget of 256 MiB per proxy process. Beyond it, the proxy answers `503` with `Retry-After: 1`.
