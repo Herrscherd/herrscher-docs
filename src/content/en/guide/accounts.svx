@@ -1,0 +1,41 @@
+# Accounts and the key proxy
+
+Herrscher can run several accounts of one vendor and spread calls over a pool of API keys. The two features are independent: connection profiles relocate a CLI's login, and the key proxy swaps a spawn's API key for an ephemeral token.
+
+## Connection profiles
+
+A profile is a separate login directory for one vendor. Only `claude` and `codex` have one; `cursor` has no reliable variable to isolate its authentication, so it has no profiles.
+
+| Command | Effect |
+|---------|--------|
+| `herrscher account list` | Lists the native login and each profile, with its state and the default. |
+| `herrscher account add <vendor> <name>` | Creates the profile and runs the CLI's login inside that directory. |
+| `herrscher account remove <vendor> <name>` | Deletes the profile after confirmation, unless a session uses it. |
+| `herrscher account default <vendor> <name>` | Sets the vendor's default profile. |
+
+A profile name is 1 to 32 characters from `a-z`, `0-9`, `-` and `_`, and cannot be `native`.
+
+The choice follows a strict order: the profile picked for the session, then the vendor default, then the machine's native login. The bridge's `--account` flag forces the choice for one spawn.
+
+## Key proxy
+
+The key proxy is a local reverse proxy bound to `127.0.0.1` on a random port. Each spawn receives a base URL and an ephemeral `hsk_…` token in place of its key; the real key stays in the host process. The proxy fails over between keys of the same pool, never between subscriptions.
+
+| `config.json` key | Role |
+|-------------------|------|
+| `keys.proxy` | Turns the proxy on or off. |
+| `keys.providers.<anthropic\|openai>.sources[]` | The keys of the pool. |
+| `sources[].key_env`, `key_file`, `key_cmd` | Where a key comes from: exactly one per source. |
+| `strategy` | `failover` (default) or `round_robin`. |
+| `statuses` | Codes that trigger a failover. Default: `401`, `429`, `529`. |
+| `cooldownSeconds` | How long a key cools down. A provider `Retry-After` overrides it. |
+| `maxBodyBytes` | Largest request body buffered so it can be replayed. |
+| `baseURL` | The provider address, when it differs from the official one. |
+
+A key file (`key_file`) must be readable by its owner only (`chmod 600`), otherwise the proxy refuses to load it.
+
+## Limits
+
+- No automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another profile.
+- A `codex` profile cannot go through the proxy: the codex backend replaces `CODEX_HOME` on that route. Herrscher refuses the combination.
+- The proxy's cooldowns and log belong to each session's bridge process.
