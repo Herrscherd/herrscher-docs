@@ -105,6 +105,34 @@ Le mapping exact des fichiers (`SOUL.md → .claude/CLAUDE.md`, etc.), la substi
 `{{WORKTREE}}`, et comment créer des agents sont couverts dans
 [Agents durables](/fr/architecture/durable-agents).
 
+## Passation : `session handoff`
+
+`session handoff --name SOURCE --to NEW`, ou `/handoff NEW` dans le TUI, ouvre une
+nouvelle session dont le premier message est un brief que SOURCE écrit elle-même, pour
+que la nouvelle session sache ce qui est construit, décidé et resté ouvert. Sans `--to`,
+elle ne crée rien. Par défaut, la nouvelle session est rattachée sous la session
+SOURCE.
+
+Les bornes ci-dessous sont normatives :
+
+- **Quota par arbre de sessions.** L'arbre est la session la plus haute encore connue
+  dont l'appelant descend (le plus haut ancêtre enregistré). Ses passations partagent un
+  seul quota : au plus **3 par heure**, et **une en vol** à la fois.
+- **Ce qui compte.** Une passation prend son emplacement quand son brief démarre, et le
+  garde même si le brief ou la création échoue ensuite. Une demande refusée avant ce
+  point (nom invalide, quota épuisé, arbre déjà occupé) ne coûte rien.
+- **Garde-fou local.** Le compteur vit dans la mémoire du démon. Il repart à zéro au
+  redémarrage du démon, et ce n'est pas une frontière de sécurité : le socket opérateur
+  est accessible au même uid.
+- **Agents seulement.** Un agent ne peut pas passer `--under` ni `--channel_id` : sa
+  passation est refusée avec l'un ou l'autre drapeau et se rattache sous sa propre
+  session. L'opérateur n'a pas de quota et peut utiliser les deux.
+- **Fermer une session.** Quand l'opérateur ferme une session, ses enfants directs
+  deviennent des racines et leur quota repart à zéro.
+- **Pas le trailer.** `⟢ handoff:` passe une tâche à un autre agent dans la
+  [coordination](/fr/architecture/coordination). C'est un autre mécanisme, qui n'utilise
+  pas ce quota.
+
 ## Liens connexes
 
 - [Les deux modes d'exécution](/fr/architecture/run-modes) : `serve` (hub) et `bridge`.

@@ -101,6 +101,33 @@ The exact file mapping (`SOUL.md → .claude/CLAUDE.md`, etc.), the `{{WORKTREE}
 substitution, and how to create agents are covered in
 [Durable agents](/en/architecture/durable-agents).
 
+## Handoff: `session handoff`
+
+`session handoff --name SOURCE --to NEW`, or `/handoff NEW` in the TUI, opens a new
+session whose first message is a brief that SOURCE writes itself, so the new session
+starts knowing what was built, decided and left open. Without `--to` it creates
+nothing. By default the new session attaches under SOURCE's own session.
+
+The bounds below are normative:
+
+- **Quota per session tree.** The tree is the top existing session the caller descends
+  from (the highest ancestor still on record). Its handoffs share one quota: at most
+  **3 per hour**, and **one in flight** at a time.
+- **What counts.** A handoff takes its slot when its brief starts, and keeps it even if
+  the brief or the creation then fails. A request refused before that point (an invalid
+  name, an exhausted quota, a tree already busy) costs nothing.
+- **Local guard.** The counter lives in the daemon's memory. It resets when the daemon
+  restarts, and it is a local guard, not a security boundary: the operator socket is
+  reachable by the same user.
+- **Agents only.** An agent cannot pass `--under` or `--channel_id`; its handoff is
+  refused with either flag and attaches under its own session. The operator has no
+  quota and may use both.
+- **Closing a session.** When the operator closes a session, its direct children become
+  roots and their quota restarts at zero.
+- **Not the trailer.** `⟢ handoff:` passes a task to another agent inside
+  [coordination](/en/architecture/coordination). It is a different mechanism and does
+  not use this quota.
+
 ## Related
 
 - [The two run modes](/en/architecture/run-modes): `serve` (hub) and `bridge`.

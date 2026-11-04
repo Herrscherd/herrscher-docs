@@ -8,7 +8,7 @@
 |----------|-----------------|
 | `serve [flags]` | Le daemon Gateway toujours actif : supervision des bridges par session, endpoint de santé. |
 | `bridge -c CHANNEL --hub-socket SOCK [flags]` | Un backend pure-runner sur le socket de contrôle du daemon. Normalement spawné par `serve`. |
-| `session <create\|close\|list\|who> [flags]` | Gérer les sessions. |
+| `session <create\|close\|list\|who\|handoff> [flags]` | Gérer les sessions. `handoff` ouvre une nouvelle session dont le brief est écrit par celle-ci ([Cycle de vie d'une session](/fr/architecture/session-lifecycle)). |
 | `agent <create\|list> [flags]` | Gérer les agents compagnons durables. |
 | `host <add\|list\|check\|provision\|rm> [flags]` | Gérer les machines sur lesquelles une session peut tourner. |
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Répondre, et décider d'avance, ce que les appels d'outil d'une session ont le droit de faire. |
@@ -98,7 +98,7 @@ herrscher bridge -c CHANNEL --hub-socket SOCK [--cmd '…']
 Gérer les sessions : créer un salon bridgé + worktree + backend (optionnellement provisionné depuis un [agent](/fr/architecture/durable-agents) durable), en fermer une, ou lister / inspecter les actives.
 
 ```text
-herrscher session <create|close|list|who>
+herrscher session <create|close|list|who|handoff>
     [--name N] [--project P] [--clone R] [--cmd '…']
     [--backend stream|oneshot] [--vendor claude|codex|cursor]
     [--gateways discord,terminal] [--terminal_only]
