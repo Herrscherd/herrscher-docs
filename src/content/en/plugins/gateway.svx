@@ -187,7 +187,7 @@ delete`, behind an opt-in.
 
 A read renders **agent-readable text, not JSON**: one line per message, author,
 timestamp, body, and the message id last so a follow-up can page with `--after`.
-The output lands in an agent's context, not in a parser. Bot messages are kept —
+The output lands in an agent's context, not in a parser. Bot messages are kept:
 the poller drops them because it is building turns, but an explicit read must
 show the channel as it is, the bot's own answers included. `--limit` is capped at
 100: an agent asking for 5000 messages would drown its own context and take the
