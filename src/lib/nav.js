@@ -113,6 +113,7 @@ export const sections = [
 		items: [
 			{ slug: 'reference/ports', fr: 'Les ports contracts', en: 'The contracts ports' },
 			{ slug: 'reference/env', fr: 'Variables d’environnement', en: 'Environment variables' },
+			{ slug: 'reference/models', fr: 'Modèles et découverte', en: 'Models and discovery' },
 			{ slug: 'reference/trailers', fr: 'Les trailers ⟢', en: 'The ⟢ trailers' },
 			{ slug: 'reference/keybindings', fr: 'Raccourcis TUI', en: 'TUI keybindings' }
 		]
