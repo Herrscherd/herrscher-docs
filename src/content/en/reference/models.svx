@@ -35,18 +35,21 @@ model at all, because the command names its own.
 
 Backends that can list their models are asked at startup, in the background, so
 the daemon never waits for them. The answers are cached in `models-discovered.json`,
-in `HERRSCHER_STATE_DIR` or, when that is unset, in `~/.config/herrscher`.
+next to the daemon state file: the directory of `--state` when it is given, otherwise
+`HERRSCHER_STATE_DIR`, otherwise `~/.config/herrscher`. The directory is created on the
+first write and is readable by its owner only.
 
 A discovered model joins the static catalog and never removes one. A discovered
-ID that another backend already serves is discarded with a warning, and the rest
-of that backend's list is kept. Its source appears in `herrscher models list`:
+ID that another backend already serves is discarded with a warning, logged once per ID
+for each load of the cache, and the rest of that backend's list is kept. Its source appears in `herrscher models list`:
 `catalog` for a model the backend ships, and `discovered` for one found at
 runtime. `herrscher models refresh` asks every enabled backend again at once and
 rewrites the cache.
 
-Under `HERRSCHER_ROUTE_POLICY=gateway-only`, discovery does not run: no backend is
-asked, and the cache is not refreshed. Gateway-routed models in the cache are
-offered only while the gateway credentials are set.
+Under `HERRSCHER_ROUTE_POLICY=gateway-only`, discovery runs only through the gateway, and
+only when the gateway credentials are set. Without them no backend is asked and the cache
+is not refreshed. Gateway-routed models in the cache are offered only while the gateway
+credentials are set.
 
 A vendor that fails, or stays silent past `HERRSCHER_MODELS_TIMEOUT`, keeps the
 last list it answered with, and the daemon logs a warning. A session that
