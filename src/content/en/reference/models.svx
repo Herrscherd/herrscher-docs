@@ -1,0 +1,76 @@
+# Models
+
+Each backend declares its models, and the host picks one for a session that
+names none. This page lists the order of choice and the settings that shape it.
+Every setting is a `HERRSCHER_*` variable, read from the environment or from the
+`.env` file at the project root, like the rest of [the environment variables](/reference/env).
+
+## Which model a session takes
+
+When `session create` names no `--model`, the first of these that fits applies:
+
+1. the session's own `--model`;
+2. the agent's model, read from the `model` file in the agent's home;
+3. the vendor's default, from `HERRSCHER_DEFAULT_MODEL_<VENDOR>`;
+4. the global default, from `HERRSCHER_DEFAULT_MODEL`;
+5. the backend's own default, when none of the above is set.
+
+An explicit `--model` that the catalog refuses is an error. A fallback that
+belongs to another vendor than the one requested is skipped, and logged unless
+it is the global default. A session started with an explicit `--cmd` takes no
+model at all, because the command names its own.
+
+## Settings
+
+| Variable | Default | Effect |
+|---|---|---|
+| `HERRSCHER_DEFAULT_MODEL` | none | the model a session takes when it names none |
+| `HERRSCHER_DEFAULT_MODEL_<VENDOR>` | none | the default of one vendor, such as `HERRSCHER_DEFAULT_MODEL_CLAUDE` |
+| `HERRSCHER_MODELS_DISCOVER` | every backend | vendors that may be asked for their models, comma-separated, or `none` |
+| `HERRSCHER_MODELS_TTL` | `24h` | how long a cached list is kept before it is asked again |
+| `HERRSCHER_MODELS_TIMEOUT` | `15s` | the longest wait for one vendor's answer |
+| `HERRSCHER_MODELS_HIDDEN` | none | model IDs hidden from the list and the selector, comma-separated; a session already on one still resumes it |
+
+## Discovery
+
+Backends that can list their models are asked at startup, in the background, so
+the daemon never waits for them. The answers are cached in `models-discovered.json`,
+next to the daemon state file: the directory of `--state` when it is given, otherwise
+`HERRSCHER_STATE_DIR`, otherwise `~/.config/herrscher`. The directory is created on the
+first write and is readable by its owner only. The daemon's `--state` decides where its
+cache lives; it does not export `HERRSCHER_STATE_DIR` to the processes it starts.
+
+A bridge started by a local daemon receives its `--state` and reads the same cache. A remote
+bridge reads the cache of its own machine and receives no `--state`, so its cache does not follow
+the daemon's. Each bridge keeps one discovery for its whole life.
+
+A discovered model joins the static catalog and never removes one. A discovered
+ID that another backend already serves is discarded with a warning, logged once per ID
+for the life of the process, and the rest of that backend's list is kept.
+Its source appears in `herrscher models list`: `catalog` for a model the backend ships,
+and `discovered` for one found at runtime.
+
+`herrscher models list` and `herrscher models refresh` take `--state FILE`, the daemon
+state file whose directory holds the cache. Without it they use the daemon default, so they
+read and write the same cache the daemon uses. `refresh` asks every enabled backend again
+at once and rewrites the cache.
+
+The cache lock is an exclusive `flock` on Unix and a `LockFileEx` on Windows, so concurrent
+writers never drop each other's vendor.
+
+Under `HERRSCHER_ROUTE_POLICY=gateway-only`, a backend never runs its native listing: no CLI
+and no vendor API is asked for models. Only the Claude backend has a gateway listing, and it asks
+the gateway only when the gateway credentials are set. Without them no backend is asked and the
+cache is not refreshed. Codex and Cursor add no model in that case. Gateway-routed models in the
+cache are offered only while the gateway credentials are set.
+
+Under the default policy, the Claude backend asks the gateway when the gateway credentials are
+set, then lists its native models alongside the gateway ones. That native listing requires
+`ANTHROPIC_API_KEY`: without it the backend lists no native model, with no error or warning, and
+the gateway is still asked with its own credentials. The Codex and Cursor backends have no gateway
+listing, so they add only their native models.
+
+A vendor that fails, or stays silent past `HERRSCHER_MODELS_TIMEOUT`, keeps the
+last list it answered with, and the daemon logs a warning. A session that
+resumes with a model that has since disappeared fails with an unknown-model
+error, as it always has.
