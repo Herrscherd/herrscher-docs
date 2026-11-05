@@ -17,7 +17,7 @@ import configFlow from './config-flow.js';
 
 // name → (lang) => { nodes, edges, height, caption }
 export const SPECS = {
-	// the flagship architecture ring — reused wherever the deps picture appears
+	// the flagship architecture ring, reused wherever the deps picture appears
 	arch,
 	hexagonal: arch,
 	'mental-deps': arch,

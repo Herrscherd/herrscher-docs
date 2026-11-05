@@ -268,7 +268,7 @@
 		border-color: color-mix(in srgb, var(--pink-400) 55%, var(--border));
 	}
 
-	/* Svelte Flow surface — transparent, DA-tuned */
+	/* Svelte Flow surface: transparent, DA-tuned */
 	:global(.dgm-stage .svelte-flow),
 	:global(.dgm-modal .svelte-flow) {
 		background: transparent;

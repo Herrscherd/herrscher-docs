@@ -10,7 +10,7 @@ the bridge wires it in `core/bridge/skills.go`.
 
 ## Where skills are discovered
 
-The search path is ordered, and **de-duplication is by `name` with earlier roots winning** —
+The search path is ordered, and **de-duplication is by `name` with earlier roots winning**:
 so a repo skill overrides a global one of the same name.
 
 | Order | Root | Why |

@@ -13,7 +13,7 @@ const COPY = {
 		discover: 'discover',
 		resolve: 'resolve',
 		grpc: 'gRPC calls',
-		caption: 'in-process ⇄ remote — le futur transport · agrandir pour explorer'
+		caption: 'in-process ⇄ remote : le futur transport · agrandir pour explorer'
 	},
 	en: {
 		host: ['herrscher host', null],
@@ -26,7 +26,7 @@ const COPY = {
 		discover: 'discover',
 		resolve: 'resolve',
 		grpc: 'gRPC calls',
-		caption: 'in-process ⇄ remote — the future transport · expand to explore'
+		caption: 'in-process ⇄ remote: the future transport · expand to explore'
 	}
 };
 

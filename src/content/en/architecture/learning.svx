@@ -109,7 +109,7 @@ moat. This repo wires only the **seam**:
 
 ## Policy
 
-- **Multi-writer.** Shared project memory is written by *every* agent of the project —
+- **Multi-writer.** Shared project memory is written by *every* agent of the project:
   an agent fleet co-curates one project graph.
 - **Collision → shared wins.** If the same key is both shared and private, scoped
   recall surfaces the shared copy and drops the private duplicate (`mergeSubgraphs`,
@@ -121,9 +121,8 @@ moat. This repo wires only the **seam**:
 ## The consolidation lifecycle
 
 Persisting new facts is only the first pass. Once an extractor is named, each
-`Consolidate` also **maintains** the graph so it stays bounded, current, and shared
-— a background curator that runs out of band and, by a standing invariant, **never
-breaks the turn**: every maintenance pass is best-effort and a failure is swallowed,
+`Consolidate` also **maintains** the graph so it stays bounded, current, and shared: a background curator that runs out of band and, by a standing invariant, **never
+breaks the turn**. Every maintenance pass is best-effort and a failure is swallowed,
 never surfaced to the agent. Each pass runs in order and is independently gated by
 config, **all default off or conservative**, so an untuned deployment behaves
 exactly as the plain persist-only learner.

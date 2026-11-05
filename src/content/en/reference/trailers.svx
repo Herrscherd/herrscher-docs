@@ -63,7 +63,7 @@ On `⟢ route:`, the host:
 4. **refuses** a task that matches no agent's tags rather than sending it to a
    default.
 
-The only judgment is the agent's own tags plus the lead's phrasing of the task —
+The only judgment is the agent's own tags plus the lead's phrasing of the task:
 the host merely scores.
 
 ---

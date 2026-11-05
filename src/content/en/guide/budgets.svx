@@ -72,8 +72,7 @@ before cohort caps, so a session-level trip names its own unit:
 
 The comparison is `>=`, so a cap trips as soon as usage *reaches* it.
 
-The gate is consulted at **two** points in the turn loop. One call answers both questions —
-the reason and the token headroom come from the same transcript fold, so asking them apart
+The gate is consulted at **two** points in the turn loop. One call answers both questions. The reason and the token headroom come from the same transcript fold, so asking them apart
 would only mean folding twice:
 
 1. **Before opening a new turn**, when an `input` event is dequeued. If the session is over

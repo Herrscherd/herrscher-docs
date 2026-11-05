@@ -87,7 +87,7 @@ forwarded to the daemon, so the answer includes whatever the gateways contribute
 The summary is built **after** the registry, which is why it can carry
 gateway-contributed verbs at all: they exist only in the daemon that instantiated
 the gateway. A bridge restarted by `session switch` from the operator CLI has no
-such registry behind it and runs without the block until the daemon respawns it —
+such registry behind it and runs without the block until the daemon respawns it,
 better than advertising a list with the gateways missing.
 
 It is the same shape as the `<delegation>` block

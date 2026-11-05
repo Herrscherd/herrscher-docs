@@ -90,7 +90,7 @@ window and lets the gateways that do work get on with serving.
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |
-| **Skills** | what the agent is told it can do | — (no port; a `SkillsFactory`) | experimental | [herrscher-superset-skills] |
+| **Skills** | what the agent is told it can do | - (no port; a `SkillsFactory`) | experimental | [herrscher-superset-skills] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
@@ -98,7 +98,7 @@ window and lets the gateways that do work get on with serving.
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
 
-All five categories have an official plugin. Every plugin plugs in the same way —
+All five categories have an official plugin. Every plugin plugs in the same way:
 a blank import and a rebuild, no domain change.
 
 ## What a plugin contributes beyond its ports
@@ -116,7 +116,7 @@ plugins have two distinct kinds. A plugin colliding with itself, or with a
 built-in verb, refuses the daemon's start by name, since a verb that quietly
 disappeared would send an operator debugging the command instead of the build.
 
-Contributed verbs exist **only under the daemon**. Instantiating a gateway —
+Contributed verbs exist **only under the daemon**. Instantiating a gateway:
 opening a connection, spending a token, so a local `herrscher session list`
 could parse an argv it will not use is a cost every invocation would pay for a
 case that does not arise. A binary with no daemon running answers `unknown
@@ -128,8 +128,7 @@ PluginConfig) (fs.FS, error)`, handing over the `SKILL.md` playbooks the host
 installs into `~/.claude/skills`, and only if that plugin is part of the build.
 The host calls it **on its own and never through the port factory**, deliberately:
 a gateway missing its credentials never instantiates, but installing text needs
-no connection, and its playbook should still be there. The converse matters more
-— a Discord playbook sitting in `~/.claude/skills` on a machine with no Discord
+no connection, and its playbook should still be there. The converse matters more: a Discord playbook sitting in `~/.claude/skills` on a machine with no Discord
 gateway is noise in every agent's context, forever, for a capability that does
 not exist there.
 
@@ -170,8 +169,7 @@ select-menus falls back to plain text instead of crashing. The announced
 unsupported actions.
 
 The decorator has a **fixed method set**, and that is a trap worth naming: a
-capability the host discovers by type assertion: `CommandSource`, `Foreground`
-— is invisible on a wrapped gateway, because the wrapper does not implement it
+capability the host discovers by type assertion (`CommandSource`, `Foreground`) is invisible on a wrapped gateway, because the wrapper does not implement it
 and does not unwrap. Such a capability must be read off the **raw** gateway,
 before `Degrade` is applied. A composition root that gets the order wrong
 compiles, passes its tests against unwrapped fakes, and ships a feature that is

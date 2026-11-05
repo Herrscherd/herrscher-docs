@@ -24,7 +24,7 @@ const COPY = {
 		pick: 'pick',
 		loop: 'boucle',
 		closed: 'socket fermée',
-		caption: 'herrscher bridge — le runner pur · agrandir pour explorer'
+		caption: 'herrscher bridge : le runner pur · agrandir pour explorer'
 	},
 	en: {
 		p: ['herrscher bridge', '-c CHANNEL --hub-socket …'],
@@ -39,7 +39,7 @@ const COPY = {
 		pick: 'pick',
 		loop: 'loop',
 		closed: 'socket closed',
-		caption: 'herrscher bridge — the pure runner · expand to explore'
+		caption: 'herrscher bridge: the pure runner · expand to explore'
 	}
 };
 

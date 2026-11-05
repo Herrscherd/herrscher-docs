@@ -7,7 +7,7 @@ export function preferredLang() {
 		const saved = localStorage.getItem('lang');
 		if (saved === 'fr' || saved === 'en') return saved;
 	} catch {
-		// localStorage may be unavailable (private mode) — fall through to navigator.
+		// localStorage may be unavailable (private mode), so fall through to navigator.
 	}
 	const nav = (navigator.language || navigator.languages?.[0] || 'fr').toLowerCase();
 	return nav.startsWith('fr') ? 'fr' : 'en';
@@ -18,6 +18,6 @@ export function rememberLang(lang) {
 	try {
 		localStorage.setItem('lang', lang);
 	} catch {
-		// ignore — remembering is best-effort.
+		// ignore: remembering is best-effort.
 	}
 }

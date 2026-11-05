@@ -87,7 +87,7 @@ categories](/en/architecture/contracts) and the [plugins/gateway](/en/plugins/ga
 ## A note on history
 
 The platform grew out of a Go monolith (`dctl`) that bridged Discord to a local
-Claude. Herrscher is that monolith **decomposed along its natural seams** —
+Claude. Herrscher is that monolith **decomposed along its natural seams**:
 channel, model, domain, so each can evolve independently. The contract shapes
 were chosen deliberately to make the eventual transport change (in-process →
 NATS/gRPC) a **detail, not a rewrite**.

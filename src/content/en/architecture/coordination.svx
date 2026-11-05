@@ -85,7 +85,7 @@ Instead:
 4. A task that matches **no** agent's tags is **refused** rather than sent to a
    default.
 
-> The only judgment is the agent's own tags plus the lead's phrasing of the task —
+> The only judgment is the agent's own tags plus the lead's phrasing of the task:
 > the host merely scores. This is the same "only agents judge" invariant that keeps
 > the host free of any model dependency.
 

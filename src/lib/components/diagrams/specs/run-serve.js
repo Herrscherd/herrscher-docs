@@ -25,7 +25,7 @@ const COPY = {
 		argv: 'argv neutre',
 		create: 'session create',
 		exits: 'sort → restart backoff+jitter',
-		caption: 'herrscher serve — le mode hub · agrandir pour explorer'
+		caption: 'herrscher serve : le mode hub · agrandir pour explorer'
 	},
 	en: {
 		start: ['herrscher serve', null],
@@ -40,7 +40,7 @@ const COPY = {
 		argv: 'neutral argv',
 		create: 'session create',
 		exits: 'exits → restart backoff+jitter',
-		caption: 'herrscher serve — the hub mode · expand to explore'
+		caption: 'herrscher serve: the hub mode · expand to explore'
 	}
 };
 

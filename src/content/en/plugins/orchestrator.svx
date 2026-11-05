@@ -65,7 +65,7 @@ than erroring. A concrete extractor is plugged in by blank import.
 
 ## Maintenance passes
 
-With learning on, each `Consolidate` also runs the graph-maintenance lifecycle —
+With learning on, each `Consolidate` also runs the graph-maintenance lifecycle:
 staleness sweep, semantic merge, cross-agent promotion, and an audit report, plus
 an out-of-band **idle trigger** and an optional **raw transcript tier**. Every pass
 is best-effort (it **never breaks the turn**), reversible (labels, not deletes), and
