@@ -37,19 +37,32 @@ Backends that can list their models are asked at startup, in the background, so
 the daemon never waits for them. The answers are cached in `models-discovered.json`,
 next to the daemon state file: the directory of `--state` when it is given, otherwise
 `HERRSCHER_STATE_DIR`, otherwise `~/.config/herrscher`. The directory is created on the
-first write and is readable by its owner only.
+first write and is readable by its owner only. The daemon's `--state` decides where its
+cache lives; it does not export `HERRSCHER_STATE_DIR` to the processes it starts.
 
 A discovered model joins the static catalog and never removes one. A discovered
 ID that another backend already serves is discarded with a warning, logged once per ID
-for each load of the cache, and the rest of that backend's list is kept. Its source appears in `herrscher models list`:
-`catalog` for a model the backend ships, and `discovered` for one found at
-runtime. `herrscher models refresh` asks every enabled backend again at once and
-rewrites the cache.
+for each cache file while the process runs, and the rest of that backend's list is kept.
+Its source appears in `herrscher models list`: `catalog` for a model the backend ships,
+and `discovered` for one found at runtime.
 
-Under `HERRSCHER_ROUTE_POLICY=gateway-only`, discovery runs only through the gateway, and
-only when the gateway credentials are set. Without them no backend is asked and the cache
-is not refreshed. Gateway-routed models in the cache are offered only while the gateway
-credentials are set.
+`herrscher models list` and `herrscher models refresh` take `--state FILE`, the daemon
+state file whose directory holds the cache. Without it they use the daemon default, so they
+read and write the same cache the daemon uses. `refresh` asks every enabled backend again
+at once and rewrites the cache.
+
+The cache lock is an exclusive `flock` on Unix and a `LockFileEx` on Windows, so concurrent
+writers never drop each other's vendor.
+
+Under `HERRSCHER_ROUTE_POLICY=gateway-only`, a backend never runs its native listing: no CLI
+and no vendor API is asked for models. Discovery goes through the gateway only, and only when
+the gateway credentials are set. Without them no backend is asked and the cache is not
+refreshed. Gateway-routed models in the cache are offered only while the gateway credentials
+are set.
+
+Under the default policy, a backend lists its native models next to the gateway ones when the
+gateway credentials are set. The Codex and Cursor backends have no gateway listing yet, so they
+add only their native models.
 
 A vendor that fails, or stays silent past `HERRSCHER_MODELS_TIMEOUT`, keeps the
 last list it answered with, and the daemon logs a warning. A session that

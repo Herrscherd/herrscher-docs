@@ -39,21 +39,34 @@ Les backends capables de lister leurs modèles sont interrogés au démarrage, e
 arrière-plan : le démon n'attend jamais. Les réponses sont mises en cache dans
 `models-discovered.json`, à côté du fichier d'état du démon : le dossier de `--state` s'il
 est donné, sinon `HERRSCHER_STATE_DIR`, sinon `~/.config/herrscher`. Le dossier est créé à
-la première écriture et n'est lisible que par son propriétaire.
+la première écriture et n'est lisible que par son propriétaire. Le `--state` du démon
+détermine l'emplacement de son cache ; il n'exporte pas `HERRSCHER_STATE_DIR` vers les
+processus qu'il lance.
 
-Un modèle découvert rejoint le catalogue statique et n'en retire jamais aucun. Un
-ID découvert qu'un autre backend sert déjà est écarté avec un avertissement, journalisé une
-fois par ID à chaque chargement du cache, et le reste de la liste de ce backend est conservé. Sa source apparaît dans `herrscher
-models list` : `catalog` pour un modèle livré par le backend, `discovered` pour un
-modèle trouvé à l'exécution. `herrscher models refresh` interroge à nouveau tous
-les backends activés et réécrit le cache.
+Un modèle découvert rejoint le catalogue statique et n'en retire jamais aucun. Un ID
+découvert qu'un autre backend sert déjà est écarté avec un avertissement, journalisé une fois
+par ID pour chaque fichier de cache pendant la vie du processus, et le reste de la liste de ce
+backend est conservé. Sa source apparaît dans `herrscher models list` : `catalog` pour un modèle
+livré par le backend, `discovered` pour un modèle trouvé à l'exécution.
 
-Avec `HERRSCHER_ROUTE_POLICY=gateway-only`, la découverte ne passe que par la passerelle,
-et seulement quand ses identifiants sont définis : sans eux, aucun backend n'est interrogé
-et le cache n'est pas rafraîchi. Les modèles routés par la passerelle présents dans le cache
-ne sont proposés que tant que les identifiants de la passerelle sont définis.
+`herrscher models list` et `herrscher models refresh` acceptent `--state FICHIER`, le fichier
+d'état du démon dont le dossier contient le cache. Sans lui, ils utilisent le défaut du démon :
+ils lisent et écrivent donc le même cache que lui. `refresh` interroge à nouveau tous les
+backends activés et réécrit le cache.
 
-Un vendeur qui échoue, ou qui reste muet au-delà de `HERRSCHER_MODELS_TIMEOUT`,
-garde la dernière liste qu'il a fournie, et le démon journalise un avertissement.
-Une session reprise avec un modèle qui a depuis disparu échoue avec une erreur de
-modèle inconnu, comme auparavant.
+Le verrou du cache est un `flock` exclusif sous Unix et un `LockFileEx` sous Windows : deux
+écrivains simultanés ne se perdent jamais mutuellement un vendeur.
+
+Avec `HERRSCHER_ROUTE_POLICY=gateway-only`, un backend ne lance jamais sa liste native : ni CLI
+ni API du vendeur n'est interrogée pour les modèles. La découverte ne passe que par la passerelle,
+et seulement quand ses identifiants sont définis. Sans eux, aucun backend n'est interrogé et le
+cache n'est pas rafraîchi. Les modèles routés par la passerelle présents dans le cache ne sont
+proposés que tant que les identifiants de la passerelle sont définis.
+
+Avec la politique par défaut, un backend liste ses modèles natifs à côté de ceux de la passerelle
+quand ses identifiants sont définis. Les backends Codex et Cursor n'ont pas encore de liste par
+passerelle : ils ajoutent seulement leurs modèles natifs.
+
+Un vendeur qui échoue, ou qui reste muet au-delà de `HERRSCHER_MODELS_TIMEOUT`, garde la dernière
+liste qu'il a fournie, et le démon journalise un avertissement. Une session reprise avec un modèle
+qui a depuis disparu échoue avec une erreur de modèle inconnu, comme auparavant.
