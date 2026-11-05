@@ -65,8 +65,10 @@ cache is not refreshed. Codex and Cursor add no model in that case. Gateway-rout
 cache are offered only while the gateway credentials are set.
 
 Under the default policy, the Claude backend asks the gateway when the gateway credentials are
-set, then lists its native models alongside the gateway ones. The Codex and Cursor backends have
-no gateway listing, so they add only their native models.
+set, then lists its native models alongside the gateway ones. That native listing requires
+`ANTHROPIC_API_KEY`: without it the backend lists no native model, with no error or warning, and
+the gateway is still asked with its own credentials. The Codex and Cursor backends have no gateway
+listing, so they add only their native models.
 
 A vendor that fails, or stays silent past `HERRSCHER_MODELS_TIMEOUT`, keeps the
 last list it answered with, and the daemon logs a warning. A session that
