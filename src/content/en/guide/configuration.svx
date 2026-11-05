@@ -19,7 +19,7 @@ CLI flag  →  environment  →  config.json  →  built-in default
 | **CLI flag** | everything | `serve --health-addr :9000` |
 | **Environment** | `config.json`, default | `DISCORD_BOT_TOKEN`, `HERRSCHER_LOG` |
 | **`config.json`** | default | `"healthAddr": ":8787"` |
-| **Built-in default** | — | the fallback baked into the binary |
+| **Built-in default** | - | the fallback baked into the binary |
 
 A real environment variable always wins over the `.env` file (the file only fills gaps).
 

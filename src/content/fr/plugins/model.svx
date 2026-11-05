@@ -91,7 +91,7 @@ bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 | **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | live | [herrscher-claude-backend] |
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | live | [herrscher-orchestrator] |
-| **Skills** | ce que l'agent sait qu'il peut faire | — (aucun port ; une `SkillsFactory`) | expérimental | [herrscher-superset-skills] |
+| **Skills** | ce que l'agent sait qu'il peut faire | - (aucun port ; une `SkillsFactory`) | expérimental | [herrscher-superset-skills] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend

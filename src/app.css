@@ -19,7 +19,7 @@
 	--mint-400: #5df0b0;
 	--gold-400: #ffcf6b;
 
-	/* Aurora heading gradient — cyan → violet → pink */
+	/* Aurora heading gradient: cyan → violet → pink */
 	--brand-gradient: linear-gradient(
 		100deg,
 		var(--cy-400) 0%,
@@ -153,7 +153,7 @@ a:hover {
 	margin: 0 0 0.5em;
 	letter-spacing: -0.02em;
 }
-/* lead paragraph right after the h1 — digest / résumé */
+/* lead paragraph right after the h1: digest / résumé */
 .prose h1 + p {
 	font-size: 1.16rem;
 	line-height: 1.6;

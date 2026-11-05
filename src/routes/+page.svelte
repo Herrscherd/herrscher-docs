@@ -178,7 +178,7 @@
 </script>
 
 <svelte:head>
-	<title>Herrscher — self-hosted chat ⇄ AI agent bridge</title>
+	<title>Herrscher: self-hosted chat ⇄ AI agent bridge</title>
 	<meta
 		name="description"
 		content="Herrscher: the self-hosted bridge between a chat channel and an AI agent. Hexagonal architecture, swappable edges, one binary."
@@ -223,10 +223,10 @@
 			<div class="crest"><Emblem size={132} /></div>
 
 			<h1>Un noyau <span class="grad">souverain</span>.<br />Tout le reste se branche.</h1>
-			<p class="sub-jp">支配者 — 契約がすべてを支配する</p>
+			<p class="sub-jp">支配者：契約がすべてを支配する</p>
 			<p class="lede">
 				Herrscher est un daemon auto-hébergé bâti autour d’un paquet de <code>contracts</code>. Le
-				domaine ne connaît que des ports — salon, modèle, mémoire, orchestrateur se branchent et se
+				domaine ne connaît que des ports : salon, modèle, mémoire, orchestrateur se branchent et se
 				débranchent sans jamais le toucher.
 			</p>
 			<div class="cta">
@@ -254,16 +254,16 @@
 			</div>
 		</section>
 
-		<!-- CONTRACTS — molécule / chimie -->
+		<!-- CONTRACTS : molécule / chimie -->
 		<section class="contracts">
 			<div class="kicker center">
 				<span class="jp">錬成</span><span class="ln"></span><span
-					>contracts — le cercle de transmutation</span
+					>contracts : le cercle de transmutation</span
 				>
 			</div>
 			<h2 class="sec">Le contrat, c’est le <span class="grad">cercle</span>.</h2>
 			<p class="sec-sub center">
-				Loi de l’échange équivalent : tu transmutes le réactif au bout du sceau — le cercle (le
+				Loi de l’échange équivalent : tu transmutes le réactif au bout du sceau, le cercle (le
 				contrat) et son noyau restent gravés, <b>immuables</b>.
 			</p>
 
@@ -896,7 +896,7 @@
 		text-align: left;
 		min-width: 0;
 	}
-	/* transmutation circle (alchimie) — aurora, sans or */
+	/* transmutation circle (alchimie): aurora, sans or */
 	.tmz {
 		position: relative;
 		width: 1000px;

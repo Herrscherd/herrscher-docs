@@ -1,5 +1,5 @@
 <script>
-	// The Herrscher crest — flat, symmetric: halo + fanned wings + diamond
+	// The Herrscher crest (flat, symmetric): halo + fanned wings + diamond
 	// crystal core with a Void eye. Scales cleanly from favicon to hero.
 	export let size = 120;
 	export let wings = true;

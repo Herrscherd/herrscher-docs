@@ -40,7 +40,7 @@ its `init()`, before any token or runtime config exists.
 | **Backend** | model (outbound) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | [herrscher-orchestrator] |
-| **Skills** | what the agent is told it can do | — (no port; `SkillsFactory`, handing over an `fs.FS` of `SKILL.md` playbooks) | [herrscher-superset-skills] |
+| **Skills** | what the agent is told it can do | - (no port; `SkillsFactory`, handing over an `fs.FS` of `SKILL.md` playbooks) | [herrscher-superset-skills] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend

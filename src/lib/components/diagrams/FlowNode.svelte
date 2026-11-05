@@ -149,7 +149,7 @@
 		border-color: color-mix(in srgb, var(--vi-400) 40%, transparent);
 	}
 
-	/* Svelte Flow handles — invisible anchors */
+	/* Svelte Flow handles: invisible anchors */
 	:global(.fnode .svelte-flow__handle) {
 		width: 6px;
 		height: 6px;

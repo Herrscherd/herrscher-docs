@@ -52,11 +52,11 @@ export const sections = [
 			},
 			{
 				slug: 'architecture/contracts',
-				fr: 'contracts — l’autorité',
-				en: 'contracts — the authority'
+				fr: 'contracts : l’autorité',
+				en: 'contracts: the authority'
 			},
-			{ slug: 'architecture/core', fr: 'core — le domaine', en: 'core — the domain' },
-			{ slug: 'architecture/host', fr: 'host — la composition', en: 'host — the composition root' },
+			{ slug: 'architecture/core', fr: 'core : le domaine', en: 'core: the domain' },
+			{ slug: 'architecture/host', fr: 'host : la composition', en: 'host: the composition root' },
 			{ slug: 'architecture/message-flow', fr: 'Le flux d’un message', en: 'How a message flows' },
 			{ slug: 'architecture/run-modes', fr: 'Les deux run modes', en: 'The two run modes' },
 			{

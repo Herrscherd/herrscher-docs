@@ -19,7 +19,7 @@ flag CLI  →  environnement  →  config.json  →  défaut intégré
 | **Flag CLI** | tout | `serve --health-addr :9000` |
 | **Environnement** | `config.json`, défaut | `DISCORD_BOT_TOKEN`, `HERRSCHER_LOG` |
 | **`config.json`** | défaut | `"healthAddr": ":8787"` |
-| **Défaut intégré** | — | le repli inscrit dans le binaire |
+| **Défaut intégré** | - | le repli inscrit dans le binaire |
 
 Une vraie variable d'environnement l'emporte toujours sur le fichier `.env` (le fichier ne comble que les trous).
 
