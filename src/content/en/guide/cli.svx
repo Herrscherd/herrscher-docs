@@ -140,7 +140,7 @@ See [Session lifecycle](/en/architecture/session-lifecycle) for the state machin
 - the vendor cannot be determined (no `--vendor`, no `HERRSCHER_BACKEND`, no vendor on the agent): pass `--vendor` or set `HERRSCHER_BACKEND`;
 - the session runs on another machine, either because `--host` places it there or because its agent is bound to another machine, and the account is requested or inherited from the agent. The profile exists only in that machine's store, and Herrscher cannot check it before launch. Run the session on this machine, or drop the account.
 
-With a remote backend (`HERRSCHER_REMOTE=backend`), the account is refused at launch, not at creation: the remote machine resolves its accounts in its own store. The launch fails and its message names the account. Drop the account, or unset `HERRSCHER_REMOTE=backend`.
+With a remote backend (`HERRSCHER_REMOTE=backend`), any account requested or inherited is refused at creation, before any channel or worktree exists: the remote machine resolves its accounts in its own store, and Herrscher cannot check the profile. Drop the account, or unset `HERRSCHER_REMOTE=backend`.
 
 ### Session handoff (`session handoff`)
 
@@ -156,13 +156,14 @@ herrscher session handoff --name SOURCE --to NEW
 | `--name SOURCE` | Session to hand off (default: the calling session). |
 | `--to NAME` | Name of the new session. Without it, nothing is created. |
 | `--project`, `--model`, `--vendor` | Same meaning as for `session create`, applied to the new session. |
-| `--account PROFILE` | Account of the new session. Replaces the account inherited from the source. |
+| `--account PROFILE` | Account of the new session. Replaces the account inherited from the source. `--account ""` (empty value) drops the inherited account: the new session starts on the vendor default. |
 
 The account follows these rules:
 
 - without `--account`, the new session takes the source session's account;
-- with `--account`, that profile applies, looked up in the new session's vendor;
-- if the inherited account is refused in the new session (profile missing for the chosen vendor, or vendor undetermined), the handoff fails. The message names the source session and its account, and asks you to pass `--account PROFILE`.
+- with `--account PROFILE`, that profile applies, looked up in the new session's vendor;
+- with `--account ""` (empty value, explicit), the new session gets no account and starts on its vendor default;
+- if the inherited account is refused in the new session (profile missing for the chosen vendor, vendor undetermined, or remote backend with `HERRSCHER_REMOTE=backend`), the handoff fails. The message names the source session and its account, and gives the exact command to get out: `herrscher session handoff --name SOURCE --to NEW --account ""`, or `--account PROFILE` to choose another.
 
 The new session runs on this machine: the handoff passes neither `--host` nor `--agent`. An agent that calls the command attaches the new session under its source, cannot pick `--under` or `--channel_id`, and gets 3 handoffs an hour for its whole session tree, one handoff at a time. A handoff counts once its brief starts, even if it then fails. The operator has no such limit. When the operator closes a session, its direct children become roots and their quota starts again. This bound is a local guard, not a security boundary.
 

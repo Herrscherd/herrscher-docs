@@ -140,7 +140,7 @@ Voir [Cycle de vie de session](/fr/architecture/session-lifecycle) pour la machi
 - le vendeur ne peut pas être déterminé (ni `--vendor`, ni `HERRSCHER_BACKEND`, ni vendeur de l'agent) : passez `--vendor` ou fixez `HERRSCHER_BACKEND` ;
 - la session tourne sur une autre machine, soit parce que `--host` la place ailleurs, soit parce que son agent est lié à une autre machine, et que le compte est demandé ou hérité de l'agent. Le profil n'existe que dans le magasin de cette machine-là, et Herrscher ne peut pas le vérifier avant le lancement. Lancez la session sur cette machine, ou retirez le compte.
 
-Avec un backend distant (`HERRSCHER_REMOTE=backend`), le compte est refusé au lancement, pas à la création : la machine distante résout ses comptes dans son propre magasin. Le lancement échoue et son message nomme le compte. Retirez le compte, ou désactivez `HERRSCHER_REMOTE=backend`.
+Avec un backend distant (`HERRSCHER_REMOTE=backend`), tout compte demandé ou hérité est refusé à la création, avant tout salon ou worktree : la machine distante résout ses comptes dans son propre magasin, et Herrscher ne peut pas vérifier le profil. Retirez le compte, ou désactivez `HERRSCHER_REMOTE=backend`.
 
 ### Passation de session (`session handoff`)
 
@@ -156,13 +156,14 @@ herrscher session handoff --name SOURCE --to NOUVELLE
 | `--name SOURCE` | Session à passer (par défaut, la session appelante). |
 | `--to NOM` | Nom de la nouvelle session. Sans lui, rien n'est créé. |
 | `--project`, `--model`, `--vendor` | Mêmes sens que pour `session create`, appliqués à la nouvelle session. |
-| `--account PROFIL` | Compte de la nouvelle session. Remplace le compte hérité de la source. |
+| `--account PROFIL` | Compte de la nouvelle session. Remplace le compte hérité de la source. `--account ""` (valeur vide) retire le compte hérité : la nouvelle session démarre sur le défaut du vendeur. |
 
 Le compte suit ces règles :
 
 - sans `--account`, la nouvelle session reprend le compte de la session source ;
-- avec `--account`, c'est ce profil qui s'applique, cherché chez le vendeur de la nouvelle session ;
-- si le compte hérité est refusé dans la nouvelle session (profil absent du vendeur choisi, ou vendeur indéterminé), la passation échoue. Le message nomme la session source et son compte, et vous invite à passer `--account PROFIL`.
+- avec `--account PROFIL`, c'est ce profil qui s'applique, cherché chez le vendeur de la nouvelle session ;
+- avec `--account ""` (valeur vide, explicite), la nouvelle session ne reçoit aucun compte et démarre sur le défaut de son vendeur ;
+- si le compte hérité est refusé dans la nouvelle session (profil absent du vendeur choisi, vendeur indéterminé, ou backend distant avec `HERRSCHER_REMOTE=backend`), la passation échoue. Le message nomme la session source et son compte, et donne la commande exacte pour s'en sortir : `herrscher session handoff --name SOURCE --to NOUVELLE --account ""`, ou `--account PROFIL` pour en choisir un.
 
 La nouvelle session tourne sur cette machine : la passation ne transmet ni `--host` ni `--agent`. Un agent qui appelle la commande rattache la nouvelle session sous sa source, ne peut pas choisir `--under` ni `--channel_id`, et dispose de 3 passations par heure pour tout son arbre de sessions, une passation à la fois. Une passation compte dès que son brief démarre, même si elle échoue ensuite. L'opérateur n'a pas cette limite. Quand l'opérateur ferme une session, ses enfants directs deviennent racines et leur quota repart. Cette borne est un garde-fou local, pas une frontière de sécurité.
 
