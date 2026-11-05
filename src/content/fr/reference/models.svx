@@ -71,7 +71,8 @@ Avec la politique par défaut, le backend Claude interroge la passerelle quand s
 sont définis, puis liste ses modèles natifs avec ceux de la passerelle. Cette liste native exige
 `ANTHROPIC_API_KEY` : sans elle, le backend ne liste aucun modèle natif, sans erreur ni
 avertissement, et la passerelle reste interrogée avec ses propres identifiants. Les backends Codex
-et Cursor n'ont pas de liste par passerelle : ils ajoutent seulement leurs modèles natifs.
+et Cursor n'ont pas de liste par passerelle : ils ajoutent seulement leurs modèles natifs. La liste native lit l'environnement du démon, pas le
+profil du compte choisi par la session.
 
 Un vendeur qui échoue, ou qui reste muet au-delà de `HERRSCHER_MODELS_TIMEOUT`, garde la dernière
 liste qu'il a fournie, et le démon journalise un avertissement. Une session reprise avec un modèle
