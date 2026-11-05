@@ -100,7 +100,7 @@ Gérer les sessions : créer un salon bridgé + worktree + backend (optionnellem
 ```text
 herrscher session <create|close|list|who|handoff>
     [--name N] [--project P] [--clone R] [--cmd '…']
-    [--backend stream|oneshot] [--vendor claude|codex|cursor]
+    [--backend stream|oneshot] [--vendor claude|codex|cursor] [--account PROFIL]
     [--gateways discord,terminal] [--terminal_only]
     [--shared] [--agent NAME] [--host NAME] [--approvals MODE] [--force]
 ```
@@ -111,6 +111,7 @@ herrscher session <create|close|list|who|handoff>
 | `close` | Arrêter le bridge, retirer le worktree, archiver le salon. |
 | `list` | Lister les sessions actives. |
 | `who` | Inspecter une session (qui peut la piloter ; les observateurs sont journalisés). |
+| `handoff` | Démarrer une session neuve dont le premier message est un brief rédigé par la session source. Voir la section Passation de session, plus bas. |
 
 | Flag | Signification |
 |------|---------------|
@@ -120,6 +121,7 @@ herrscher session <create|close|list|who|handoff>
 | `--cmd '…'` | Commande par session (surcharge le `cmd` de `config.json`). |
 | `--backend stream\|oneshot` | Mode backend pour cette session. |
 | `--vendor claude\|codex\|cursor` | Vendor du backend agent. Précédence : `--vendor` de la session → `HERRSCHER_BACKEND` → défaut. |
+| `--account PROFIL` | Compte de la session, cherché chez le vendeur de la session (voir [Comptes](/fr/guide/accounts)). Précédence : `--account` → compte de l'agent → défaut du vendeur → connexion native. |
 | `--gateways discord,terminal` | Kinds de gateway à lier (liste séparée par des virgules). |
 | `--terminal_only` | Lier la session au seul gateway terminal. |
 | `--shared` | Sauter le worktree ; tourner dans la checkout principale. |
@@ -129,6 +131,41 @@ herrscher session <create|close|list|who|handoff>
 | `--force` | Sur `close`, supprimer un worktree avec du travail non committé. |
 
 Voir [Cycle de vie de session](/fr/architecture/session-lifecycle) pour la machine à états et la sémantique `project:` / `clone:` / `shared:` / `agent:`.
+
+### Compte d'une session
+
+`--account` choisit le profil de connexion avec lequel la session appelle son vendeur. Le profil est cherché chez le vendeur de la session : `--account pro --vendor codex` cherche le profil `pro` de codex. Herrscher refuse la création, avant tout salon ou worktree, dans ces cas :
+
+- le profil est inconnu de ce vendeur ;
+- le vendeur ne peut pas être déterminé (ni `--vendor`, ni `HERRSCHER_BACKEND`, ni vendeur de l'agent) : passez `--vendor` ou fixez `HERRSCHER_BACKEND` ;
+- la session tourne sur une autre machine, soit parce que `--host` la place ailleurs, soit parce que son agent est lié à une autre machine, et que le compte est demandé ou hérité de l'agent. Le profil n'existe que dans le magasin de cette machine-là, et Herrscher ne peut pas le vérifier avant le lancement. Lancez la session sur cette machine, ou retirez le compte.
+
+Avec un backend distant (`HERRSCHER_REMOTE=backend`), tout compte demandé ou hérité est refusé à la création, avant tout salon ou worktree : la machine distante résout ses comptes dans son propre magasin, et Herrscher ne peut pas vérifier le profil. Retirez le compte, ou désactivez `HERRSCHER_REMOTE=backend`.
+
+### Passation de session (`session handoff`)
+
+`session handoff` démarre une session neuve dont le premier message est un brief que la session source rédige, et l'envoie à la nouvelle session. Sans `--to`, rien n'est créé : la commande dit comment ouvrir la session source.
+
+```text
+herrscher session handoff --name SOURCE --to NOUVELLE
+    [--project P] [--model M] [--vendor V] [--account PROFIL]
+```
+
+| Flag | Signification |
+|------|---------------|
+| `--name SOURCE` | Session à passer (par défaut, la session appelante). |
+| `--to NOM` | Nom de la nouvelle session. Sans lui, rien n'est créé. |
+| `--project`, `--model`, `--vendor` | Mêmes sens que pour `session create`, appliqués à la nouvelle session. |
+| `--account PROFIL` | Compte de la nouvelle session. Remplace le compte hérité de la source. `--account ""` (valeur vide) retire le compte hérité : la nouvelle session démarre sur le défaut du vendeur. |
+
+Le compte suit ces règles :
+
+- sans `--account`, la nouvelle session reprend le compte de la session source ;
+- avec `--account PROFIL`, c'est ce profil qui s'applique, cherché chez le vendeur de la nouvelle session ;
+- avec `--account ""` (valeur vide, explicite), la nouvelle session ne reçoit aucun compte et démarre sur le défaut de son vendeur ;
+- si le compte hérité est refusé dans la nouvelle session (profil absent du vendeur choisi, vendeur indéterminé, ou backend distant avec `HERRSCHER_REMOTE=backend`), la passation échoue. Le message nomme la session source et son compte, et donne une commande à relancer telle quelle : elle reprend tous les paramètres de la passation refusée et ajoute `--account ""`, qui démarre sur le défaut du vendeur. Pour un autre profil, remplacer `--account ""` par `--account PROFIL`.
+
+La nouvelle session tourne sur cette machine : la passation ne transmet ni `--host` ni `--agent`. Un agent qui appelle la commande rattache la nouvelle session sous sa source, ne peut pas choisir `--under` ni `--channel_id`, et dispose de 3 passations par heure pour tout son arbre de sessions, une passation à la fois. Une passation compte dès que son brief démarre, même si elle échoue ensuite. Un compte refusé ne coûte ni brief ni créneau, car il est vérifié avant les deux. Seul un profil supprimé entre cette vérification et la création peut encore échouer après le brief : le brief et le créneau sont alors dépensés. L'opérateur n'a pas cette limite. Quand l'opérateur ferme une session, ses enfants directs deviennent racines et leur quota repart. Cette borne est un garde-fou local, pas une frontière de sécurité.
 
 ## `agent`
 

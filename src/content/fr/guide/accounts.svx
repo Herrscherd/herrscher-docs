@@ -1,0 +1,61 @@
+# Comptes et proxy de clés
+
+Herrscher peut faire tourner plusieurs comptes d'un même vendeur et répartir les appels sur un pool de clés d'API. Les deux fonctions sont indépendantes : les profils de connexion relocalisent le login d'une CLI, le proxy de clés remplace la clé d'API d'un spawn par un jeton éphémère.
+
+## Profils de connexion
+
+Un profil est un dossier de connexion séparé pour un vendeur. Seuls `claude` et `codex` en ont ; `cursor` n'a pas de variable fiable pour isoler son authentification, donc il n'a pas de profils.
+
+| Commande | Effet |
+|----------|-------|
+| `herrscher account list` | Liste la connexion native et chaque profil, avec son état et le défaut. |
+| `herrscher account add <vendor> <name>` | Crée le profil et lance le login de la CLI dans ce dossier. |
+| `herrscher account remove <vendor> <name>` | Supprime le profil après confirmation, sauf s'il sert une session (y compris une session qui suit le défaut, si ce profil est le défaut). |
+| `herrscher account default <vendor> <name>` | Fixe le profil par défaut du vendeur. |
+
+Le nom d'un profil fait 1 à 32 caractères parmi `a-z`, `0-9`, `-` et `_`, et ne peut pas être `native`. Un vendeur sans dossier de profil est refusé avant toute écriture.
+
+Le défaut de chaque vendeur est stocké dans `accounts/defaults.json`, en mode `0600`. Quand vous changez le défaut, `account default` avertit des sessions qui vont reprendre sous ce nouveau compte et indique comment les garder sur un autre (`session set-account`, ou `fresh` pour une nouvelle conversation).
+
+## Choisir le compte d'une session
+
+La sélection suit un ordre strict : le compte choisi pour la session, puis celui de l'agent, puis le défaut du vendeur, puis la connexion native de la machine.
+
+| Commande | Effet |
+|----------|-------|
+| `herrscher session create ... --account <profil>` | Fixe le compte de la nouvelle session. Un profil inconnu est refusé à la création. |
+| `herrscher session set-account <session> <profil\|native>` | Change le compte d'une session existante. Vide = défaut du vendeur. |
+| `herrscher session accounts <session>` | Liste les profils du vendeur, avec le défaut et le choix de la session. |
+| `/account` dans le TUI | Affiche la même liste. `/account <profil>` change le compte de la session ; ajoutez `fresh` pour une nouvelle conversation. |
+
+Un agent peut fixer son compte dans son dossier (fichier `account`), utilisé par défaut pour ses sessions.
+
+Le changement prend effet au prochain lancement de la session : le bridge en cours garde l'ancien compte jusqu'à ce relancement, et Herrscher l'indique dans sa réponse. Si la session a déjà une conversation sous un autre compte, le changement est refusé, avec un message : soit vous relancez la commande avec `fresh` (au prochain lancement, la conversation précédente n'est plus reprise et une nouvelle s'ouvre sous le nouveau compte), soit vous annulez. Herrscher ne change jamais de compte sans que vous le demandiez.
+
+## Proxy de clés
+
+Le proxy de clés est un reverse proxy local, lié à `127.0.0.1` sur un port aléatoire. Chaque spawn reçoit une base URL et un jeton `hsk_…` éphémère à la place de sa clé ; la clé réelle reste dans le processus hôte. Le proxy active une bascule sur les clés d'un même pool, jamais entre abonnements.
+
+| Clé de `config.json` | Rôle |
+|----------------------|------|
+| `keys.proxy` | Active ou désactive le proxy. |
+| `keys.providers.<anthropic\|openai>.sources[]` | Les clés du pool. |
+| `sources[].key_env`, `key_file`, `key_cmd` | Origine d'une clé : exactement une par source. |
+| `strategy` | `failover` (défaut) ou `round_robin`. |
+| `statuses` | Codes qui déclenchent la bascule. Défaut : `401`, `429`, `529`. |
+| `cooldownSeconds` | Durée de refroidissement d'une clé. Un `Retry-After` du fournisseur l'emporte, plafonné à une heure. |
+| `maxBodyBytes` | Taille maximale d'une requête bufferisée pour la rejouer. |
+| `baseURL` | Adresse du fournisseur, si elle diffère de l'officielle. |
+
+Un fichier de clé (`key_file`) ne doit être accessible ni au groupe ni aux autres : aucun bit de groupe ou d'autre ne doit être posé, quels que soient les bits du propriétaire (`600`, `400` ou `700` par exemple). Sinon le proxy refuse de le charger, de même pour un lien symbolique, un tube ou un périphérique. Sur les systèmes unix, les dossiers parents sont résolus (les liens sont suivis), et chaque dossier résolu doit appartenir à l'utilisateur courant ou à root, sans écriture pour le groupe ni pour les autres ; un dossier appartenant à root avec le bit sticky, comme `/tmp`, est accepté. Sous Windows, `key_file` n'est pas disponible : le proxy le refuse avec un message qui renvoie vers `key_env` ou `key_cmd`, et les règles de dossiers parents ne s'appliquent qu'aux systèmes unix. Seuls les bits de mode POSIX sont contrôlés, pas les listes de contrôle d'accès (ACL). Lancé en root, le démon lit tout fichier : la règle de mode protège contre les autres utilisateurs, pas contre root. Le fichier est lu par le descripteur ouvert, jamais relu par son chemin. Une commande de clé (`key_cmd`) est lancée sans shell, avec un délai de 30 secondes et une sortie limitée à 16 KiB ; son message d'erreur ne contient jamais la clé ni son stderr.
+
+Quand le proxy est actif, la route gateway (Neublox) passe aussi par lui : le spawn ne reçoit que le jeton éphémère, jamais le jeton de la gateway.
+
+Un profil `codex` passe par le proxy grâce à `CODEX_HOME`, qui pointe vers le sous-dossier `herrscher-proxy` du profil ; il contient `config.toml`, qui pointe vers le proxy.
+
+## Limites
+
+- Aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre compte (`/account`).
+- Les cooldowns et le journal du proxy sont propres au processus bridge de chaque session.
+- Le jeton éphémère d'un spawn reste valide pendant toute la vie du backend de la session, et non pendant celle du processus enfant. Le contrat backend ne prévoit aucun signal de fin de processus enfant, et, côté herrscher, l'environnement de l'enfant est figé à la construction du backend : le jeton n'est donc révoqué qu'à la fermeture de ce backend. Une révocation par processus enfant demande une évolution du contrat et des backends (limitation connue).
+- Les requêtes bufferisées se partagent un budget de 256 MiB par processus de proxy. Au-delà, le proxy répond `503` avec `Retry-After: 1`.

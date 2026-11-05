@@ -100,7 +100,7 @@ Manage sessions: create a bridged channel + worktree + backend (optionally provi
 ```text
 herrscher session <create|close|list|who|handoff>
     [--name N] [--project P] [--clone R] [--cmd '…']
-    [--backend stream|oneshot] [--vendor claude|codex|cursor]
+    [--backend stream|oneshot] [--vendor claude|codex|cursor] [--account PROFILE]
     [--gateways discord,terminal] [--terminal_only]
     [--shared] [--agent NAME] [--host NAME] [--approvals MODE] [--force]
 ```
@@ -111,6 +111,7 @@ herrscher session <create|close|list|who|handoff>
 | `close` | Stop the bridge, remove the worktree, archive the channel. |
 | `list` | List active sessions. |
 | `who` | Inspect a session (who may drive it; observers are journaled). |
+| `handoff` | Start a new session whose first message is a brief the source session writes. See the Session handoff section below. |
 
 | Flag | Meaning |
 |------|---------|
@@ -120,6 +121,7 @@ herrscher session <create|close|list|who|handoff>
 | `--cmd '…'` | Per-session command (overrides `config.json` `cmd`). |
 | `--backend stream\|oneshot` | Backend mode for this session. |
 | `--vendor claude\|codex\|cursor` | Agent backend vendor. Precedence: session `--vendor` → `HERRSCHER_BACKEND` → default. |
+| `--account PROFILE` | Account of the session, looked up in the session's vendor (see [Accounts](/en/guide/accounts)). Precedence: `--account` → the agent's account → the vendor default → the machine's native login. |
 | `--gateways discord,terminal` | Gateway kinds to bind (comma-separated). |
 | `--terminal_only` | Bind the session to the terminal gateway only. |
 | `--shared` | Skip the worktree; run in the main checkout. |
@@ -129,6 +131,41 @@ herrscher session <create|close|list|who|handoff>
 | `--force` | On `close`, delete a worktree with uncommitted work. |
 
 See [Session lifecycle](/en/architecture/session-lifecycle) for the state machine and the `project:` / `clone:` / `shared:` / `agent:` semantics.
+
+### Account of a session
+
+`--account` picks the login profile the session calls its vendor with. The profile is looked up in the session's vendor: `--account pro --vendor codex` looks for the `pro` profile of codex. Herrscher refuses the creation, before any channel or worktree exists, in these cases:
+
+- the profile is unknown for that vendor;
+- the vendor cannot be determined (no `--vendor`, no `HERRSCHER_BACKEND`, no vendor on the agent): pass `--vendor` or set `HERRSCHER_BACKEND`;
+- the session runs on another machine, either because `--host` places it there or because its agent is bound to another machine, and the account is requested or inherited from the agent. The profile exists only in that machine's store, and Herrscher cannot check it before launch. Run the session on this machine, or drop the account.
+
+With a remote backend (`HERRSCHER_REMOTE=backend`), any account requested or inherited is refused at creation, before any channel or worktree exists: the remote machine resolves its accounts in its own store, and Herrscher cannot check the profile. Drop the account, or unset `HERRSCHER_REMOTE=backend`.
+
+### Session handoff (`session handoff`)
+
+`session handoff` starts a new session whose first message is a brief the source session writes, then sends it to the new session. Without `--to`, nothing is created: the command says how to open the source session.
+
+```text
+herrscher session handoff --name SOURCE --to NEW
+    [--project P] [--model M] [--vendor V] [--account PROFILE]
+```
+
+| Flag | Meaning |
+|------|---------|
+| `--name SOURCE` | Session to hand off (default: the calling session). |
+| `--to NAME` | Name of the new session. Without it, nothing is created. |
+| `--project`, `--model`, `--vendor` | Same meaning as for `session create`, applied to the new session. |
+| `--account PROFILE` | Account of the new session. Replaces the account inherited from the source. `--account ""` (empty value) drops the inherited account: the new session starts on the vendor default. |
+
+The account follows these rules:
+
+- without `--account`, the new session takes the source session's account;
+- with `--account PROFILE`, that profile applies, looked up in the new session's vendor;
+- with `--account ""` (empty value, explicit), the new session gets no account and starts on its vendor default;
+- if the inherited account is refused in the new session (profile missing for the chosen vendor, vendor undetermined, or remote backend with `HERRSCHER_REMOTE=backend`), the handoff fails. The message names the source session and its account, and gives a command to run as is: it repeats every parameter of the refused handoff and adds `--account ""`, which starts on the vendor default. For another profile, replace `--account ""` with `--account PROFILE`.
+
+The new session runs on this machine: the handoff passes neither `--host` nor `--agent`. An agent that calls the command attaches the new session under its source, cannot pick `--under` or `--channel_id`, and gets 3 handoffs an hour for its whole session tree, one handoff at a time. A handoff counts once its brief starts, even if it then fails. A refused account costs neither a brief nor a slot, because it is checked before both. Only a profile removed between that check and the creation can still fail after the brief, and then the brief and the slot are spent. The operator has no such limit. When the operator closes a session, its direct children become roots and their quota starts again. This bound is a local guard, not a security boundary.
 
 ## `agent`
 
