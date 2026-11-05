@@ -43,10 +43,13 @@ la première écriture et n'est lisible que par son propriétaire. Le `--state` 
 détermine l'emplacement de son cache ; il n'exporte pas `HERRSCHER_STATE_DIR` vers les
 processus qu'il lance.
 
+Un bridge lancé par un démon local reçoit son `--state` et lit le même cache. Un bridge distant
+lit le cache de sa propre machine et ne reçoit pas `--state` : son cache ne suit pas celui du
+démon. Chaque bridge garde une seule découverte pendant toute sa vie.
+
 Un modèle découvert rejoint le catalogue statique et n'en retire jamais aucun. Un ID
 découvert qu'un autre backend sert déjà est écarté avec un avertissement, journalisé une fois
-par ID pour chaque fichier de cache pendant la vie du processus, et le reste de la liste de ce
-backend est conservé. Sa source apparaît dans `herrscher models list` : `catalog` pour un modèle
+par ID pendant la vie du processus, et le reste de la liste de ce backend est conservé. Sa source apparaît dans `herrscher models list` : `catalog` pour un modèle
 livré par le backend, `discovered` pour un modèle trouvé à l'exécution.
 
 `herrscher models list` et `herrscher models refresh` acceptent `--state FICHIER`, le fichier
@@ -58,14 +61,15 @@ Le verrou du cache est un `flock` exclusif sous Unix et un `LockFileEx` sous Win
 écrivains simultanés ne se perdent jamais mutuellement un vendeur.
 
 Avec `HERRSCHER_ROUTE_POLICY=gateway-only`, un backend ne lance jamais sa liste native : ni CLI
-ni API du vendeur n'est interrogée pour les modèles. La découverte ne passe que par la passerelle,
-et seulement quand ses identifiants sont définis. Sans eux, aucun backend n'est interrogé et le
-cache n'est pas rafraîchi. Les modèles routés par la passerelle présents dans le cache ne sont
-proposés que tant que les identifiants de la passerelle sont définis.
+ni API du vendeur n'est interrogée pour les modèles. Seul le backend Claude a une liste par
+passerelle, et il ne l'interroge que lorsque les identifiants de la passerelle sont définis. Sans
+eux, aucun backend n'est interrogé et le cache n'est pas rafraîchi. Codex et Cursor n'ajoutent
+alors aucun modèle. Les modèles routés par la passerelle présents dans le cache ne sont proposés
+que tant que les identifiants de la passerelle sont définis.
 
-Avec la politique par défaut, un backend liste ses modèles natifs à côté de ceux de la passerelle
-quand ses identifiants sont définis. Les backends Codex et Cursor n'ont pas encore de liste par
-passerelle : ils ajoutent seulement leurs modèles natifs.
+Avec la politique par défaut, le backend Claude interroge la passerelle quand ses identifiants
+sont définis, puis liste ses modèles natifs avec ceux de la passerelle. Les backends Codex et
+Cursor n'ont pas de liste par passerelle : ils ajoutent seulement leurs modèles natifs.
 
 Un vendeur qui échoue, ou qui reste muet au-delà de `HERRSCHER_MODELS_TIMEOUT`, garde la dernière
 liste qu'il a fournie, et le démon journalise un avertissement. Une session reprise avec un modèle

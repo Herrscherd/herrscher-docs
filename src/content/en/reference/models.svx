@@ -40,9 +40,13 @@ next to the daemon state file: the directory of `--state` when it is given, othe
 first write and is readable by its owner only. The daemon's `--state` decides where its
 cache lives; it does not export `HERRSCHER_STATE_DIR` to the processes it starts.
 
+A bridge started by a local daemon receives its `--state` and reads the same cache. A remote
+bridge reads the cache of its own machine and receives no `--state`, so its cache does not follow
+the daemon's. Each bridge keeps one discovery for its whole life.
+
 A discovered model joins the static catalog and never removes one. A discovered
 ID that another backend already serves is discarded with a warning, logged once per ID
-for each cache file while the process runs, and the rest of that backend's list is kept.
+for the life of the process, and the rest of that backend's list is kept.
 Its source appears in `herrscher models list`: `catalog` for a model the backend ships,
 and `discovered` for one found at runtime.
 
@@ -55,14 +59,14 @@ The cache lock is an exclusive `flock` on Unix and a `LockFileEx` on Windows, so
 writers never drop each other's vendor.
 
 Under `HERRSCHER_ROUTE_POLICY=gateway-only`, a backend never runs its native listing: no CLI
-and no vendor API is asked for models. Discovery goes through the gateway only, and only when
-the gateway credentials are set. Without them no backend is asked and the cache is not
-refreshed. Gateway-routed models in the cache are offered only while the gateway credentials
-are set.
+and no vendor API is asked for models. Only the Claude backend has a gateway listing, and it asks
+the gateway only when the gateway credentials are set. Without them no backend is asked and the
+cache is not refreshed. Codex and Cursor add no model in that case. Gateway-routed models in the
+cache are offered only while the gateway credentials are set.
 
-Under the default policy, a backend lists its native models next to the gateway ones when the
-gateway credentials are set. The Codex and Cursor backends have no gateway listing yet, so they
-add only their native models.
+Under the default policy, the Claude backend asks the gateway when the gateway credentials are
+set, then lists its native models alongside the gateway ones. The Codex and Cursor backends have
+no gateway listing, so they add only their native models.
 
 A vendor that fails, or stays silent past `HERRSCHER_MODELS_TIMEOUT`, keeps the
 last list it answered with, and the daemon logs a warning. A session that
