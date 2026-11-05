@@ -8,7 +8,7 @@ const layoutPath = fileURLToPath(new URL('./src/lib/components/MdLayout.svelte',
 // After markdown -> HTML, the Svelte compiler still parses the output: a literal {
 // starts an expression and < a tag. The hast stringifier already escapes <, > and &
 // in text nodes (so prose/inline-code angles reach Svelte as &lt;/&gt; and render as
-// text) — but it leaves { and } untouched because they are not HTML-special, and
+// text), but it leaves { and } untouched because they are not HTML-special, and
 // Svelte then chokes on them. Emitting entities via a `raw` node does not work:
 // mdsvex re-escapes the ampersand, so &#123; would display as the literal "&#123;".
 // Instead we park each brace on a private-use placeholder the stringifier passes
