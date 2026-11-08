@@ -1,0 +1,163 @@
+# Compactor (Jev)
+
+Un plugin de la catégorie **`compactor`** offre une **étape de compaction** que
+l'hôte exécute dans l'ordre que liste `compactStack` (voir
+[Compaction](/fr/guide/compaction)). Ce n'est pas un backend : il ne répond à aucun
+prompt et n'est jamais le vendor d'une session. Le plugin officiel est
+[herrscher-jev-compactor], de kind `jev` : avant que le backend d'une session ne
+résume sa conversation, il demande à Jev, le modèle System One de TypeSafe, quels
+appels d'outils l'assistant utilise encore. Les autres sont élagués de l'historique
+que garde le backend, et tout le reste est conservé mot pour mot : aucun résumé
+n'est écrit, aucun message n'est reformulé.
+
+[herrscher-jev-compactor]: https://github.com/Herrscherd/herrscher-jev-compactor
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Élaguer les appels d'outils devenus inutiles avant que le backend ne résume. |
+| **Catégorie** | Compactor (`contracts.CategoryCompactor`, `"compactor"`). |
+| **Kind** | `jev`. |
+| **Ports implémentés** | `Compactor`, construit par une `CompactorFactory`. Déclare `Capabilities.Compactor`. Consomme le `HistoryEditor` que l'hôte lui remet. |
+| **Config & env** | `TYPESAFE_API_KEY` (requis) et les réglages optionnels `JEV_*`, voir [Variables d'environnement](/fr/reference/env). |
+| **Prérequis** | herrscher ≥ v0.50.0 et herrscher-claude-backend ≥ v0.12.0. |
+| **Statut** | live. |
+| **Repo** | [herrscher-jev-compactor]. |
+
+## La catégorie `compactor`
+
+Un plugin compacteur s'enregistre dans `contracts.Default` comme les autres, avec
+une fabrique dans le champ `Compactor` de `contracts.Plugin` :
+
+```go
+type CompactorFactory func(ctx context.Context, cfg PluginConfig) (Compactor, error)
+```
+
+L'hôte appelle la fabrique **une seule fois**, au démarrage, quand `compactStack`
+nomme le `Kind` du plugin, et partage l'étape entre les sessions. Avant de
+l'appeler, il résout les réglages que déclare le manifest : un réglage requis
+manquant fait refuser le démarrage de `herrscher serve`, avec un message qui le
+nomme. Une fabrique absente, ou qui ne renvoie aucune étape, fait refuser le
+démarrage aussi. Un plugin compacteur que `compactStack` ne nomme pas n'est jamais
+construit.
+
+L'étape implémente le port `Compactor` :
+
+```go
+type Compactor interface {
+    Compact(ctx context.Context, req CompactRequest, onEvent func(BackendEvent)) (CompactResult, error)
+}
+```
+
+L'hôte n'appelle `Compact` que pendant qu'il tient le tour de la session : jamais en
+parallèle d'un `Respond`, ni d'une autre compaction de la même session.
+`CompactRequest` porte la session, le déclencheur (`manual` ou `automatic`),
+l'usage mesuré, l'instruction de l'opérateur et le champ `History`. `CompactResult`
+porte les tokens après, une `Note` d'une ligne pour l'opérateur, et `Done`, qui
+arrête la pile après cette étape.
+
+## Installer avec `herrscher init`
+
+`herrscher init` compose la pile de plugins catégorie par catégorie, et la
+catégorie `compactor` a son propre flag :
+
+```bash
+herrscher init -compactor jev
+```
+
+`jev` est la valeur par défaut, et le kind `none` retire la catégorie. On peut aussi
+blank-importer le paquet dans un hôte :
+
+```go
+import _ "github.com/Herrscherd/herrscher-jev-compactor"
+```
+
+Compiler le plugin ne suffit pas à l'activer : il faut encore le nommer dans
+`compactStack`, devant le backend, et fournir la clé :
+
+```json
+{ "compactStack": ["jev", "backend"] }
+```
+
+```bash
+export TYPESAFE_API_KEY=...
+```
+
+> Dès que `jev` figure dans `compactStack`, `herrscher serve` refuse de démarrer
+> sans `TYPESAFE_API_KEY` dans son environnement. Aucun repli ne retire l'étape en
+> silence.
+
+## L'éditeur d'historique
+
+Jev a besoin de modifier sur place l'historique que voit le backend. Le contrat
+pour cela est le port optionnel `HistoryEditor`, implémenté par l'instance vivante
+d'un **backend** :
+
+```go
+type HistoryEditor interface {
+    ReadHistory(ctx context.Context) (History, error)
+    PruneHistory(ctx context.Context, edits []HistoryEdit) (PruneOutcome, error)
+}
+```
+
+- **`ReadHistory`** renvoie la conversation telle que le modèle la verra au
+  prochain tour, du plus ancien message au plus récent : des `HistoryMessage`
+  (rôle, texte, appels d'outils), chaque `HistoryCall` portant son identifiant,
+  l'outil, l'entrée JSON et le résultat.
+- **`PruneHistory`** applique des `HistoryEdit`. `PruneResult` garde l'appel et les
+  `KeepChars` premières runes de son résultat ; `PruneCall` ne garde qu'une trace de
+  l'appel, son résultat devenant une note. Le backend applique toutes les éditions
+  ou aucune, et `PruneOutcome` compte les appels modifiés et les runes avant et
+  après. Seuls les appels d'outils et leurs résultats sont des cibles : un texte
+  écrit par l'opérateur ou par l'agent ne l'est jamais.
+
+Un backend annonce le port à l'avance par `Capabilities.HistoryEditor`, qui doit
+correspondre à son implémentation. Le backend `claude` le déclare à partir de
+herrscher-claude-backend v0.12.0.
+
+Côté hôte, le backend tourne dans le bridge. Pour une session dont le backend
+déclare `Capabilities.HistoryEditor`, l'hôte remet aux étapes des plugins, dans
+`CompactRequest.History`, un éditeur qui passe ces deux appels à travers le bridge.
+Ce champ ne traverse jamais le fil, n'est valable que le temps de l'appel à
+`Compact`, et l'étape `backend` ne le reçoit jamais. Ce chemin a ses propres
+limites : trames de 128 Kio, historique plafonné à 64 Mio, délai de 2 minutes par
+appel, éditions envoyées par lots de 1000 appliqués chacun à part (voir
+[Compaction](/fr/guide/compaction)). Sur un autre backend, `History` vaut nil :
+l'étape renvoie sa note `no_history` et laisse le backend compacter.
+
+## Ce que fait une compaction Jev
+
+1. Lire l'historique par `ReadHistory`.
+2. Épingler les appels du premier message et des `preserve_recent` messages les plus
+   récents : ils ne sont jamais soumis à Jev ni élagués. Un appel sans résultat ne
+   l'est pas non plus.
+3. Construire l'état que lit Jev : toute la conversation, chaque résultat d'outil
+   remplacé par une courte note, réduit par paliers s'il dépasse
+   `max_state_tokens`.
+4. Poser deux questions par appel non épinglé : l'appel doit-il rester, et sa sortie
+   complète doit-elle rester. Les questions partent par lots, quatre en parallèle
+   au plus.
+5. Décider par appel contre `keep_threshold` : garder l'appel intact, garder les
+   `truncate_head` premiers caractères de sa sortie (`PruneResult`), ou élaguer
+   l'appel (`PruneCall`).
+6. Appliquer toutes les éditions en un seul `PruneHistory`.
+7. Rendre `Done` quand l'historique a diminué d'au moins `min_reduction`, pour que la
+   compaction du backend ne tourne que si l'élagage n'a pas suffi.
+
+L'objectif auquel Jev mesure chaque appel est l'instruction de l'opérateur
+(`/compact <instruction>`), ou à défaut les trois derniers prompts de
+l'utilisateur.
+
+Quand Jev échoue, ou que l'historique ne lui laisse pas de place, rien n'est
+élagué : l'étape s'efface, rend sa note `failed` avec la raison et `Done` à faux,
+et l'étape suivante de la pile compacte. La raison ne porte jamais la clé d'API.
+La compaction n'échoue que si l'historique ne peut être ni lu ni élagué, ou si son
+contexte est annulé.
+
+## Voir aussi
+
+- [Compaction](/fr/guide/compaction) : le seuil, les commandes et la pile `compactStack`.
+- [Le modèle de plugins](/fr/plugins/model) : les catégories, les fabriques.
+- [Backend (Claude)](/fr/plugins/backend) : le backend qui déclare `HistoryEditor`.
+- [Les ports contracts](/fr/reference/ports) : `Compactor`, `HistoryEditor`, `Capabilities`.

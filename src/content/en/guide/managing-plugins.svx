@@ -108,5 +108,5 @@ These verbs are distinct from the runtime commands (`serve`, `bridge`, `session`
 ## See also
 
 - [Writing a plugin](/en/plugins/writing): implement a contracts port and register it.
-- [The plugin model](/en/plugins/model): the five categories and how they self-register.
+- [The plugin model](/en/plugins/model): the six categories and how they self-register.
 - [Layout & wiring](/en/guide/layout): how the module and its plugin siblings fit together.

@@ -108,5 +108,5 @@ Ces verbes sont distincts des commandes runtime (`serve`, `bridge`, `session`, `
 ## Voir aussi
 
 - [Écrire un plugin](/fr/plugins/writing) : implémenter un port contracts et l'enregistrer.
-- [Le modèle de plugins](/fr/plugins/model) : les cinq catégories et leur auto-enregistrement.
+- [Le modèle de plugins](/fr/plugins/model) : les six catégories et leur auto-enregistrement.
 - [Layout & câblage](/fr/guide/layout) : comment le module et ses plugins frères s'articulent.

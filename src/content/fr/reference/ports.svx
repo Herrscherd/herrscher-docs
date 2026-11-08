@@ -46,8 +46,22 @@ qu'un `React` devient un no-op. Voir
 | `Backend` | Le port du modèle : transforme un prompt entrant en réponse via `Respond`, en émettant éventuellement des `BackendEvent` intermédiaires ; `Close` libère tout processus persistant. |
 | `ChoiceAware` | Implémenté par les backends qui peuvent se mettre en pause sur un choix interactif ; après `Respond` l'hôte demande le `PendingChoice` pour attacher un menu de sélection. |
 | `ChoiceInjector` | Implémenté par les backends qui peuvent répondre à un choix en attente hors-bande (un clic de menu routé), sérialisé avec les tours normaux (`InjectChoice`). |
+| `HistoryEditor` | Capacité optionnelle d'une instance de backend vivante : `ReadHistory` lit la conversation que le modèle verra au prochain tour, `PruneHistory` élague sur place des appels d'outils et leurs résultats (toutes les éditions ou aucune). L'hôte fait un type-assert, annoncé à l'avance par `Capabilities.HistoryEditor`. Le backend `claude` l'implémente à partir de v0.12.0. |
 
 Voir [Le plugin Backend](/fr/plugins/backend).
+
+## Compactor : la compaction
+
+| Port / type | Rôle |
+|-------------|------|
+| `Compactor` | Capacité optionnelle d'une instance vivante : `Compact` raccourcit la conversation d'une session pour rendre de la place à la fenêtre de contexte. Un backend qui l'implémente est la compaction par défaut de ses sessions (l'étape `backend`) ; un plugin de catégorie `compactor` qui l'implémente offre une étape à lui. L'hôte n'appelle `Compact` que pendant qu'il tient le tour de la session. Annoncé à l'avance par `Capabilities.Compactor`. |
+| `CompactorFactory` | Construit une étape depuis la config runtime. L'hôte l'appelle une fois au démarrage, quand `compactStack` nomme le `Kind` du plugin, et partage l'étape entre les sessions. |
+| `CompactRequest` | Une compaction demandée à une étape : la session, le déclencheur, l'usage mesuré, l'instruction de l'opérateur et `History`, le `HistoryEditor` que l'hôte remet aux étapes des plugins (nil quand le backend n'en déclare pas). |
+| `CompactResult` | Ce qu'une étape rapporte : les tokens après, une `Note` pour l'opérateur, et `Done`, qui arrête la pile après cette étape. |
+| `CompactStage` / `RunCompactStack` | Une étape nommée de la pile, et la fonction qui exécute les étapes dans l'ordre jusqu'à la première qui rend `Done` ou qui échoue. `backend` (`CompactStageBackend`) est le nom réservé de la compaction propre du backend. |
+| `History` / `HistoryEdit` / `PruneOutcome` | La conversation lue par `ReadHistory` (messages, appels d'outils et résultats), une édition d'un appel (`PruneResult` ou `PruneCall`), et le bilan d'un élagage (appels modifiés, runes avant et après). |
+
+Voir [Compaction](/fr/guide/compaction) et [Compactor (Jev)](/fr/plugins/compactor).
 
 ## Memory : rappel et persistance
 
@@ -124,9 +138,9 @@ invocation vers elle. Le handler est opaque au registre.
 |------|------|
 | `Registry` | Collecte les plugins et les interroge par catégorie. Les plugins s'auto-enregistrent dans `Default` depuis leur `init()` ; l'hôte l'interroge au démarrage. |
 | `Plugin` | Ce qu'un plugin déclare de lui-même : exactement une factory non-nil, cohérente avec `Manifest.Category`. |
-| `GatewayFactory` / `BackendFactory` | Construit une instance de plugin vivante depuis la config runtime. Enregistrer une factory (pas une instance) permet au plugin de s'annoncer en `init()` avant tout token. |
+| `GatewayFactory` / `BackendFactory` / `CompactorFactory` | Construit une instance de plugin vivante depuis la config runtime. Enregistrer une factory (pas une instance) permet au plugin de s'annoncer en `init()` avant tout token. |
 | `Manifest` | Ce qu'un plugin annonce de lui-même : `Kind`, `Category`, `Capabilities`, `Status`, et les réglages `Config` qu'il lit. En Phase 1 devient la charge utile de l'auto-enregistrement NATS ; la forme reste identique. |
-| `Capabilities` | Les capacités annoncées par un plugin. Le décorateur dégradant les lit pour rabattre les actions non supportées. Source de vérité unique (pas de méthode `Capabilities()` sur le port). |
+| `Capabilities` | Les capacités annoncées par un plugin. Le décorateur dégradant les lit pour rabattre les actions non supportées. Source de vérité unique (pas de méthode `Capabilities()` sur le port). `Capabilities.Compactor` dit que l'instance implémente `Compactor`, `Capabilities.HistoryEditor` qu'elle implémente `HistoryEditor` ; chacune doit correspondre à l'implémentation, et l'hôte signale un écart au lieu de l'ignorer. |
 | `Status` | La revendication de maturité que le plugin fait sur lui-même, portée par le `Manifest` : `StatusLive` (la valeur zéro, rendue `live`), `StatusWIP`, `StatusExperimental`, `StatusDeprecated`. Purement descriptive : elle n'affecte jamais la découverte ni la résolution ; l'hôte se contente de la logger au démarrage. |
 | `Setting` | Une clé de config déclarée, avec la variable d'environnement à laquelle elle se lie et son caractère requis ou non. L'hôte résout un `PluginConfig` depuis le `Config` du manifest, et il n'a jamais besoin de connaître les clés d'un plugin lui-même. |
 

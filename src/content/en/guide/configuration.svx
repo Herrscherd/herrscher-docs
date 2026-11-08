@@ -67,6 +67,9 @@ The service scaffolds `~/.config/herrscher/config.json` (see [System service](/e
 | `home` | Where `/session create` puts channels (a category or a forum), set via `/set home`. `{ "id": …, "type": "category" }`. |
 | `workspace` | Root scanned for `project:`, the sub-dir a session's backend works on. |
 | `source` | The checkout `service update` rebuilds from. |
+| `compactAt` | The automatic compaction threshold, as a percentage of the context window (default `92`, `0` disables it). See [Compaction](/en/guide/compaction). |
+| `contextLimits` | A table of vendor name to window in tokens, for example `{"codex": 400000}`. |
+| `compactStack` | The compaction stages, in order (default `["backend"]`). `backend` is the session's own compaction, every other name the kind of a `compactor` plugin, for example `["jev", "backend"]`. Naming `jev` makes `TYPESAFE_API_KEY` required for `herrscher serve` to start. |
 
 Each of these is overridable by the corresponding CLI flag or environment variable, per the precedence chain above. For example `healthAddr` yields to `serve --health-addr`, and `home` is set at runtime by the `/set home` gateway command.
 
@@ -78,4 +81,5 @@ Keep secrets out of `config.json`. The service sources them from a separate `060
 
 - [Environment reference](/en/reference/env): every environment variable, including logging (`HERRSCHER_LOG`) and remote transport (`HERRSCHER_REMOTE`, `HERRSCHER_NATS`, `HERRSCHER_BIND`, `HERRSCHER_TLS_*`).
 - [System service](/en/guide/service): where `config.json` and `dctl.env` are scaffolded.
+- [Compaction](/en/guide/compaction): `compactAt`, `contextLimits` and `compactStack` in detail.
 - [CLI reference](/en/guide/cli): the flags that override these values.
