@@ -139,7 +139,8 @@ l'étape renvoie sa note `no_history` et laisse le backend compacter.
    complète doit-elle rester. Les questions partent par lots, quatre en parallèle
    au plus.
 5. Décider par appel contre `keep_threshold` : garder l'appel intact, garder les
-   `truncate_head` premiers caractères de sa sortie (`PruneResult`), ou élaguer
+   `truncate_head` premiers caractères de sa sortie (`PruneResult`, quand la sortie
+   dépasse cette longueur de plus de 120 caractères), ou élaguer
    l'appel (`PruneCall`).
 6. Appliquer toutes les éditions en un seul `PruneHistory`.
 7. Rendre `Done` quand l'historique a diminué d'au moins `min_reduction`, pour que la

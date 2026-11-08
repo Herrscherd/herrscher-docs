@@ -74,8 +74,8 @@ and what the stages before it already did is not undone.
 
 The `backend` stage hands the compaction to the session's backend, which
 summarises its own conversation. It is the only stage of the default stack. A
-backend that does not implement `Compactor` has no default stage, and the host
-refuses the compaction before sending anything.
+session whose backend does not declare `Capabilities.Compactor` has its
+compaction refused before anything is sent, whatever the stack, `jev` included.
 
 When a backend declares `Capabilities.Compactor` but its running instance does not
 implement the port, the host writes one warning line to stderr the first time that
@@ -135,7 +135,7 @@ and the host refuses a history past **64 MiB**.
 of **1000**, each one applied on its own. When a later batch fails, the batches
 before it stay applied.
 
-**A Jev failure does not block the compaction.** When Jev itself fails (a refused
+**A Jev failure does not block the compaction.** When Jev itself fails (for example a refused
 status, a malformed body, a network error, a timeout, or a history that leaves no
 room for Jev), nothing is pruned: the stage leaves a note with the reason, and the
 `backend` stage still runs. The reason never carries the API key. The compaction

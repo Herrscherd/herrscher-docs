@@ -75,9 +75,9 @@ la pile, et ce que les étapes précédentes ont déjà fait n'est pas défait.
 ## Le résumé par le backend
 
 L'étape `backend` confie la compaction au backend de la session, qui résume
-lui-même sa conversation. C'est la seule étape de la pile par défaut. Un backend
-qui n'implémente pas `Compactor` n'a pas d'étape par défaut, et l'hôte refuse la
-compaction avant d'envoyer quoi que ce soit.
+lui-même sa conversation. C'est la seule étape de la pile par défaut. Une session
+dont le backend ne déclare pas `Capabilities.Compactor` voit sa compaction
+refusée avant que rien ne parte, quelle que soit la pile, `jev` compris.
 
 Quand un backend déclare `Capabilities.Compactor` mais que son instance en cours
 d'exécution n'implémente pas le port, l'hôte écrit une ligne d'avertissement sur
@@ -139,7 +139,7 @@ pas en **2 minutes** fait échouer l'étape.
 lots de **1000**, chacun appliqué à part. Quand un lot échoue, les lots précédents
 restent appliqués.
 
-**Un échec de Jev ne bloque pas la compaction.** Quand Jev lui-même échoue (un
+**Un échec de Jev ne bloque pas la compaction.** Quand Jev lui-même échoue (par exemple un
 statut refusé, une réponse mal formée, une erreur réseau, un délai dépassé, ou un
 historique qui ne laisse pas de place à Jev), rien n'est élagué : l'étape laisse
 une note qui donne la raison, et l'étape `backend` tourne quand même. La raison ne

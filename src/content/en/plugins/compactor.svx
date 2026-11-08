@@ -133,7 +133,8 @@ lets the backend compact.
 4. Ask two questions per unpinned call: should the call stay, and should its full
    output stay. Questions go in batches, four in parallel at most.
 5. Decide per call against `keep_threshold`: keep the call untouched, keep the
-   first `truncate_head` characters of its output (`PruneResult`), or prune the
+   first `truncate_head` characters of its output (`PruneResult`, when the output
+   is longer than that by more than 120), or prune the
    call (`PruneCall`).
 6. Apply every edit in one `PruneHistory` call.
 7. Report `Done` when the history shrank by at least `min_reduction`, so the
