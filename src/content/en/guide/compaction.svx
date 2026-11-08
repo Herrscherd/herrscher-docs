@@ -1,0 +1,155 @@
+# Compaction
+
+When the conversation of a session nears the size of its context window, the host
+**compacts** it to make room again. Compaction goes through a **stack of stages**,
+`compactStack`, which the host runs in order. By default the stack has a single
+stage: `backend`, the summary the session's backend makes of its own conversation.
+The [Jev](/en/plugins/compactor) plugin adds a stage that prunes the tool calls no
+longer needed before that summary.
+
+## Compacting by hand
+
+`/compact` in the TUI, or `c` inside `/context`, asks the session to compact its
+conversation through the host. The same verb exists on the CLI:
+
+```text
+herrscher session compact --name <name> [--instruction <text>]
+```
+
+| Parameter | Meaning |
+|-----------|---------|
+| `--name` | The session to compact. |
+| `--instruction` | Free text for the stage, as in `/compact <instruction>`. A stage may ignore it. |
+
+The compaction goes through the session's stack, queued after a turn in progress.
+A session whose backend does not declare `Capabilities.Compactor` is refused before
+anything is sent. The transcript then records the window before and after, as the
+backend reports it, and the gauge follows the new figure. A compaction the backend
+does not report on reads `n/a` after.
+
+## Automatic compaction
+
+Automatic compaction runs when the last measured usage reaches the session's
+**threshold**, a percentage of its context window.
+
+- The default is **92**, set with `compactAt` in `config.json`. `0` disables it,
+  and values above 100 or below 0 are refused at load.
+- Each session can override it:
+
+```text
+herrscher session set-compact --name <name> --percent <percent>
+```
+
+An empty `--percent` restores the default, and `0` disables automatic compaction
+for that session only.
+
+The window size comes from the session's model and vendor, in this order:
+`HERRSCHER_CONTEXT_LIMIT` when it is a positive number, then the `contextLimits`
+table of `config.json` (a vendor name to a window in tokens, for example
+`{"contextLimits": {"codex": 400000}}`), then the window the resolved model
+declares (its `contextWindow`, when it is positive), then the built-in size of
+200000 for `claude`, `cursor` and `codex`.
+
+After a measured compaction still above the threshold, automatic compaction does
+not retrigger: it rearms once a measured turn lands under the threshold. A
+compaction the backend does not measure never retriggers.
+
+## The `compactStack`
+
+`compactStack`, in `config.json`, lists the stages in order:
+
+- `backend` is the session's own compaction, run by its backend;
+- every other name is the **kind** of a plugin of the `compactor` category, built
+  once at start through its `Compactor` factory and shared across sessions.
+
+Without `compactStack`, the stack is `["backend"]`. Loading refuses an empty stage
+name and a name listed twice. A name that no compactor plugin registers makes
+`herrscher serve` refuse to start.
+
+Each stage receives the usage the previous one left. The stack stops at the first
+stage that reports itself done (`Done`). A stage that fails stops the stack too,
+and what the stages before it already did is not undone.
+
+## The backend's summary
+
+The `backend` stage hands the compaction to the session's backend, which
+summarises its own conversation. It is the only stage of the default stack. A
+session whose backend does not declare `Capabilities.Compactor` has its
+compaction refused before anything is sent, whatever the stack, `jev` included.
+
+When a backend declares `Capabilities.Compactor` but its running instance does not
+implement the port, the host writes one warning line to stderr the first time that
+instance answers without the port, and each compaction of that session is then
+refused with the same error. The host does not repair the instance. A `codex`
+session in one-shot mode is such an instance: `CODEX_STREAM=false`, or
+`HERRSCHER_CODEX_ONESHOT_WINDOWS=1` on Windows, runs the one-shot responder, which
+has no port.
+
+## Enabling Jev
+
+The `jev` stage, from [herrscher-jev-compactor](/en/plugins/compactor), prunes the
+tool calls the assistant no longer needs before the backend summarises what is
+left. List it **ahead of** the backend:
+
+```json
+{ "compactStack": ["jev", "backend"] }
+```
+
+When Jev shrinks the history enough, the stack stops there and the backend does
+not summarise. Otherwise the `backend` stage runs next.
+
+### `TYPESAFE_API_KEY` is required
+
+> **As soon as `jev` is in `compactStack`, `TYPESAFE_API_KEY` must be in the
+> environment of `herrscher serve`.** Without it, the daemon **refuses to start**,
+> with a message naming the missing variable. There is no fallback that would
+> drop the stage quietly.
+
+```bash
+export TYPESAFE_API_KEY=...
+```
+
+The key has to reach the `herrscher serve` process itself: in the `.env` it loads,
+or in the service's env file (see [System service](/en/guide/service)). A daemon
+whose `compactStack` does not name `jev` never builds the stage and starts without
+the key. The `JEV_*` settings, all optional, tune it (see
+[Environment variables](/en/reference/env)).
+
+## Limits and behaviour
+
+**A history it can edit only when the backend allows it.** The `jev` stage edits
+the history only for a session whose backend declares
+`Capabilities.HistoryEditor`. The host then hands plugin stages a history editor
+that reads and prunes the conversation through the bridge; the `backend` stage
+never receives one. Today only the `claude` backend declares it, from
+herrscher-claude-backend **v0.12.0**. On another backend the stage gets no editor,
+leaves the history as it is (its `no_history` note), and the backend compacts.
+
+**Bounded frames.** The bridge sends the history in frames of at most **128 KiB**,
+and the host refuses a history past **64 MiB**.
+
+**A two-minute timeout.** A read or a prune that the bridge does not answer within
+**2 minutes** fails the stage.
+
+**Pruning in batches, not atomic.** The host sends the edits of a prune in batches
+of **1000**, each one applied on its own. When a later batch fails, the batches
+before it stay applied.
+
+**A Jev failure does not block the compaction.** When Jev itself fails (for example a refused
+status, a malformed body, a network error, a timeout, or a history that leaves no
+room for Jev), nothing is pruned: the stage leaves a note with the reason, and the
+`backend` stage still runs. The reason never carries the API key. The compaction
+fails only when the history cannot be read or pruned, or when its context is
+cancelled.
+
+**A port declared but missing.** A backend that declares
+`Capabilities.HistoryEditor` while its running instance does not implement the
+port fails the stage, and the host writes one warning line to stderr the first
+time it happens.
+
+## See also
+
+- [Compactor (Jev)](/en/plugins/compactor): the `compactor` category, the Jev plugin and the history editor.
+- [Configuration](/en/guide/configuration): `compactAt`, `contextLimits` and `compactStack` in `config.json`.
+- [Environment variables](/en/reference/env): `TYPESAFE_API_KEY` and the `JEV_*` settings.
+- [The contracts ports](/en/reference/ports): `Compactor`, `HistoryEditor` and their capabilities.

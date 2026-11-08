@@ -88,6 +88,7 @@ export const sections = [
 			{ slug: 'plugins/backend', fr: 'Backend (Claude)', en: 'Backend (Claude)' },
 			{ slug: 'plugins/memory', fr: 'Memory (Obsidian)', en: 'Memory (Obsidian)' },
 			{ slug: 'plugins/orchestrator', fr: 'Orchestrator', en: 'Orchestrator' },
+			{ slug: 'plugins/compactor', fr: 'Compactor (Jev)', en: 'Compactor (Jev)' },
 			{ slug: 'plugins/terminal', fr: 'Terminal (in-tree)', en: 'Terminal (in-tree)' },
 			{ slug: 'plugins/writing', fr: 'Écrire ton plugin', en: 'Writing your own plugin' }
 		]
@@ -104,6 +105,7 @@ export const sections = [
 			{ slug: 'guide/accounts', fr: 'Comptes et proxy de clés', en: 'Accounts and the key proxy' },
 			{ slug: 'guide/skills', fr: 'Skills cross-backend', en: 'Cross-backend skills' },
 			{ slug: 'guide/budgets', fr: 'Plafonds de budget', en: 'Budget caps' },
+			{ slug: 'guide/compaction', fr: 'Compaction', en: 'Compaction' },
 			{ slug: 'guide/service', fr: 'Service système', en: 'System service' },
 			{ slug: 'guide/layout', fr: 'Layout & wiring', en: 'Layout & wiring' }
 		]

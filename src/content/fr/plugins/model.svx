@@ -18,8 +18,8 @@ besoin au démarrage et l'instancie avec la config live.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Le mécanisme qui rend les bords interchangeables : déclaration `init()` → enregistrement → découverte au démarrage. |
-| **Catégorie** | Méta, décrit les **cinq** catégories (Gateway / Backend / Memory / Orchestrator / Skills). |
-| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `GatewaySet`, `PluginConfig`. |
+| **Catégorie** | Méta, décrit les **six** catégories (Gateway / Backend / Memory / Orchestrator / Skills / Compactor). |
+| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `CompactorFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` remplie par le host depuis env > `config.json`. Chaque plugin lit seulement les clés qu'il connaît. |
 | **Statut** | live (in-process par défaut ; une catégorie peut opter pour l'out-of-process via `HERRSCHER_REMOTE`). |
 | **Repo** | Le registre et les types vivent dans [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts) ; le blank-import et le rebuild vivent dans le host ([herrscher](https://github.com/Herrscherd/herrscher)). |
@@ -81,9 +81,9 @@ Rien ne supervise encore de session à ce moment-là : l'attente ne coûte qu'un
 démarrage plus lent. Un identifiant réellement invalide, lui, échoue jusqu'au
 bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 
-## Les cinq catégories
+## Les six catégories
 
-`contracts` déclare exactement **cinq** catégories de plugins :
+`contracts` déclare exactement **six** catégories de plugins :
 
 | Catégorie | Bord | Port(s) | Statut | Plugin officiel |
 |-----------|------|---------|--------|-----------------|
@@ -92,14 +92,16 @@ bout de la fenêtre et laisse partir les gateways qui fonctionnent.
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | live | [herrscher-orchestrator] |
 | **Skills** | ce que l'agent sait qu'il peut faire | - (aucun port ; une `SkillsFactory`) | expérimental | [herrscher-superset-skills] |
+| **Compactor** | étape de compaction | `Compactor` (une `CompactorFactory` ; consomme le `HistoryEditor` d'un backend) | live | [herrscher-jev-compactor] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
+[herrscher-jev-compactor]: https://github.com/Herrscherd/herrscher-jev-compactor
 
-Toutes les cinq catégories ont un plugin officiel. Chaque plugin se branche de
+Les six catégories ont toutes un plugin officiel. Chaque plugin se branche de
 la même façon : un blank import et un rebuild, aucun changement de domaine.
 
 ## Ce qu'un plugin apporte au-delà de ses ports

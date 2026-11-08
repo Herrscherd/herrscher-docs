@@ -29,9 +29,9 @@ Le contrat ne dit rien des fichiers, des sockets ou du HTTP : un `Node` a une
 `Key`, un `Kind`, un `Title`/`Body` markdown et des `Links` : le plugin Obsidian
 mappe cela vers du frontmatter et des `[[wikilinks]]`, mais le contrat l'ignore.
 
-## Les cinq catégories de plugins et leurs ports
+## Les six catégories de plugins et leurs ports
 
-`contracts` déclare **cinq** catégories de plugins. Chaque plugin s'auto-enregistre
+`contracts` déclare **six** catégories de plugins. Chaque plugin s'auto-enregistre
 depuis son `init()` avant qu'aucun token ni config runtime n'existe.
 
 | Catégorie | Bord | Ports | Plugin officiel |
@@ -41,12 +41,14 @@ depuis son `init()` avant qu'aucun token ni config runtime n'existe.
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | [herrscher-orchestrator] |
 | **Skills** | ce que l'agent sait qu'il peut faire | - (aucun port ; `SkillsFactory`, qui remet un `fs.FS` de playbooks `SKILL.md`) | [herrscher-superset-skills] |
+| **Compactor** | étape de compaction | `Compactor` (une `CompactorFactory`) | [herrscher-jev-compactor] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
+[herrscher-jev-compactor]: https://github.com/Herrscherd/herrscher-jev-compactor
 
 Un port additionnel, `Coordinator`, vit aussi dans contracts mais est piloté par
 le host (pas par un plugin), voir [coordination](/fr/architecture/coordination).

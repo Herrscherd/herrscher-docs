@@ -18,8 +18,8 @@ config.
 | Aspect | Value |
 |--------|-------|
 | **Role** | The mechanism that makes edges interchangeable: `init()` declaration → registration → startup discovery. |
-| **Category** | Meta, describes the **five** categories (Gateway / Backend / Memory / Orchestrator / Skills). |
-| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `GatewaySet`, `PluginConfig`. |
+| **Category** | Meta, describes the **six** categories (Gateway / Backend / Memory / Orchestrator / Skills / Compactor). |
+| **Ports** | `contracts.Registry`, `contracts.Plugin`, `contracts.Manifest`, `contracts.Capabilities`, `GatewayFactory`, `BackendFactory`, `SkillsFactory`, `CompactorFactory`, `GatewaySet`, `PluginConfig`. |
 | **Config & env** | `PluginConfig{ Settings map[string]string }` filled by the host from env > `config.json`. Each plugin reads only the keys it knows. |
 | **Status** | live (in-process by default; a category can opt into out-of-process via `HERRSCHER_REMOTE`). |
 | **Repo** | The registry and types live in [herrscher-contracts](https://github.com/Herrscherd/herrscher-contracts); the blank-import and rebuild live in the host ([herrscher](https://github.com/Herrscherd/herrscher)). |
@@ -80,9 +80,9 @@ Nothing is supervising a session at that point: the wait only costs a slower
 start. A credential that is genuinely wrong keeps failing to the end of the
 window and lets the gateways that do work get on with serving.
 
-## The five categories
+## The six categories
 
-`contracts` declares exactly **five** plugin categories:
+`contracts` declares exactly **six** plugin categories:
 
 | Category | Edge | Port(s) | Status | Official plugin |
 |----------|------|---------|--------|-----------------|
@@ -91,14 +91,16 @@ window and lets the gateways that do work get on with serving.
 | **Memory** | recall / persistence | `Memory` (+ `Provisioner`) | live | [herrscher-obsidian-memory] |
 | **Orchestrator** | conversation policy | `Orchestrator` | live | [herrscher-orchestrator] |
 | **Skills** | what the agent is told it can do | - (no port; a `SkillsFactory`) | experimental | [herrscher-superset-skills] |
+| **Compactor** | compaction stage | `Compactor` (a `CompactorFactory`; consumes a backend's `HistoryEditor`) | live | [herrscher-jev-compactor] |
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills
+[herrscher-jev-compactor]: https://github.com/Herrscherd/herrscher-jev-compactor
 
-All five categories have an official plugin. Every plugin plugs in the same way:
+All six categories have an official plugin. Every plugin plugs in the same way:
 a blank import and a rebuild, no domain change.
 
 ## What a plugin contributes beyond its ports
