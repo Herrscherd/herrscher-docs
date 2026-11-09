@@ -66,7 +66,7 @@ Under the per-account and per-model tables, two lines break the total down:
 - `BY TYPE`: the share of input, cache reads, cache writes and output.
 - `cache`: the tokens read from the cache, and what the cache saved compared to the input rate.
 
-A share below 0.05% shows as `<0.1%`, and the bar of each model is measured against the most expensive model. Notes, marked with `!`, say what the total does not count yet: transcripts not read yet after a start, a price list not downloaded yet (the cost is then $0), models with no known rate, or transcripts that could not be read (permissions, damaged file), whose tokens are not counted. An unreadable transcript does not stop the others from being read.
+A share below 0.05% shows as `<0.1%`, and the bar of each model is measured against the most expensive model. Notes, marked with `!`, say what the total does not count yet: transcripts not read yet after a start, a price list not downloaded yet (the cost is then $0), models with no known rate, or transcripts and directories that could not be read (permissions, damaged file), which leave the total incomplete. An unreadable transcript does not stop the others from being read.
 
 Other backends (Cursor for example) are still counted from the ledger, at the cost the backend reports for each turn.
 
