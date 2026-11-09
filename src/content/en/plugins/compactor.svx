@@ -21,7 +21,7 @@ message is rephrased.
 | **Ports implemented** | `Compactor`, built by a `CompactorFactory`. Declares `Capabilities.Compactor`. Uses the `HistoryEditor` the backend of the session provides. |
 | **Config & env** | `TYPESAFE_API_KEY` (required) and the optional `JEV_*` settings, see Settings and [Environment variables](/en/reference/env). |
 | **Prerequisites** | herrscher ≥ v0.50.0 and herrscher-claude-backend ≥ v0.12.0. The `truncate_tail` setting needs herrscher-claude-backend ≥ v0.14.0. |
-| **Reference version** | herrscher v0.56.0 builds herrscher-jev-compactor v0.3.0 and herrscher-claude-backend v0.14.0. |
+| **Reference version** | herrscher v0.57.0 builds herrscher-jev-compactor v0.4.0 and herrscher-claude-backend v0.14.0. |
 | **Status** | live. |
 | **Repo** | [herrscher-jev-compactor]. |
 
@@ -242,6 +242,7 @@ names `jev`.
 | `preserve_recent_tokens` | `JEV_PRESERVE_RECENT_TOKENS` | `0` | Token budget of the newest messages whose tool calls are never pruned, `0` for none. |
 | `preserve_turns` | `JEV_PRESERVE_TURNS` | `0` | Everything after the Nth last user message is never pruned, `0` for none. |
 | `preserve_first` | `JEV_PRESERVE_FIRST` | `true` | `true` keeps the first message of the history, the initial request, never pruned or abridged. |
+| `trigger_percent` | `JEV_TRIGGER_PERCENT` | `0` | Share of the context window, in percent, from which the host runs Jev before `compactAt`, so the prune happens before the backend's summary. `0` runs it at `compactAt`, and a value at or above `compactAt` changes nothing. With automatic compaction off, Jev runs only on `/compact`. A value outside 0 to 100 is refused. |
 
 ### Pruning, reduction and budgets
 
@@ -283,6 +284,51 @@ names `jev`.
 Tokens in `max_state_tokens` and `max_request_tokens` are estimated as described above.
 The share in `min_reduction` is a fraction, not a percentage: `0.25` is 25%.
 
+## Replay and bench
+
+`replay_dir` (`JEV_REPLAY_DIR`) names a directory where each compaction writes one JSON
+snapshot: the history as Jev read it, the goal, the probabilities Jev gave each call it
+judged, the calls the incremental cache kept without asking, and the effective settings,
+without the API key. Empty, the default, writes nothing.
+
+> **A snapshot holds the full history in clear.** Tool outputs are in it, so what the
+> session read or wrote (files, command output, messages) is in the file, personal data
+> and secrets among it. Keep the directory out of shared storage and out of version
+> control.
+
+The directory is created with mode `0700` when it is missing. An existing directory that
+gives group or other any access is refused with a warning, and nothing is written: the
+plugin never changes its mode. Files are created with mode `0600`. A snapshot is at most
+64 MiB once encoded; a larger one is refused with a warning. A snapshot that cannot be
+written is logged, its partial file removed, and the compaction goes on.
+
+The `cmd/jev-bench` command replays snapshots without calling Jev, and never reads
+`TYPESAFE_API_KEY` or accepts `api_key` in a settings file. It runs each snapshot under the
+settings it was captured with, and under each settings file, then prints what each setting
+would have done:
+
+```bash
+go run ./cmd/jev-bench -settings strict.settings -settings loose.settings compaction-*.json
+go run ./cmd/jev-bench -lang fr -json -settings strict.settings session.json
+```
+
+A settings file holds `key=value` lines, blank lines skipped, laid over the recorded settings
+of each snapshot. It is at most 64 KiB and must be a regular file. The table has a
+`recorded` column, for the settings the snapshots were captured under, and one column per
+settings file, named by its base name. For each setting it gives the calls kept, truncated,
+pruned, unanswered, cached and reverted, and the reduction in characters and in estimated
+tokens. `-json` prints the same figures with English keys, whatever the language.
+`-lang en|fr` picks the language of the table, the help and the messages; `en` is the default.
+
+| Code | Meaning |
+|------|---------|
+| `0` | The comparison was printed, or the help was asked for. |
+| `2` | The command line is wrong. |
+| `65` | A snapshot is malformed, has another version or fails a check. |
+| `66` | A snapshot or settings file does not exist or is not a regular file. |
+| `74` | Output or a file could not be read or written. |
+| `78` | A settings file is malformed, too large or sets a setting Jev refuses. |
+
 ## Health and usage
 
 The plugin answers the host's health probe (`Plugin.Probe`) without building a live stage
@@ -304,6 +350,8 @@ is the same, and it asks Jev nothing.
 The stage reports its stats to the usage ledger, from herrscher-jev-compactor v0.3.0. A `jev`
 compaction therefore appears in [`herrscher usage compaction`](/en/guide/usage) and in the
 `compaction` group of [`herrscher health`](/en/guide/health).
+
+From herrscher-jev-compactor v0.4.0, the stats also carry the state Jev read, estimated in tokens (`StateTokens`), and the reduction that made it fit (`StateReduction`, such as `texts abridged` or `inputs<=200`). The host passes them through, but shows them in neither `herrscher usage` nor `herrscher health`.
 
 ## See also
 

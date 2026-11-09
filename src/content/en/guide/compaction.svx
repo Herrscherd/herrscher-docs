@@ -54,6 +54,33 @@ After a measured compaction still above the threshold, automatic compaction does
 not retrigger: it rearms once a measured turn lands under the threshold. A
 compaction the backend does not measure never retriggers.
 
+## Per-stage thresholds
+
+A plugin stage can run before `compactAt`. A `Compactor` that also implements
+`StageTrigger` returns from `TriggerPercent()` the share of the window, in percent,
+from which it runs. The host checks the value at start: a value outside 0 to 100
+makes `herrscher serve` refuse to start, naming the stage and the value.
+
+- A `Compactor` without the interface, or a trigger of `0`, runs at `compactAt`.
+  So does a trigger at or above `compactAt`: that value does not delay the stage.
+- An earlier trigger makes the stage run alone, from its own share of the window,
+  without the rest of the stack.
+- The `backend` stage has no threshold of its own: it runs at `compactAt` only.
+- When `compactAt` is `0`, automatic compaction is off and no stage turns it back
+  on: the stages run only on `/compact`.
+
+When the usage reaches the lowest effective threshold, the host runs automatically
+only the stages whose threshold is reached, in the order of the stack. Once
+`compactAt` is reached, the whole stack runs. If the early stages leave the usage at
+or above `compactAt`, the rest of the stack runs in the same turn, without the stages
+that just ran. `/compact` always runs the whole stack.
+
+An early stage runs once per crossing of its threshold, since each run costs
+requests: it does not run again while the measured usage stays at or above it. It
+rearms when a measured usage lands under its threshold, which a compaction of the
+host or a new session does. The state is kept in memory, so a daemon restart rearms
+every stage.
+
 ## The `compactStack`
 
 `compactStack`, in `config.json`, lists the stages in order:
@@ -114,6 +141,25 @@ or in the service's env file (see [System service](/en/guide/service)). A daemon
 whose `compactStack` does not name `jev` never builds the stage and starts without
 the key. The `JEV_*` settings, all optional, tune it (see
 [Environment variables](/en/reference/env)).
+
+### Running Jev before `compactAt`
+
+Jev runs at `compactAt` by default, together with the backend. Its `trigger_percent`
+setting (`JEV_TRIGGER_PERCENT`) moves it earlier: the prune then runs alone once the
+window reaches that share. With `compactAt` at 92, a trigger of 70 prunes the tool
+calls once the window is 70% full, and the backend summarises at 92%, or straight
+away when the pruning leaves the usage at or above 92%.
+
+```json
+{ "compactStack": ["jev", "backend"], "compactAt": 92 }
+```
+
+```bash
+export JEV_TRIGGER_PERCENT=70
+```
+
+A trigger at or above `compactAt` changes nothing. With `compactAt` at `0`, Jev runs
+only on `/compact`.
 
 ## Limits and behaviour
 

@@ -83,9 +83,12 @@ One line per compaction step of [`compactStack`](/en/guide/compaction), jev or b
 - its runs, and their outcome: `done` (the history shrank enough), `short` (not enough reduction), `failed` (the step failed, the next step took over), `dry run` (simulation) or `skipped` (nothing to prune);
 - the calls examined, kept, truncated and pruned;
 - the share of characters and the share of tokens removed from the history;
-- the requests sent to the model and their average duration.
+- the requests sent to the model and their average duration;
+- the estimated saving, in dollars, of the tokens it removed.
 
-A compaction has neither a vendor nor an account. The `--account` and `--vendor` filters therefore never exclude it: the compactions of the period stay listed whatever the filter. Its cost is given in requests and request tokens, since the ledger holds no price for a single step. `--range` bounds the period, as for the other views, and `--json` gives the same figures as structured data.
+A compaction is kept when its vendor and account match the `--account` and `--vendor` filters, as a turn is. A compaction recorded before the account was stored has no account, so it is counted when no filter is set and left out by a filter it cannot match. Its cost is given in requests and request tokens, and its saving is priced: the tokens it removed, at the cache-read rate of the session's model in the LiteLLM price list, counted once per compaction. A model missing from the price list shows `unknown price`, never `$0`, and a model listed without a cache-read rate is priced at its input rate. When only some compactions are unpriced, the line gives the amount and how many runs have no price. The fast speed is not priced for compactions: a compaction record carries no speed, so its saving is priced at the standard cache-read rate even when the session ran fast. `--range` bounds the period, as for the other views, and `--json` gives the same figures as structured data.
+
+Above the stages, the **Jev share** gives the part of Jev runs that succeeded (`done` or `short`), and the part of sessions where the backend stage ran behind Jev, linked to the Jev run by the passage of history both stages share. A Jev run is an attempt: a dry run or a skipped Jev is in neither count, and a session counts once it has an attempt. The backend stage counts as behind Jev when its outcome is anything but `skipped`, so a dry run of the backend does count.
 
 ## The transcript index
 
