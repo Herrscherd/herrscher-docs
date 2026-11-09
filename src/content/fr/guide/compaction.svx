@@ -55,6 +55,35 @@ Après une compaction mesurée qui reste au-dessus du seuil, la compaction
 automatique ne se relance pas : elle se réarme dès qu'un tour mesuré repasse sous
 le seuil. Une compaction que le backend ne mesure pas ne se relance jamais.
 
+## Seuils par étape
+
+Une étape de plugin peut se déclencher avant `compactAt`. Un `Compactor` qui
+implémente aussi `StageTrigger` renvoie par `TriggerPercent()` la part de la
+fenêtre, en pourcentage, à partir de laquelle il tourne. L'hôte vérifie la valeur au
+démarrage : une valeur hors de 0 à 100 fait refuser le démarrage de `herrscher serve`,
+avec le nom de l'étape et la valeur.
+
+- Un `Compactor` sans l'interface, ou un déclencheur à `0`, tourne à `compactAt`.
+  Il en va de même pour un déclencheur égal ou supérieur à `compactAt` : cette
+  valeur ne retarde pas l'étape.
+- Un déclencheur plus bas fait tourner l'étape seule, sur sa propre part de la
+  fenêtre, sans le reste de la pile.
+- L'étape `backend` n'a pas de seuil propre : elle tourne à `compactAt` seulement.
+- Quand `compactAt` vaut `0`, la compaction automatique est désactivée et aucune
+  étape ne la réactive : les étapes ne tournent que sur `/compact`.
+
+Quand l'usage atteint le plus bas seuil effectif, l'hôte ne lance automatiquement
+que les étapes dont le seuil est atteint, dans l'ordre de la pile. Une fois
+`compactAt` atteint, la pile entière tourne. Si les étapes précoces laissent l'usage
+à `compactAt` ou au-dessus, le reste de la pile tourne dans le même tour, sans les
+étapes qui viennent de tourner. `/compact` lance toujours la pile entière.
+
+Une étape précoce ne tourne qu'une fois par franchissement de son seuil, car chaque
+passage coûte des requêtes : elle ne retourne pas tant que l'usage mesuré reste au-dessus.
+Elle se réarme quand un usage mesuré repasse sous son seuil, ce que fait une
+compaction de l'hôte ou une nouvelle session. L'état est gardé en mémoire : un
+redémarrage du démon réarme toutes les étapes.
+
 ## La pile `compactStack`
 
 `compactStack`, dans `config.json`, liste les étapes dans l'ordre :
@@ -117,6 +146,25 @@ qu'il charge, ou dans le fichier env du service (voir
 `jev` ne construit jamais l'étape et démarre sans la clé. Les réglages `JEV_*`,
 tous optionnels, l'ajustent (voir
 [Variables d'environnement](/fr/reference/env)).
+
+### Lancer Jev avant `compactAt`
+
+Par défaut, Jev tourne à `compactAt`, avec le backend. Son réglage `trigger_percent`
+(`JEV_TRIGGER_PERCENT`) l'avance : l'élagage tourne alors seul, dès que la fenêtre
+atteint cette part. Avec `compactAt` à 92, un déclencheur à 70 élague les appels
+d'outils dès que la fenêtre est pleine à 70 %, et le backend résume à 92 %, ou tout
+de suite quand l'élagage laisse l'usage à 92 % ou au-dessus.
+
+```json
+{ "compactStack": ["jev", "backend"], "compactAt": 92 }
+```
+
+```bash
+export JEV_TRIGGER_PERCENT=70
+```
+
+Un déclencheur égal ou supérieur à `compactAt` ne change rien. Avec `compactAt` à
+`0`, Jev ne tourne que sur `/compact`.
 
 ## Limites et comportement
 

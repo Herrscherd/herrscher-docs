@@ -83,9 +83,12 @@ Une ligne par étape de compaction de [`compactStack`](/fr/guide/compaction), je
 - ses passages, et leur issue : `done` (l'historique a assez diminué), `short` (diminution insuffisante), `failed` (échec, l'étape suivante a pris le relais), `dry run` (simulation) ou `skipped` (rien à élaguer) ;
 - les appels examinés, gardés, tronqués et élagués ;
 - la part de caractères et la part de tokens retirées de l'historique ;
-- les requêtes envoyées au modèle et leur durée moyenne.
+- les requêtes envoyées au modèle et leur durée moyenne ;
+- l'économie estimée, en dollars, des tokens retirés.
 
-Une compaction n'a ni fournisseur ni compte. Les filtres `--account` et `--vendor` ne l'excluent donc jamais : les compactions de la période restent affichées, quel que soit le filtre. Son coût est donné en requêtes et en jetons de requête, car le registre ne porte aucun prix pour une étape seule. `--range` borne la période, comme pour les autres vues, et `--json` donne les mêmes chiffres en données structurées.
+Une compaction est gardée quand son fournisseur et son compte correspondent aux filtres `--account` et `--vendor`, comme un tour. Une compaction enregistrée avant que le compte ne soit stocké n'a pas de compte : elle est comptée quand aucun filtre n'est posé, et écartée par un filtre qu'elle ne peut pas satisfaire. Son coût est donné en requêtes et en jetons de requête, et son économie est chiffrée : il s'agit des tokens retirés, au tarif de lecture du cache du modèle de la session dans la liste de prix LiteLLM, comptés une fois par compaction. Un modèle absent de la liste de prix affiche `prix inconnu`, jamais `$0`, et un modèle listé sans tarif de lecture du cache est chiffré à son tarif d'entrée. Quand seules certaines compactions sont sans prix, la ligne donne le montant et le nombre de passages sans prix. Le mode rapide n'est pas chiffré pour les compactions : un enregistrement de compaction ne porte pas la vitesse, donc l'économie est chiffrée au tarif standard de lecture du cache, même quand la session a tourné en mode rapide. `--range` borne la période, comme pour les autres vues, et `--json` donne les mêmes chiffres en données structurées.
+
+Au-dessus des étapes, la **part Jev** donne la part des passages Jev réussis (`done` ou `short`), et la part des sessions où l'étape `backend` a tourné derrière Jev, reliée au passage Jev par l'extrait d'historique que partagent les deux étapes. Un passage Jev est une tentative : un `dry run` ou un Jev `skipped` n'entre dans aucun compte, et une session ne compte qu'une fois qu'elle a une tentative. L'étape `backend` compte comme derrière Jev quand son issue est autre que `skipped`, donc un `dry run` du backend compte bien.
 
 ## L'index des transcripts
 

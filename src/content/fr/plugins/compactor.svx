@@ -22,7 +22,7 @@ n'est écrit, aucun message n'est reformulé.
 | **Ports implémentés** | `Compactor`, construit par une `CompactorFactory`. Déclare `Capabilities.Compactor`. Consomme le `HistoryEditor` que l'hôte lui remet. |
 | **Config & env** | `TYPESAFE_API_KEY` (requis) et les réglages optionnels `JEV_*`, voir Réglages et [Variables d'environnement](/fr/reference/env). |
 | **Prérequis** | herrscher ≥ v0.50.0 et herrscher-claude-backend ≥ v0.12.0. Le réglage `truncate_tail` demande herrscher-claude-backend ≥ v0.14.0. |
-| **Version de référence** | herrscher v0.56.0 construit herrscher-jev-compactor v0.3.0 et herrscher-claude-backend v0.14.0. |
+| **Version de référence** | herrscher v0.57.0 construit herrscher-jev-compactor v0.4.0 et herrscher-claude-backend v0.14.0. |
 | **Statut** | live. |
 | **Repo** | [herrscher-jev-compactor]. |
 
@@ -257,6 +257,7 @@ lues seulement quand `compactStack` nomme `jev`.
 | `preserve_recent_tokens` | `JEV_PRESERVE_RECENT_TOKENS` | `0` | Budget de tokens des messages les plus récents dont les appels ne sont jamais élagués, `0` pour aucun. |
 | `preserve_turns` | `JEV_PRESERVE_TURNS` | `0` | Tout ce qui suit le N-ième dernier message utilisateur n'est jamais élagué, `0` pour aucun. |
 | `preserve_first` | `JEV_PRESERVE_FIRST` | `true` | `true` garde le premier message de l'historique, la demande initiale, jamais élagué ni abrégé. |
+| `trigger_percent` | `JEV_TRIGGER_PERCENT` | `0` | Part de la fenêtre de contexte, en pourcentage, à partir de laquelle l'hôte lance Jev avant `compactAt`, pour que l'élagage précède le résumé du backend. `0` le lance à `compactAt`, et une valeur égale ou supérieure à `compactAt` ne change rien. Avec la compaction automatique désactivée, Jev ne tourne que sur `/compact`. Une valeur hors de 0 à 100 est refusée. |
 
 ### Élagage, réduction et budgets
 
@@ -299,6 +300,54 @@ Les jetons de `max_state_tokens` et `max_request_tokens` sont estimés comme dé
 plus haut. La part de `min_reduction` est une fraction, et non un pourcentage : `0.25`
 vaut 25 %.
 
+## Instantanés et bench
+
+`replay_dir` (`JEV_REPLAY_DIR`) désigne un dossier où chaque compaction écrit un
+instantané JSON : l'historique tel que Jev l'a lu, le but, les probabilités que Jev a
+données à chaque appel jugé, les appels que le cache incrémental a gardés sans les lui
+redemander, et les réglages effectifs, sans la clé d'API. Vide, valeur par défaut, il
+n'écrit rien.
+
+> **Un instantané contient tout l'historique en clair.** Les sorties d'outils y figurent :
+> ce que la session a lu ou écrit (fichiers, sorties de commandes, messages), données
+> personnelles et secrets compris, se trouve dans le fichier. Gardez le dossier hors des
+> espaces partagés et hors du contrôle de version.
+
+Le dossier est créé en mode `0700` quand il manque. Un dossier existant qui donne un
+accès au groupe ou aux autres est refusé avec un avertissement, et rien n'est écrit : le
+plugin ne change jamais son mode. Les fichiers sont créés en mode `0600`. Un instantané
+fait 64 Mio au plus une fois encodé ; un plus gros est refusé avec un avertissement. Un
+instantané qui ne peut pas être écrit est signalé dans les journaux, son fichier partiel
+est retiré, et la compaction continue.
+
+La commande `cmd/jev-bench` rejoue des instantanés sans appeler Jev, et ne lit jamais
+`TYPESAFE_API_KEY` ni n'accepte `api_key` dans un fichier de réglages. Elle exécute chaque
+instantané sous les réglages avec lesquels il a été capturé, puis sous chaque fichier de
+réglages, et affiche ce que chaque réglage aurait fait :
+
+```bash
+go run ./cmd/jev-bench -settings strict.settings -settings loose.settings compaction-*.json
+go run ./cmd/jev-bench -lang fr -json -settings strict.settings session.json
+```
+
+Un fichier de réglages contient des lignes `clé=valeur`, les lignes vides ignorées, posées
+par-dessus les réglages enregistrés de chaque instantané. Il fait 64 Kio au plus et doit
+être un fichier ordinaire. Le tableau a une colonne `recorded` pour les réglages avec
+lesquels les instantanés ont été capturés, et une colonne par fichier de réglages, nommée
+par son nom de base. Pour chaque réglage, il donne les appels gardés, tronqués, élagués,
+sans réponse, en cache et annulés, et la réduction en caractères et en tokens estimés.
+`-json` affiche les mêmes chiffres avec des clés en anglais, quelle que soit la langue ;
+`-lang en|fr` choisit la langue du tableau, de l'aide et des messages, `en` par défaut.
+
+| Code | Signification |
+|------|---------------|
+| `0` | Le comparatif a été affiché, ou l'aide demandée. |
+| `2` | La ligne de commande est fausse. |
+| `65` | Un instantané est mal formé, d'une autre version, ou échoue à un contrôle. |
+| `66` | Un instantané ou un fichier de réglages n'existe pas, ou n'est pas un fichier ordinaire. |
+| `74` | La sortie ou un fichier n'a pas pu être lu ou écrit. |
+| `78` | Un fichier de réglages est mal formé, trop gros, ou fixe un réglage que Jev refuse. |
+
 ## Santé et usage
 
 Le plugin répond à la sonde de santé de l'hôte (`Plugin.Probe`) sans construire d'étape
@@ -321,6 +370,8 @@ L'étape remplit ses statistiques dans le registre d'usage, à partir de
 herrscher-jev-compactor v0.3.0 : une compaction `jev` apparaît donc dans
 [`herrscher usage compaction`](/fr/guide/usage) et dans le groupe `compaction` de
 [`herrscher health`](/fr/guide/health).
+
+À partir de herrscher-jev-compactor v0.4.0, les statistiques portent aussi l'état que Jev a lu, estimé en tokens (`StateTokens`), et la réduction qui l'a fait tenir (`StateReduction`, par exemple `texts abridged` ou `inputs<=200`). L'hôte les transmet, mais ne les affiche ni dans `herrscher usage` ni dans `herrscher health`.
 
 ## Voir aussi
 
