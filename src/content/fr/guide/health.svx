@@ -22,7 +22,7 @@ Le rapport range chaque contrôle dans un groupe :
 | `backends` | `backends` | Chaque backend de session (Claude, Codex, Cursor) pour chaque compte, le compte natif compris. |
 | `compaction` | `compaction` | Les étapes de compaction configurées (voir [Compaction](/fr/guide/compaction)). |
 | `memory` | `mémoire` | Les plugins de mémoire de l'instance. |
-| `keys` | `clés` | Les pools de clés du proxy, un par fournisseur (voir [Comptes et proxy de clés](/fr/guide/accounts)). |
+| `keys` | `clés API` | Les pools de clés du proxy, un par fournisseur (voir [Comptes et proxy de clés](/fr/guide/accounts)). |
 
 Chaque contrôle porte un état :
 
@@ -67,7 +67,7 @@ Dans le TUI, `/health` ouvre le panneau de santé. Les touches sont les suivante
 |--------|--------|
 | `r` | Rafraîchit le rapport. |
 | `d` | Lance une sonde profonde (équivalent de `--deep`). |
-| `enter` | Bascule entre le tableau et la vue détaillée des contrôles en `panne` ou `dégradés`. |
+| `enter` | Bascule entre la grille et la vue détaillée des contrôles en `panne` ou `dégradés`. |
 | `esc` | Ferme le panneau. |
 
 La barre d'état affiche aussi un indicateur de santé, en permanence, pour repérer une panne sans ouvrir le panneau.

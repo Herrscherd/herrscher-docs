@@ -79,7 +79,7 @@ Pour Claude, ce document ne confirme pas quelles fenêtres l'API renvoie réelle
 
 ## Dans le TUI
 
-Dans le TUI, `/usage` ouvre le panneau d'utilisation, avec quatre onglets : `Session`, `Coût`, `Jetons` et `Limites`. La vue `Session` reprend le coût, les jetons et le contexte de la session en cours. Les touches sont les suivantes :
+Dans le TUI, `/usage` ouvre le panneau d'utilisation, avec quatre onglets : `Session`, `Coût`, `Jetons` et `Limites`. La vue `Session` reprend le coût, les jetons et le contexte de la session en cours. La vue `Limites` montre une carte par fenêtre, avec les comptes côte à côte : barre, reprise et part restante. Les touches sont les suivantes :
 
 | Touche | Action |
 |--------|--------|

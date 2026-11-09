@@ -22,7 +22,7 @@ The report files each check under a group:
 | `backends` | `backends` | Every session backend (Claude, Codex, Cursor) for every account, the native one included. |
 | `compaction` | `compaction` | The configured compaction steps (see [Compaction](/en/guide/compaction)). |
 | `memory` | `memory` | The memory plugins of the instance. |
-| `keys` | `keys` | The key pools of the proxy, one per provider (see [Accounts and the key proxy](/en/guide/accounts)). |
+| `keys` | `API keys` | The key pools of the proxy, one per provider (see [Accounts and the key proxy](/en/guide/accounts)). |
 
 Each check carries a state:
 
@@ -67,7 +67,7 @@ In the TUI, `/health` opens the health panel. The keys are:
 |-----|--------|
 | `r` | Refreshes the report. |
 | `d` | Runs a deep probe (the equivalent of `--deep`). |
-| `enter` | Switches between the table and the detail view of the `down` or `degraded` checks. |
+| `enter` | Switches between the grid and the detail view of the `down` or `degraded` checks. |
 | `esc` | Closes the panel. |
 
 The status bar also shows a health indicator at all times, so you can spot a failure without opening the panel.
