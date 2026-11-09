@@ -66,7 +66,7 @@ Sous les tableaux par compte et par modèle, deux lignes détaillent le total :
 - `PAR TYPE` : la part de l'entrée, de la lecture du cache, de l'écriture du cache et de la sortie.
 - `cache` : les jetons lus depuis le cache, et ce que le cache a économisé par rapport au tarif d'entrée.
 
-Une part inférieure à 0,05 % s'affiche `<0,1 %`, et la barre de chaque modèle se mesure à celle du modèle le plus cher. Des notes, précédées de `!`, signalent ce que le total ne compte pas encore : les transcripts pas encore lus après un démarrage, une liste de prix pas encore téléchargée (le coût est alors à 0 $), ou les modèles sans tarif connu.
+Une part inférieure à 0,05 % s'affiche `<0,1 %`, et la barre de chaque modèle se mesure à celle du modèle le plus cher. Des notes, précédées de `!`, signalent ce que le total ne compte pas encore : les transcripts pas encore lus après un démarrage, une liste de prix pas encore téléchargée (le coût est alors à 0 $), les modèles sans tarif connu, ou les transcripts illisibles (droits, fichier abîmé), dont les jetons ne sont pas comptés. Un transcript illisible n'empêche pas de lire les autres.
 
 Les autres backends (Cursor par exemple) restent comptés depuis le registre, au coût que le backend déclare pour chaque tour.
 
