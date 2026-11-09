@@ -20,7 +20,7 @@ The report files each check under a group:
 | `core` | `core` | The daemon itself (uptime, PID, command socket) and the key proxy (listen address, number of providers). |
 | `gateways` | `gateways` | The connected gateways (Discord, Neublox and the others). |
 | `backends` | `backends` | Every session backend (Claude, Codex, Cursor) for every account, the native one included. |
-| `compaction` | `compaction` | The configured compaction steps (see [Compaction](/en/guide/compaction)). |
+| `compaction` | `compaction` | The configured compaction steps (see [Compaction](/en/guide/compaction)), with the outcome of their last run. |
 | `memory` | `memory` | The memory plugins of the instance. |
 | `keys` | `API keys` | The key pools of the proxy, one per provider (see [Accounts and the key proxy](/en/guide/accounts)). |
 
@@ -53,7 +53,7 @@ An unknown service name is refused with `health: unknown service <name>`. A serv
 
 `herrscher health <service>` shows the detail view of one check: its state, its cause and the action to take. When a check is `down` or `degraded`, the summary of the full report ends with `details: herrscher health <service>`, naming the first of the worst checks.
 
-The facts shown depend on the check. The daemon gives the path of its command socket, shortened to `~` under your home directory. The title of the `compaction` group recalls the order of the steps, for example `compactStack = jev → backend`. The key proxy gives its listen address and its number of providers. Each key pool gives its usable keys over the total, the last status code received and the remaining cooldown.
+The facts shown depend on the check. The daemon gives the path of its command socket, shortened to `~` under your home directory. The title of the `compaction` group recalls the order of the steps, for example `compactStack = jev → backend`. For each step, the line gives the outcome of its last compaction (`done`, `short`, `failed`, `dry run` or `skipped`), read from the usage ledger. When no compaction ran in the last 7 days, it says so. If the ledger cannot be read, the line shows `last compaction unknown` and reports that the data is partial. The key proxy gives its listen address and its number of providers. Each key pool gives its usable keys over the total, the last status code received and the remaining cooldown.
 
 When a `compactStack` step fails at startup (a missing key, for example), the daemon does not start, and its message says so with the remedy: fix the step or remove it from `compactStack`, then `herrscher service restart`.
 

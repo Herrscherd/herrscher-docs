@@ -17,57 +17,21 @@ n'est écrit, aucun message n'est reformulé.
 | Aspect | Valeur |
 |--------|--------|
 | **Rôle** | Élaguer les appels d'outils devenus inutiles avant que le backend ne résume. |
-| **Catégorie** | Compactor (`contracts.CategoryCompactor`, `"compactor"`). |
+| **Catégorie** | Compactor (`compactor`). |
 | **Kind** | `jev`. |
 | **Ports implémentés** | `Compactor`, construit par une `CompactorFactory`. Déclare `Capabilities.Compactor`. Consomme le `HistoryEditor` que l'hôte lui remet. |
-| **Config & env** | `TYPESAFE_API_KEY` (requis) et les réglages optionnels `JEV_*`, voir [Variables d'environnement](/fr/reference/env). |
-| **Prérequis** | herrscher ≥ v0.50.0 et herrscher-claude-backend ≥ v0.12.0. |
+| **Config & env** | `TYPESAFE_API_KEY` (requis) et les réglages optionnels `JEV_*`, voir Réglages et [Variables d'environnement](/fr/reference/env). |
+| **Prérequis** | herrscher ≥ v0.50.0 et herrscher-claude-backend ≥ v0.12.0. Le réglage `truncate_tail` demande herrscher-claude-backend ≥ v0.14.0. |
+| **Version de référence** | herrscher v0.56.0 construit herrscher-jev-compactor v0.3.0 et herrscher-claude-backend v0.14.0. |
 | **Statut** | live. |
 | **Repo** | [herrscher-jev-compactor]. |
 
-## La catégorie `compactor`
+## Installer
 
-Un plugin compacteur s'enregistre dans `contracts.Default` comme les autres, avec
-une fabrique dans le champ `Compactor` de `contracts.Plugin` :
-
-```go
-type CompactorFactory func(ctx context.Context, cfg PluginConfig) (Compactor, error)
-```
-
-L'hôte appelle la fabrique **une seule fois**, au démarrage, quand `compactStack`
-nomme le `Kind` du plugin, et partage l'étape entre les sessions. Avant de
-l'appeler, il résout les réglages que déclare le manifest : un réglage requis
-manquant fait refuser le démarrage de `herrscher serve`, avec un message qui le
-nomme. Une fabrique absente, ou qui ne renvoie aucune étape, fait refuser le
-démarrage aussi. Un plugin compacteur que `compactStack` ne nomme pas n'est jamais
-construit.
-
-L'étape implémente le port `Compactor` :
-
-```go
-type Compactor interface {
-    Compact(ctx context.Context, req CompactRequest, onEvent func(BackendEvent)) (CompactResult, error)
-}
-```
-
-L'hôte n'appelle `Compact` que pendant qu'il tient le tour de la session : jamais en
-parallèle d'un `Respond`, ni d'une autre compaction de la même session.
-`CompactRequest` porte la session, le déclencheur (`manual` ou `automatic`),
-l'usage mesuré, l'instruction de l'opérateur et le champ `History`. `CompactResult`
-porte les tokens après, une `Note` d'une ligne pour l'opérateur, et `Done`, qui
-arrête la pile après cette étape.
-
-## Installer avec `herrscher init`
-
-`herrscher init` compose la pile de plugins catégorie par catégorie, et la
-catégorie `compactor` a son propre flag :
-
-```bash
-herrscher init -compactor jev
-```
-
-`jev` est la valeur par défaut, et le kind `none` retire la catégorie. On peut aussi
-blank-importer le paquet dans un hôte :
+Le plugin est de la catégorie `compactor`, et l'hôte le construit une fois au
+démarrage, par sa fabrique `Compactor`, seulement si `compactStack` le nomme. Un
+plugin compacteur que `compactStack` ne nomme pas n'est jamais construit. On le
+blank-importe dans un hôte :
 
 ```go
 import _ "github.com/Herrscherd/herrscher-jev-compactor"
@@ -90,75 +54,278 @@ export TYPESAFE_API_KEY=...
 
 ## L'éditeur d'historique
 
-Jev a besoin de modifier sur place l'historique que voit le backend. Le contrat
-pour cela est le port optionnel `HistoryEditor`, implémenté par l'instance vivante
-d'un **backend** :
-
-```go
-type HistoryEditor interface {
-    ReadHistory(ctx context.Context) (History, error)
-    PruneHistory(ctx context.Context, edits []HistoryEdit) (PruneOutcome, error)
-}
-```
+Jev a besoin de modifier sur place l'historique que voit le backend. Le port
+optionnel `HistoryEditor` le permet, et l'instance vivante d'un **backend** le
+déclare. Il expose deux opérations :
 
 - **`ReadHistory`** renvoie la conversation telle que le modèle la verra au
-  prochain tour, du plus ancien message au plus récent : des `HistoryMessage`
-  (rôle, texte, appels d'outils), chaque `HistoryCall` portant son identifiant,
-  l'outil, l'entrée JSON et le résultat.
-- **`PruneHistory`** applique des `HistoryEdit`. `PruneResult` garde l'appel et les
-  `KeepChars` premières runes de son résultat ; `PruneCall` ne garde qu'une trace de
-  l'appel, son résultat devenant une note. Le backend applique toutes les éditions
-  ou aucune, et `PruneOutcome` compte les appels modifiés et les runes avant et
-  après. Seuls les appels d'outils et leurs résultats sont des cibles : un texte
-  écrit par l'opérateur ou par l'agent ne l'est jamais.
+  prochain tour, du plus ancien message au plus récent, avec les appels d'outils et
+  leurs résultats.
+- **`PruneHistory`** applique une liste d'éditions. `PruneResult` garde les premiers
+  caractères du résultat d'un appel, et avec `KeepTail` les derniers ; `PruneCall`
+  garde l'appel, raccourcit son entrée et remplace son résultat par une note. Le
+  backend applique toutes les éditions ou aucune : si l'une échoue, rien ne change.
 
 Un backend annonce le port à l'avance par `Capabilities.HistoryEditor`, qui doit
 correspondre à son implémentation. Le backend `claude` le déclare à partir de
-herrscher-claude-backend v0.12.0.
+herrscher-claude-backend v0.12.0, et honore `KeepTail` à partir de la v0.14.0 (voir
+[Backend (Claude)](/fr/plugins/backend)).
 
-Côté hôte, le backend tourne dans le bridge. Pour une session dont le backend
-déclare `Capabilities.HistoryEditor`, l'hôte remet aux étapes des plugins, dans
-`CompactRequest.History`, un éditeur qui passe ces deux appels à travers le bridge.
-Ce champ ne traverse jamais le fil, n'est valable que le temps de l'appel à
-`Compact`, et l'étape `backend` ne le reçoit jamais. Ce chemin a ses propres
-limites : trames de 128 Kio, historique plafonné à 64 Mio, délai de 2 minutes par
-appel, éditions envoyées par lots de 1000 appliqués chacun à part (voir
-[Compaction](/fr/guide/compaction)). Sur un autre backend, `History` vaut nil :
-l'étape renvoie sa note `no_history` et laisse le backend compacter.
+Pour une session dont le backend déclare `Capabilities.HistoryEditor`, l'hôte remet
+aux étapes des plugins un éditeur qui lit et élague la conversation à travers le
+bridge, et l'étape `backend` ne le reçoit jamais. Ce chemin a ses propres limites :
+trames de 128 Kio, historique refusé au-delà de 64 Mio, délai de 2 minutes par
+appel, éditions envoyées par lots de 1000 appliqués chacun à part, donc un lot en
+échec laisse les précédents appliqués (voir [Compaction](/fr/guide/compaction)). Sur
+un autre backend, l'étape n'a pas d'éditeur : elle renvoie sa note `no_history` et
+laisse le backend compacter.
 
 ## Ce que fait une compaction Jev
 
 1. Lire l'historique par `ReadHistory`.
 2. Épingler les appels du premier message et des `preserve_recent` messages les plus
    récents : ils ne sont jamais soumis à Jev ni élagués. Un appel sans résultat ne
-   l'est pas non plus.
-3. Construire l'état que lit Jev : toute la conversation, chaque résultat d'outil
-   remplacé par une courte note, réduit par paliers s'il dépasse
-   `max_state_tokens`.
+   l'est pas non plus, sauf avec `include_empty_results`, qui juge aussi les appels
+   dont le résultat est vide.
+3. Construire l'état que lit Jev : toute la conversation, du plus ancien message au
+   plus récent, chaque résultat d'outil remplacé par une courte note. Un état qui
+   dépasse `max_state_tokens` est réduit par paliers jusqu'à tenir : coupe des
+   entrées d'outils (`state_input_runes`), abrègement des longs textes (les plus
+   anciens d'abord), repli des anciens messages en une ligne, repli des anciens
+   appels, retrait des anciens messages sans appel, puis fusion des suites d'appels
+   anciens. Les paliers permis se règlent par `state_stages`. Un historique qui ne
+   tient toujours pas arrête l'étape avec `ErrHistoryTooLarge`.
 4. Poser deux questions par appel non épinglé : l'appel doit-il rester, et sa sortie
-   complète doit-elle rester. Les questions partent par lots, quatre en parallèle
-   au plus.
-5. Décider par appel contre `keep_threshold` : garder l'appel intact, garder les
-   `truncate_head` premiers caractères de sa sortie (`PruneResult`, quand la sortie
-   dépasse cette longueur de plus de 120 caractères), ou élaguer
-   l'appel (`PruneCall`).
+   complète doit-elle rester. Les questions partent par lots, de sorte que l'état et
+   les questions tiennent dans `max_request_tokens`, et les lots partent en parallèle,
+   `max_parallel` au plus (4 par défaut).
+5. Décider par appel contre `keep_call_threshold` et `keep_result_threshold` (qui
+   valent `keep_threshold` par défaut), ou les seuils de la règle de l'appel :
+   - la sortie est encore nécessaire : l'appel reste intact ;
+   - seul l'appel l'est : sa sortie garde ses `truncate_head` premiers caractères et
+     ses `truncate_tail` derniers (`PruneResult`), quand la sortie dépasse cette
+     longueur de plus de 120 caractères ;
+   - aucun des deux : l'appel est élagué (`PruneCall`), il reste en place avec son
+     entrée raccourcie et sa sortie remplacée par une note.
+
+   La note que renvoie Jev se termine par l'état qu'il a reçu : sa taille en tokens
+   et l'étape de réduction qui l'a fait tenir, pour qu'un opérateur voie quand l'état
+   a dû être coupé.
 6. Appliquer toutes les éditions en un seul `PruneHistory`.
-7. Rendre `Done` quand l'historique a diminué d'au moins `min_reduction`, pour que la
-   compaction du backend ne tourne que si l'élagage n'a pas suffi.
+7. Rendre `Done` quand l'historique a diminué d'au moins `min_reduction`, mesuré dans
+   `reduction_unit`, pour que la compaction du backend ne tourne que si l'élagage n'a
+   pas suffi. La part est mesurée sur tout l'historique, texte des messages compris.
 
 L'objectif auquel Jev mesure chaque appel est l'instruction de l'opérateur
-(`/compact <instruction>`), ou à défaut les trois derniers prompts de
-l'utilisateur.
+(`/compact <instruction>`), ou à défaut les derniers prompts de l'utilisateur. Le but
+est fixé par `goal_source` : `auto` (défaut) prend l'instruction, puis les
+`goal_prompts` derniers prompts, chacun tronqué à `goal_prompt_runes` caractères ;
+`prompts` prend toujours les derniers prompts ; `fixed` prend toujours `goal_text`.
 
-Quand Jev échoue, ou que l'historique ne lui laisse pas de place, rien n'est
-élagué : l'étape s'efface, rend sa note `failed` avec la raison et `Done` à faux,
-et l'étape suivante de la pile compacte. La raison ne porte jamais la clé d'API.
-La compaction n'échoue que si l'historique ne peut être ni lu ni élagué, ou si son
-contexte est annulé.
+### Une réduction courte
+
+`reduction_unit` règle l'unité de `min_reduction` : `characters` (défaut) compte les
+caractères des entrées et sorties d'outils et le texte des messages ; `tokens` compte
+les tokens estimés des mêmes parties, sur l'historique relu après les éditions. La
+limite `max_removed_share` se mesure toujours en caractères.
+
+Quand `on_short` vaut `revert`, un élagage qui reste court n'est pas appliqué. Avant
+de demander à Jev, l'étape prend le plus que l'élagage pourrait retirer, tous les
+appels non épinglés avec leur entrée et leur sortie, et si cela reste sous
+`min_reduction`, elle ne demande rien à Jev et laisse l'historique tel quel. Après la
+réponse de Jev, elle mesure la part que retire le plan, nette de la note que le
+backend écrit à la place de chaque sortie élaguée, et n'appelle `PruneHistory` que si
+cette part atteint la cible. Le plan ne modélise pas la coupe des entrées des appels
+élagués : la réduction réelle est donc au moins celle du plan.
+
+`on_short` vaut `keep` par défaut : une réduction courte passe à l'étape suivante.
+`done` arrête la pile là, même courte. En `dry_run`, la note annonce le retour à
+l'état initial au lieu de la projection.
+
+### Règles par outil
+
+`rules` (`JEV_RULES`) décide ce qui arrive aux appels d'un outil donné, sans demander
+à Jev. Une règle s'écrit `motif[,motif]:action[,action]`, les règles sont séparées par
+`;`, et la première règle dont le motif correspond au nom de l'outil l'emporte. Un
+motif est un glob `path.Match`, comme `Read*`. Les actions :
+
+- `keep` : l'appel reste intact ;
+- `prune` : l'appel est élagué (`PruneCall`) ;
+- `truncate` : la sortie garde ses `head` premiers et ses `tail` derniers caractères
+  (`PruneResult`). `head=0` ne garde rien du début.
+
+Une règle sans action laisse la décision à Jev, jugée selon les seuils qu'elle fixe :
+`threshold=` fixe les deux seuils, `call_threshold=` et `result_threshold=` chacun,
+et ces deux derniers l'emportent sur `threshold=` quel que soit l'ordre. Une règle
+prend aussi ses `head` et `tail`. Par exemple :
+
+```bash
+export JEV_RULES='Edit,Write:keep;Bash:threshold=0.7,head=500;Grep:prune'
+```
+
+Un appel décidé par une règle avec action n'est jamais soumis à Jev, et quand un
+budget est dépassé, ce type de décision est la dernière à être rendue.
+
+`pin_inputs` garde, sans demander à Jev, tout appel dont l'entrée contient l'une de
+ses sous-chaînes. `min_result_chars` fait de même pour toute sortie plus courte que ce
+nombre de caractères.
+
+### Budgets
+
+`max_pruned` et `max_removed_share` plafonnent une compaction. Quand le plan modifierait
+plus d'appels que `max_pruned`, ou retirerait plus que `max_removed_share` de
+l'historique, les décisions à la plus forte probabilité de garder (celles dont Jev est
+le moins sûr) sont ramenées à garder, jusqu'à ce que le plan tienne. `max_pruned`
+compte tous les appels modifiés, sorties tronquées comprises. Les décisions prises par
+une règle sont ramenées en dernier.
+
+`max_requests` et `max_sent_tokens` plafonnent ce qu'une compaction envoie à Jev,
+renvois compris. Un lot qui dépasserait le plafond n'est pas envoyé : ses appels
+restent gardés, et la note dit le plafond atteint, avec les requêtes et les tokens
+réellement envoyés. Les décisions déjà prises restent appliquées.
+
+Une réponse `429` ou `5xx` est renvoyée jusqu'à `retries` fois, après une attente de
+`retry_backoff` doublée à chaque renvoi, ou du `Retry-After` de la réponse quand il est
+plus long. Une attente ne dépasse jamais 30 s : un `Retry-After` au-delà arrête les
+renvois, et l'échec tient. Les autres `4xx`, les erreurs réseau et les délais ne sont
+jamais renvoyés.
+
+### Estimation des tokens
+
+Les tokens sont estimés sans tokenizer, avec les poids que fast-jev a calibrés sur ce
+que Jev rapporte : un mot compte un token par six lettres, un chiffre un demi-token,
+tout autre symbole neuf dixièmes de token. Les symboles se comptent en unités UTF-16 et
+les espaces suivent l'ensemble `\s` de JavaScript, comme dans fast-jev : un caractère
+hors du plan multilingue de base compte donc pour deux symboles.
+
+### Ce qui échoue sans rien casser
+
+Quand Jev échoue (réponse refusée, redirection, corps mal formé, question sans réponse,
+erreur réseau ou délai), ou quand l'historique ne lui laisse pas de place
+(`ErrHistoryTooLarge`, `ErrNoRoomForQuestions`), rien n'est élagué : l'étape écrit un
+avertissement, rend sa note `failed` avec la raison, un avis `CodeCompactUnavailable`
+et `Done` à faux, et l'étape suivante de la pile compacte, comme fast-jev retombe sur le
+résumé intégré. La raison ne porte jamais la clé d'API : une réponse d'erreur qui la
+répète est caviardée. La compaction n'échoue que si l'historique ne peut être ni lu ni
+élagué, ou si son contexte est annulé.
+
+### Journal des décisions
+
+`decision_log` (`JEV_DECISION_LOG`) désigne un fichier JSONL où chaque décision sur un
+appel est ajoutée, une ligne par décision, avec les champs du journal de débogage
+(`ref`, `tool`, `verdict`, `reason`, `result_size`, et les probabilités et seuils quand
+Jev a décidé) et l'identifiant `compaction` de la compaction. Le fichier est créé en
+mode `0600`, et un fichier existant garde le mode qu'il a. Chaque processus qui écrit
+le même chemin prend un verrou exclusif sur `<fichier>.lock`. Une fois le fichier à
+10 Mio, il est déplacé vers `<fichier>.1` en remplaçant la sauvegarde précédente ; s'il
+dépasse le double et ne peut plus être déplacé, les écritures s'arrêtent. Un fichier
+qu'on ne peut ouvrir ni écrire est signalé dans les journaux, et la compaction continue
+sans lui.
+
+### Appels déjà jugés
+
+`incremental=true` garde en mémoire les appels que Jev a dit garder, pour qu'une
+compaction ultérieure de la même session ne les renvoie pas. Une entrée est repérée par
+l'identifiant de l'appel et une empreinte du but, de l'outil, de l'entrée, du résultat
+et du statut : un appel dont le contenu change, ou une compaction dont le but change,
+est jugée de nouveau. Seuls les verdicts de garder sont mis en cache ; un appel que Jev
+veut élaguer est redemandé à chaque compaction. Le cache tient 4096 appels, vit dans le
+processus du plugin, et n'est rien écrit sur disque.
+
+## Réglages
+
+Tous les réglages se donnent par variable d'environnement (`JEV_*`), ou dans la config
+du plugin. Le tableau suit le README de herrscher-jev-compactor. Les variables sont
+lues seulement quand `compactStack` nomme `jev`.
+
+### Requête, seuils et pins
+
+| Clé | Variable | Défaut | Rôle |
+|-----|----------|--------|------|
+| `api_key` | `TYPESAFE_API_KEY` | requis | Clé d'API TypeSafe. |
+| `model` | `JEV_MODEL` | `jev-latest` | Modèle Jev interrogé. |
+| `endpoint` | `JEV_ENDPOINT` | `https://api.typesafe.ai/v1/systemone` | URL System One, en https uniquement. |
+| `keep_threshold` | `JEV_KEEP_THRESHOLD` | `0.5` | Probabilité, de 0 à 1, à partir de laquelle un appel ou sa sortie reste. |
+| `keep_call_threshold` | `JEV_KEEP_CALL_THRESHOLD` | `keep_threshold` | Probabilité à partir de laquelle un appel reste. |
+| `keep_result_threshold` | `JEV_KEEP_RESULT_THRESHOLD` | `keep_threshold` | Probabilité à partir de laquelle la sortie complète reste. |
+| `rules` | `JEV_RULES` | aucune | Actions par outil, voir Règles par outil. |
+| `pin_inputs` | `JEV_PIN_INPUTS` | aucune | Sous-chaînes séparées par des virgules : un appel dont l'entrée en contient une reste toujours. |
+| `keep_errors` | `JEV_KEEP_ERRORS` | `false` | `true` garde la sortie d'un appel en échec, pour qu'un appel élagué garde son erreur. |
+| `include_empty_results` | `JEV_INCLUDE_EMPTY_RESULTS` | `false` | `true` juge aussi les appels dont le résultat est vide, y compris ceux encore en cours. À laisser désactivé sauf si ce sont ces appels qu'on veut réduire. |
+| `min_result_chars` | `JEV_MIN_RESULT_CHARS` | `0` | Les sorties plus courtes que ce nombre de caractères restent toujours. |
+| `preserve_recent` | `JEV_PRESERVE_RECENT` | `6` | Nombre de messages les plus récents dont les appels sont épinglés. |
+| `preserve_recent_tokens` | `JEV_PRESERVE_RECENT_TOKENS` | `0` | Budget de tokens des messages les plus récents dont les appels ne sont jamais élagués, `0` pour aucun. |
+| `preserve_turns` | `JEV_PRESERVE_TURNS` | `0` | Tout ce qui suit le N-ième dernier message utilisateur n'est jamais élagué, `0` pour aucun. |
+| `preserve_first` | `JEV_PRESERVE_FIRST` | `true` | `true` garde le premier message de l'historique, la demande initiale, jamais élagué ni abrégé. |
+
+### Élagage, réduction et budgets
+
+| Clé | Variable | Défaut | Rôle |
+|-----|----------|--------|------|
+| `truncate_head` | `JEV_TRUNCATE_HEAD` | `300` | Caractères gardés au début d'une sortie que Jev laisse partir, `0` pour aucun. |
+| `truncate_tail` | `JEV_TRUNCATE_TAIL` | `0` | Caractères gardés à la fin d'une sortie que Jev laisse partir. Demande un backend qui honore `KeepTail`, herrscher-claude-backend v0.14.0 ou plus. |
+| `max_pruned` | `JEV_MAX_PRUNED` | `0` | Nombre maximal d'appels qu'une compaction modifie, élagués ou tronqués, `0` pour aucune limite. |
+| `max_removed_share` | `JEV_MAX_REMOVED_SHARE` | `1` | Part maximale de l'historique, de plus de 0 à 1, qu'une compaction peut retirer, `1` pour aucune limite. Mesurée dans `reduction_unit`. Refusée quand `min_reduction` la dépasse, dans l'une ou l'autre unité. |
+| `min_reduction` | `JEV_MIN_REDUCTION` | `0.25` | Part de l'historique, de 0 à 1, dont la réduction arrête la pile. |
+| `reduction_unit` | `JEV_REDUCTION_UNIT` | `characters` | Unité de `min_reduction` : `characters`, ou `tokens` estimés. |
+| `on_short` | `JEV_ON_SHORT` | `keep` | `keep` laisse une réduction courte à l'étape suivante, `done` arrête la pile, `revert` laisse l'historique tel quel quand la réduction est courte. |
+| `dry_run` | `JEV_DRY_RUN` | `false` | `true` calcule ce que Jev élaguerait et ne change rien. |
+| `max_parallel` | `JEV_MAX_PARALLEL` | `4` | Requêtes envoyées à Jev en même temps, au moins `1`. |
+| `retries` | `JEV_RETRIES` | `0` | Renvois après une réponse `429` ou `5xx`, `10` au plus. |
+| `retry_backoff` | `JEV_RETRY_BACKOFF` | `1s` | Première attente avant un renvoi, doublée à chaque renvoi et plafonnée à 30 s. |
+| `max_requests` | `JEV_MAX_REQUESTS` | `0` | Requêtes au plus envoyées à Jev pour une compaction, renvois compris, `0` pour aucun plafond. |
+| `max_sent_tokens` | `JEV_MAX_SENT_TOKENS` | `0` | Tokens au plus envoyés à Jev pour une compaction, renvois compris et estimés, `0` pour aucun plafond. |
+| `timeout` | `JEV_TIMEOUT` | `2m0s` | Délai d'une requête, en durée Go. |
+| `incremental` | `JEV_INCREMENTAL` | `false` | `true` ne redemande pas à Jev les appels qu'il a déjà dit garder, tant que leur contenu et le but ne changent pas. Voir Appels déjà jugés. |
+| `decision_log` | `JEV_DECISION_LOG` | vide | Fichier JSONL où chaque décision sur un appel est ajoutée, voir Journal des décisions. Vide pour aucun. |
+
+### État et but
+
+| Clé | Variable | Défaut | Rôle |
+|-----|----------|--------|------|
+| `max_state_tokens` | `JEV_MAX_STATE_TOKENS` | `25000` | Budget de tokens de l'état, sous `max_request_tokens`. |
+| `max_request_tokens` | `JEV_MAX_REQUEST_TOKENS` | `30000` | Budget de tokens d'une requête. |
+| `state_input_runes` | `JEV_STATE_INPUT_RUNES` | `1000,200,60` | Trois niveaux de coupe des entrées d'outils dans l'état, du plus long au plus court : complet, court, ligne. |
+| `state_text_head` | `JEV_STATE_TEXT_HEAD` | `400` | Caractères gardés au début d'un long texte abrégé dans l'état, `0` pour aucun. |
+| `state_text_tail` | `JEV_STATE_TEXT_TAIL` | `150` | Caractères gardés à la fin d'un long texte abrégé dans l'état, `0` pour aucun. |
+| `state_context` | `JEV_STATE_CONTEXT` | texte intégré | Texte de contexte que lit Jev. Il remplace le texte intégré quand il est défini. |
+| `state_stages` | `JEV_STATE_STAGES` | toutes, dans l'ordre | Étapes de réduction permises, dans l'ordre, parmi `abridge_texts`, `collapse_messages`, `compact_calls`, `leave_out` et `merge_calls`. |
+| `goal_source` | `JEV_GOAL_SOURCE` | `auto` | `auto` prend l'instruction, puis les derniers prompts ; `prompts` prend toujours les derniers prompts ; `fixed` prend toujours `goal_text`. |
+| `goal_text` | `JEV_GOAL_TEXT` | aucun | Le but fixe, requis quand `goal_source` vaut `fixed`. |
+| `goal_prompts` | `JEV_GOAL_PROMPTS` | `3` | Nombre des derniers prompts utilisateur qui forment le but, au moins `1`. |
+| `goal_prompt_runes` | `JEV_GOAL_PROMPT_RUNES` | `500` | Caractères gardés de chaque prompt dans le but, au moins `1`. |
+
+Les jetons de `max_state_tokens` et `max_request_tokens` sont estimés comme décrit
+plus haut. La part de `min_reduction` est une fraction, et non un pourcentage : `0.25`
+vaut 25 %.
+
+## Santé et usage
+
+Le plugin répond à la sonde de santé de l'hôte (`Plugin.Probe`) sans construire d'étape
+vivante et sans compacter quoi que ce soit. La clé se lit d'abord dans la config du
+plugin, puis dans `TYPESAFE_API_KEY`, comme le fait la fabrique.
+
+- **Pas de clé** : `panne`, avec le remède d'ajouter `TYPESAFE_API_KEY` à
+  l'environnement du service, puis de le redémarrer.
+- **Clé présente** : une requête authentifiée vers l'endpoint, sans question ni
+  historique, donc Jev n'élague rien. Un `401` ou un `403` donne `panne` (identifiants
+  refusés), un `429` donne `dégradé` (limité), un délai ou un `5xx` donne `dégradé`
+  (injoignable), une erreur de connexion, une redirection ou un `404` donnent `panne`
+  (injoignable), et toute autre réponse donne `ok` avec la latence de la requête.
+
+La raison affichée pour un endpoint injoignable est une cause courte, comme `timeout`
+ou `http 503` ; la clé n'apparaît jamais dans un avis. Le mode profond ne change rien :
+la requête est la même, et elle ne pose aucune question à Jev.
+
+L'étape remplit ses statistiques dans le registre d'usage, à partir de
+herrscher-jev-compactor v0.3.0 : une compaction `jev` apparaît donc dans
+[`herrscher usage compaction`](/fr/guide/usage) et dans le groupe `compaction` de
+[`herrscher health`](/fr/guide/health).
 
 ## Voir aussi
 
 - [Compaction](/fr/guide/compaction) : le seuil, les commandes et la pile `compactStack`.
 - [Le modèle de plugins](/fr/plugins/model) : les catégories, les fabriques.
-- [Backend (Claude)](/fr/plugins/backend) : le backend qui déclare `HistoryEditor`.
+- [Backend (Claude)](/fr/plugins/backend) : le backend qui déclare `HistoryEditor`, et le réélagage exact.
 - [Les ports contracts](/fr/reference/ports) : `Compactor`, `HistoryEditor`, `Capabilities`.
+- [Variables d'environnement](/fr/reference/env) : la section Compaction (Jev).

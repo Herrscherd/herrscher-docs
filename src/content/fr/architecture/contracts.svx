@@ -37,7 +37,7 @@ depuis son `init()` avant qu'aucun token ni config runtime n'existe.
 | Catégorie | Bord | Ports | Plugin officiel |
 |-----------|------|-------|-----------------|
 | **Gateway** | canal (entrant) | `Gateway`, `ChannelReader`, `ChannelAdmin`, `Prober`, `MenuRouter`, `SessionControlReceiver`, `EventSink` / `RoutedEventSink` (gateways « smart »), `Foreground` (gateway qui possède le thread principal, ex. un TUI) | [herrscher-discord-gateway], `terminal` in-tree |
-| **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend] |
+| **Backend** | modèle (sortant) | `Backend` (+ `ChoiceAware`, `ChoiceInjector`) | [herrscher-claude-backend], [herrscher-pixellab-backend] |
 | **Memory** | recall / persistance | `Memory` (+ `Provisioner`, `CurationHook`) | [herrscher-obsidian-memory] |
 | **Orchestrator** | policy de conversation | `Orchestrator` | [herrscher-orchestrator] |
 | **Skills** | ce que l'agent sait qu'il peut faire | - (aucun port ; `SkillsFactory`, qui remet un `fs.FS` de playbooks `SKILL.md`) | [herrscher-superset-skills] |
@@ -45,6 +45,7 @@ depuis son `init()` avant qu'aucun token ni config runtime n'existe.
 
 [herrscher-discord-gateway]: https://github.com/Herrscherd/herrscher-discord-gateway
 [herrscher-claude-backend]: https://github.com/Herrscherd/herrscher-claude-backend
+[herrscher-pixellab-backend]: https://github.com/Herrscherd/herrscher-pixellab-backend
 [herrscher-obsidian-memory]: https://github.com/Herrscherd/herrscher-obsidian-memory
 [herrscher-orchestrator]: https://github.com/Herrscherd/herrscher-orchestrator
 [herrscher-superset-skills]: https://github.com/Herrscherd/herrscher-superset-skills

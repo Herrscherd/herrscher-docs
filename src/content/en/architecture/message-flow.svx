@@ -26,6 +26,16 @@ gateways can finalize their live acknowledgement.
 
 <Diagram name="message-flow" lang="en" />
 
+## Outgoing files
+
+A backend that writes files during a turn, a chart or an image for example, declares `FileProducer`. For each of its turns, the bridge creates a private directory (mode `0700`) under the daemon's state directory, `outbox/<session>/`, and passes its path to the backend (`Prompt.Outbox`). After the reply, the bridge takes the files the backend lists and checks them: each must be a regular file inside that directory, and must not exceed the limit. At most 10 files per turn are sent. A refused file is named in the reply by a notification, and its content is never logged.
+
+The limit is 25 MB by default. `outboundFileMaxMB` in `config.json` sets another one, in megabytes, up to 1024. The daemon first delivers the text of the reply, as a normal reply. The valid files then leave through the gateway's `SendFiles`, when it implements it, in a separate message with no reply target, since an event carries no message identifier to reply to. A gateway that does not implement `SendFiles` receives a notification that names the files, without their paths.
+
+Files leave in batches of at most 10 files and 9 MiB, the limits of a Discord message. The Discord gateway also refuses any file above 8 MiB and names it in its own message: a limit above 8 MB therefore only helps the other gateways. A batch that fails gives a notification that names only its own files, and the batches before and after it are sent anyway. A batch whose sending exceeds the timeout is reported as not sent, even if the gateway delivered it later. When the turn is cancelled, the batches not yet sent are named in a single notification.
+
+The turn's directory is removed once the reply is delivered, or once the turn ends without files. A directory left behind by a crash is purged after 24 hours: at daemon start for all sessions, and at the start of each turn for the session of that turn only, so a turn still running in another session is never removed. When the reply goes to a conversation other than the one that sent the turn, its files are not sent, and the reply names them in a notification, refused files included. A backend without `FileProducer` has no outbox, and its replies do not change.
+
 ## Smart vs plain gateway
 
 Gateways come in two flavours. The switch is whether they implement the optional

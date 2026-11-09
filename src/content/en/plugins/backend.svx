@@ -77,6 +77,22 @@ total cost.
 The bridge does **no** gateway I/O: it never reads a channel, posts, or reacts. It
 only talks to the backend.
 
+## History pruning: `HistoryEditor`
+
+The backend implements `contracts.HistoryEditor` and announces it through `Capabilities.HistoryEditor`, so that [Compactor (Jev)](/en/plugins/compactor) can prune tool calls without a summary. The transcript of a session is `<config>/projects/<project>/<session>.jsonl`, where `<config>` is `CLAUDE_CONFIG_DIR` from the session environment, else from the process environment, else `~/.claude`.
+
+A prune changes only `message.content`, and only on the lines of the conversation chain. `prune_result` keeps the first runes of a result (`KeepChars`) and the last ones (`KeepTail`), with a note that says how many runes were removed between them. A result made of blocks keeps its images and its other non-text blocks in place. No entry is added or removed, and no `uuid` or `parentUuid` moves, so the chain stays intact.
+
+Since v0.14.0, pruning is exact: it never makes the history grow, and running it again changes nothing. A result that already carries a herrscher note is pruned again without any fragment of that note: the head stops before the first note, the tail starts after the last one, and the count adds the runes cut now to those of the notes replaced. A call is rewritten only if its new content is shorter. When no call changes, the transcript is not rewritten and the `claude` process keeps running.
+
+v0.14.0 also honours `KeepTail` for `prune_result`, which makes the `truncate_tail` setting of Jev possible. `prune_call` refuses `KeepTail`.
+
+When a prune changes something, the live `claude` process is closed first, then the transcript is read again, so that no write `claude` makes while closing is lost. The next turn starts `claude` again with `--resume`, and so reads the pruned history.
+
+At most two backups stay next to a transcript: `<session>.jsonl.herrscher-bak` keeps the transcript from before the first prune and is never overwritten, and `<session>.jsonl.herrscher-bak.prev` keeps the one from before the last prune. Deleting both is safe once the pruned conversation is confirmed.
+
+The backups are hard links, so the transcript must sit on a filesystem that accepts them. On exFAT, vfat, or some FUSE and SMB mounts, the prune stops with `ErrTranscriptBackup` and the transcript stays as it was. If another writer changes the session during the prune (a `claude --resume` run in a terminal, for example), the prune stops with `ErrTranscriptChanged`, removes its temporary file, and leaves the transcript intact.
+
 ## Health and quota: `HealthProber` + `LimitReader`
 
 Two optional capabilities sit on the `Plugin` registry, without making the `Backend` port heavier:

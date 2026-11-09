@@ -44,7 +44,7 @@ becomes a no-op. See [The Gateway plugin](/en/plugins/gateway).
 | `Backend` | The model port: turns one inbound prompt into a reply via `Respond`, optionally emitting intermediate `BackendEvent`s; `Close` releases any persistent process. |
 | `ChoiceAware` | Implemented by backends that can pause on an interactive choice; after `Respond` the host asks the `PendingChoice` whether to attach a select menu. |
 | `ChoiceInjector` | Implemented by backends that can answer a pending choice out-of-band (a routed select-menu click), serialized with normal turns (`InjectChoice`). |
-| `HistoryEditor` | Optional capability of a live backend instance: `ReadHistory` reads the conversation the model sees on its next turn, `PruneHistory` prunes tool calls and their results in place (every edit or none). The host type-asserts for it, announced ahead of time by `Capabilities.HistoryEditor`. The `claude` backend implements it from v0.12.0. |
+| `HistoryEditor` | Optional capability of a live backend instance: `ReadHistory` reads the conversation the model sees on its next turn, `PruneHistory` prunes tool calls and their results in place (every edit or none). The host type-asserts for it, announced ahead of time by `Capabilities.HistoryEditor`. The `claude` backend implements it from v0.12.0, and honours `KeepTail` from v0.14.0. |
 
 See [The Backend plugin](/en/plugins/backend).
 
@@ -57,7 +57,7 @@ See [The Backend plugin](/en/plugins/backend).
 | `CompactRequest` | One compaction a stage is asked to run: the session, the trigger, the measured usage, the operator's instruction and `History`, the `HistoryEditor` the host hands plugin stages (nil when the backend declares none). |
 | `CompactResult` | What a stage reports: the tokens after, a `Note` for the operator, and `Done`, which stops the stack after this stage. |
 | `CompactStage` / `RunCompactStack` | One named stage of the stack, and the function that runs the stages in order until the first one that reports `Done` or fails. `backend` (`CompactStageBackend`) is the reserved name of the backend's own compaction. |
-| `History` / `HistoryEdit` / `PruneOutcome` | The conversation `ReadHistory` returns (messages, tool calls and results), one edit of one call (`PruneResult` or `PruneCall`), and the outcome of a prune (calls changed, runes before and after). |
+| `History` / `HistoryEdit` / `PruneOutcome` | The conversation `ReadHistory` returns (messages, tool calls and results), one edit of one call (`PruneResult`, which keeps `KeepChars` runes at the start and `KeepTail` at the end, or `PruneCall`), and the outcome of a prune (calls changed). |
 
 See [Compaction](/en/guide/compaction) and [Compactor (Jev)](/en/plugins/compactor).
 

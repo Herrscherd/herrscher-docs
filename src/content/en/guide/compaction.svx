@@ -122,7 +122,7 @@ the history only for a session whose backend declares
 `Capabilities.HistoryEditor`. The host then hands plugin stages a history editor
 that reads and prunes the conversation through the bridge; the `backend` stage
 never receives one. Today only the `claude` backend declares it, from
-herrscher-claude-backend **v0.12.0**. On another backend the stage gets no editor,
+herrscher-claude-backend **v0.12.0**, and honours `truncate_tail` from **v0.14.0**. On another backend the stage gets no editor,
 leaves the history as it is (its `no_history` note), and the backend compacts.
 
 **Bounded frames.** The bridge sends the history in frames of at most **128 KiB**,
@@ -146,6 +146,8 @@ cancelled.
 `Capabilities.HistoryEditor` while its running instance does not implement the
 port fails the stage, and the host writes one warning line to stderr the first
 time it happens.
+
+**See the effect.** `herrscher usage compaction` gives, over a period, the runs of each step and what they removed ([Usage and limits](/en/guide/usage)). The `compaction` group of [`herrscher health`](/en/guide/health) shows the outcome of each step's last compaction.
 
 ## See also
 

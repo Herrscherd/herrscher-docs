@@ -86,6 +86,7 @@ export const sections = [
 			{ slug: 'plugins/model', fr: 'Le modèle de plugins', en: 'The plugin model' },
 			{ slug: 'plugins/gateway', fr: 'Gateway (Discord)', en: 'Gateway (Discord)' },
 			{ slug: 'plugins/backend', fr: 'Backend (Claude)', en: 'Backend (Claude)' },
+			{ slug: 'plugins/pixellab', fr: 'Backend (PixelLab)', en: 'Backend (PixelLab)' },
 			{ slug: 'plugins/memory', fr: 'Memory (Obsidian)', en: 'Memory (Obsidian)' },
 			{ slug: 'plugins/orchestrator', fr: 'Orchestrator', en: 'Orchestrator' },
 			{ slug: 'plugins/compactor', fr: 'Compactor (Jev)', en: 'Compactor (Jev)' },

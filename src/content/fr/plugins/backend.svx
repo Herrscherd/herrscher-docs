@@ -81,6 +81,22 @@ porte le coût total.
 Le bridge ne fait **aucune** I/O de gateway : il ne lit jamais de canal, ne poste
 pas, ne réagit pas. Il parle seulement au backend.
 
+## Élagage de l'historique : `HistoryEditor`
+
+Le backend implémente `contracts.HistoryEditor` et l'annonce par `Capabilities.HistoryEditor`, pour que [Compactor (Jev)](/fr/plugins/compactor) élague les appels d'outils sans résumé. Le transcript d'une session est `<config>/projects/<projet>/<session>.jsonl`, où `<config>` est `CLAUDE_CONFIG_DIR` de l'environnement de la session, sinon celui du processus, sinon `~/.claude`.
+
+Un élagage ne modifie que `message.content`, et seulement sur les lignes de la chaîne de la conversation. `prune_result` garde les premières runes d'un résultat (`KeepChars`) et les dernières (`KeepTail`), avec une note qui dit combien de runes ont été retirées entre les deux. Un résultat fait de blocs garde ses images et ses autres blocs non textuels à leur place. Aucune entrée n'est ajoutée ni retirée, et aucun `uuid` ni `parentUuid` ne bouge, donc la chaîne reste intacte.
+
+Depuis la v0.14.0, l'élagage est exact : il ne fait jamais grossir l'historique, et le relancer ne change rien. Un résultat qui porte déjà une note de herrscher est élagué de nouveau sans aucun fragment de cette note : la tête s'arrête avant la première note, la queue commence après la dernière, et le compte additionne les runes coupées maintenant à celles des notes remplacées. Un appel n'est réécrit que si son nouveau contenu est plus court. Quand aucun appel ne change, le transcript n'est pas réécrit et le processus `claude` reste en marche.
+
+La v0.14.0 honore aussi `KeepTail` pour `prune_result`, ce qui rend possible le réglage `truncate_tail` de Jev. `prune_call` refuse `KeepTail`.
+
+Quand l'élagage change quelque chose, le processus `claude` vivant est fermé d'abord, puis le transcript est relu, pour qu'aucune écriture de `claude` pendant sa fermeture ne soit perdue. Le tour suivant relance `claude` avec `--resume`, et lit donc l'historique élagué.
+
+Deux sauvegardes au plus restent à côté d'un transcript : `<session>.jsonl.herrscher-bak` garde le transcript d'avant le premier élagage et n'est jamais écrasée, et `<session>.jsonl.herrscher-bak.prev` garde celui d'avant le dernier. Supprimer les deux est sans risque une fois la conversation élaguée validée.
+
+Les sauvegardes sont des liens durs : le transcript doit donc être sur un système de fichiers qui en accepte. Sur exFAT, vfat ou certains montages FUSE et SMB, l'élagage s'arrête avec `ErrTranscriptBackup` et le transcript reste tel quel. Si un autre écrivain modifie la session pendant l'élagage (un `claude --resume` lancé dans un terminal, par exemple), l'élagage s'arrête avec `ErrTranscriptChanged`, supprime son fichier intermédiaire et laisse le transcript intact.
+
 ## Santé et quota : `HealthProber` + `LimitReader`
 
 Deux capacités optionnelles s'ajoutent au registre `Plugin`, sans alourdir le port `Backend` :

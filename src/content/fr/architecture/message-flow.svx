@@ -26,6 +26,16 @@ pour que les gateways smart finalisent leur accusé de réception live.
 
 <Diagram name="message-flow" lang="fr" />
 
+## Les fichiers sortants
+
+Un backend qui écrit des fichiers pendant un tour, un graphique ou une image par exemple, déclare `FileProducer`. Pour chacun de ses tours, le bridge crée un répertoire privé (mode `0700`) sous le répertoire d'état du démon, `outbox/<session>/`, et en passe le chemin au backend (`Prompt.Outbox`). Après la réponse, le bridge prend les fichiers que le backend liste et les contrôle : chacun doit être un fichier régulier situé dans ce répertoire, et ne pas dépasser la limite. Au plus 10 fichiers par tour sont envoyés. Un fichier refusé est nommé dans la réponse par une notification, et son contenu n'est jamais journalisé.
+
+La limite est de 25 Mo par défaut. `outboundFileMaxMB` dans `config.json` en fixe une autre, en mégaoctets, jusqu'à 1024. Le démon livre d'abord le texte de la réponse, comme une réponse normale. Les fichiers valides partent ensuite par `SendFiles` de la passerelle, quand elle l'implémente, dans un message séparé sans cible de réponse, car un événement ne porte pas d'identifiant de message auquel répondre. Une passerelle qui n'implémente pas `SendFiles` reçoit une notification qui nomme les fichiers, sans leurs chemins.
+
+Les fichiers partent par lots d'au plus 10 fichiers et 9 MiB, les limites d'un message Discord. La passerelle Discord refuse aussi tout fichier au-delà de 8 MiB et le nomme dans son propre message : une limite au-dessus de 8 Mo n'aide donc que les autres passerelles. Un lot en échec donne une notification qui ne nomme que ses propres fichiers, et les lots avant et après sont envoyés quand même. Un lot dont l'envoi dépasse le délai est signalé comme non envoyé, même si la passerelle l'a livré plus tard. Quand le tour est annulé, les lots pas encore envoyés sont nommés dans une seule notification.
+
+Le répertoire du tour est supprimé une fois la réponse livrée, ou une fois le tour terminé sans fichier. Un répertoire laissé par un plantage est purgé au-delà de 24 heures : au démarrage du démon pour toutes les sessions, et au début de chaque tour pour le seul répertoire de la session de ce tour, si bien qu'un tour encore en cours dans une autre session n'est jamais supprimé. Quand la réponse va vers une autre conversation que celle qui a envoyé le tour, ses fichiers ne sont pas envoyés, et la réponse les nomme dans une notification, fichiers refusés compris. Un backend sans `FileProducer` n'a pas d'outbox, et ses réponses ne changent pas.
+
 ## Gateway smart vs plain
 
 Les gateways viennent en deux saveurs. La bascule est l'implémentation (ou non)
