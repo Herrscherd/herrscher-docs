@@ -81,6 +81,15 @@ porte le coût total.
 Le bridge ne fait **aucune** I/O de gateway : il ne lit jamais de canal, ne poste
 pas, ne réagit pas. Il parle seulement au backend.
 
+## Santé et quota : `HealthProber` + `LimitReader`
+
+Deux capacités optionnelles s'ajoutent au registre `Plugin`, sans alourdir le port `Backend` :
+
+- **`Probe`** (type `HealthProber`, `func(ctx, ProbeAccess) ProbeReport`) : implémenté par tout plugin qui veut apparaître dans `herrscher health`. `ProbeAccess` donne l'accès à l'environnement, au compte et à la config du plugin, et un drapeau `Deep` qui demande un appel réel (`--deep`). Le `ProbeReport` porte un `HealthState` : `ok`, `degraded`, `down` ou `off`. `off` ne fait jamais échouer la santé.
+- **`Limits`** (type `LimitReader`, `func(ctx, ProbeAccess) ([]Limit, error)`) : réservé aux backends. Chaque `Limit` décrit une fenêtre de quota (`LimitWindow` : cinq heures, hebdomadaire ou mensuelle) : la part déjà consommée (`UsedPercent`, de 0 à 100), l'instant de reprise (`ResetsAt`, nul si le vendeur n'en donne pas), la durée de la fenêtre (`Span`, pour placer le marqueur d'allure) et un `Scope` vide pour tout le compte, ou le nom d'une famille de modèles donné par le vendeur. Un backend qui ne sait pas lire ses limites renvoie `ErrLimitsUnavailable` ; herrscher affiche alors « non disponible » et n'invente aucune valeur.
+
+Un backend qui n'implémente pas `Limits` affiche ses fenêtres comme « non disponible ». Une lecture qui échoue n'est jamais lue comme un quota épuisé. Les lectures de quota sont mises en cache côté host ([Utilisation et limites](/fr/guide/usage)).
+
 ## Config `cmd` / `model`
 
 Le backend Claude lit les clés `cmd` et `model` de sa `PluginConfig`, remplie par

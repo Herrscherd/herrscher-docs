@@ -1,0 +1,83 @@
+# Santé
+
+`herrscher health` donne l'état du démon en une commande : le cœur, les passerelles, les backends, la compaction, la mémoire et les pools de clés. Il lit le démon en cours d'exécution, sans le modifier.
+
+```bash
+herrscher health                 # rapport complet
+herrscher health claude          # un seul service
+herrscher health --deep          # sondes profondes (un appel réel aux backends)
+herrscher health --watch         # rafraîchit toutes les 15 secondes
+herrscher health --json          # sortie structurée
+herrscher health --quiet         # pas de sortie, le code de retour seul
+```
+
+## Groupes et états
+
+Le rapport range chaque contrôle dans un groupe :
+
+| Groupe | Libellé affiché | Ce qu'il couvre |
+|--------|-----------------|-----------------|
+| `core` | `cœur` | Le démon lui-même (uptime, PID, socket de commande) et le proxy de clés (adresse d'écoute, nombre de fournisseurs). |
+| `gateways` | `passerelles` | Les passerelles connectées (Discord, Neublox et les autres). |
+| `backends` | `backends` | Chaque backend de session (Claude, Codex, Cursor) pour chaque compte, le compte natif compris. |
+| `compaction` | `compaction` | Les étapes de compaction configurées (voir [Compaction](/fr/guide/compaction)). |
+| `memory` | `mémoire` | Les plugins de mémoire de l'instance. |
+| `keys` | `clés` | Les pools de clés du proxy, un par fournisseur (voir [Comptes et proxy de clés](/fr/guide/accounts)). |
+
+Chaque contrôle porte un état :
+
+| État | Sens |
+|------|------|
+| `ok` | Le service répond et rien n'est anormal. |
+| `dégradé` | Le service tourne, mais avec une anomalie (une clé en refroidissement, une sonde en échec récent, par exemple). |
+| `panne` | Le service ne répond pas, ou sa sonde échoue. |
+| `déconnecté` | Le service n'est pas configuré ou pas connecté. Ce n'est pas un échec. |
+
+Un état `déconnecté` ne fait jamais échouer le contrôle de santé : une passerelle que vous n'utilisez pas ne dégrade pas le rapport.
+
+## Codes de retour
+
+| Code | Quand |
+|------|-------|
+| `0` | Tous les contrôles actifs sont `ok`. |
+| `2` | Au moins un contrôle est `dégradé`, aucun n'est en `panne`. |
+| `1` | Au moins un contrôle est en `panne`, ou le démon ne répond pas. |
+
+Avec `--watch`, le rapport se rafraîchit en boucle et le code de retour n'est pas utilisé : la commande s'arrête seulement avec `ctrl-c`. Pendant que le démon est injoignable, la boucle continue d'interroger et l'indique à chaque tour.
+
+`--quiet` supprime le rapport mais garde le message d'erreur du démon injoignable, qui reste écrit sur la sortie d'erreur. Le code de retour est donc le même qu'en mode normal.
+
+Un nom de service inconnu est refusé avec le message `health: service <nom> inconnu`. Un service se désigne par le nom du plugin (`claude`), ou par le plugin et le compte (`claude:travail`). Un nom de groupe n'est pas un service.
+
+## Vue détaillée
+
+`herrscher health <service>` affiche la vue détaillée d'un seul contrôle : son état, sa cause et le geste à faire. Quand un contrôle est en `panne` ou `dégradé`, le résumé du rapport complet se termine par `détail : herrscher health <service>`, qui nomme le premier contrôle le plus grave.
+
+Les faits affichés dépendent du contrôle. Le proxy de clés indique son adresse d'écoute et son nombre de fournisseurs. Chaque pool de clés indique ses clés utilisables sur le total, le dernier code de statut reçu et la durée de refroidissement restante.
+
+## Sondes profondes
+
+Le démon lance les sondes à chaque demande, en parallèle. Par défaut, elles restent légères : aucun appel réel n'est envoyé aux fournisseurs. `--deep` demande à chaque backend qui fournit une sonde un vrai petit appel au fournisseur. Les autres vérifient seulement la connexion du compte. Cela consomme un peu de quota et prend plus de temps : chaque sonde est bornée à 30 secondes avec `--deep`, à 5 secondes sans.
+
+## Dans le TUI
+
+Dans le TUI, `/health` ouvre le panneau de santé. Les touches sont les suivantes :
+
+| Touche | Action |
+|--------|--------|
+| `r` | Rafraîchit le rapport. |
+| `d` | Lance une sonde profonde (équivalent de `--deep`). |
+| `enter` | Bascule entre le tableau et la vue détaillée des contrôles en `panne` ou `dégradés`. |
+| `esc` | Ferme le panneau. |
+
+La barre d'état affiche aussi un indicateur de santé, en permanence, pour repérer une panne sans ouvrir le panneau.
+
+## Quand le démon ne répond pas
+
+Si le démon n'est pas lancé ou que son socket de commande est absent, `herrscher health` affiche « aucun démon herrscher n'écoute sur <socket>, démarrez-le avec `herrscher serve` » et sort avec le code `1`. C'est le cas à traiter en premier : lancez `herrscher serve` ou regardez le service système (voir [Service système](/fr/guide/service)).
+
+## Voir aussi
+
+- [Référence CLI](/fr/guide/cli) : la liste complète des flags de `health`.
+- [Utilisation et limites](/fr/guide/usage) : le quota et le coût, qui se lisent aussi depuis le démon.
+- [Comptes et proxy de clés](/fr/guide/accounts) : les pools de clés affichés dans le groupe `keys`.

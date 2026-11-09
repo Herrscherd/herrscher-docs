@@ -70,8 +70,9 @@ Le service scaffolde `~/.config/herrscher/config.json` (voir [Service système](
 | `compactAt` | Le seuil de compaction automatique, en pourcentage de la fenêtre de contexte (défaut `92`, `0` la désactive). Voir [Compaction](/fr/guide/compaction). |
 | `contextLimits` | Une table nom de vendor → fenêtre en tokens, par exemple `{"codex": 400000}`. |
 | `compactStack` | Les étapes de compaction, dans l'ordre (défaut `["backend"]`). `backend` est la compaction propre de la session, tout autre nom le kind d'un plugin `compactor`, par exemple `["jev", "backend"]`. Nommer `jev` rend `TYPESAFE_API_KEY` obligatoire au démarrage de `herrscher serve`. |
+| `accounts.fallback` | Booléen, `false` par défaut. `true` active la bascule de compte à la création d'une session quand le compte prévu est épuisé. Voir [Comptes et proxy de clés](/fr/guide/accounts). |
 
-Chacun est surchargeable par le flag CLI ou la variable d'environnement correspondante, selon la chaîne de précédence ci-dessus. Par exemple `healthAddr` cède à `serve --health-addr`, et `home` est défini au runtime par la commande gateway `/set home`.
+Sauf `accounts.fallback`, qui ne se règle que dans le fichier, chacun est surchargeable par le flag CLI ou la variable d'environnement correspondante, selon la chaîne de précédence ci-dessus. Par exemple `healthAddr` cède à `serve --health-addr`, et `home` est défini au runtime par la commande gateway `/set home`.
 
 ## Secrets vs config
 

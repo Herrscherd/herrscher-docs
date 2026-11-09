@@ -77,6 +77,15 @@ total cost.
 The bridge does **no** gateway I/O: it never reads a channel, posts, or reacts. It
 only talks to the backend.
 
+## Health and quota: `HealthProber` + `LimitReader`
+
+Two optional capabilities sit on the `Plugin` registry, without making the `Backend` port heavier:
+
+- **`Probe`** (type `HealthProber`, `func(ctx, ProbeAccess) ProbeReport`): implemented by any plugin that wants to appear in `herrscher health`. `ProbeAccess` gives access to the plugin's environment, account and config, and a `Deep` flag that asks for a real call (`--deep`). The `ProbeReport` carries a `HealthState`: `ok`, `degraded`, `down` or `off`. `off` never fails the health check.
+- **`Limits`** (type `LimitReader`, `func(ctx, ProbeAccess) ([]Limit, error)`): reserved for backends. Each `Limit` describes one quota window (`LimitWindow`: five hours, weekly or monthly): the share already used (`UsedPercent`, from 0 to 100), the reset instant (`ResetsAt`, zero when the vendor gives none), the window length (`Span`, to place the pace marker) and a `Scope` that is empty for the whole account, or the name of a model family the vendor gives. A backend that cannot read its limits returns `ErrLimitsUnavailable`; herrscher then shows "unavailable" and invents no value.
+
+A backend that does not implement `Limits` shows its windows as "unavailable". A failed read is never read as an exhausted quota. Quota reads are cached on the host side ([Usage and limits](/en/guide/usage)).
+
 ## Config `cmd` / `model`
 
 The Claude backend reads the `cmd` and `model` keys from its `PluginConfig`,

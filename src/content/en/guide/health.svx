@@ -1,0 +1,83 @@
+# Health
+
+`herrscher health` gives the daemon's state in one command: the core, the gateways, the backends, compaction, memory and the key pools. It reads the running daemon without changing it.
+
+```bash
+herrscher health                 # full report
+herrscher health claude          # one service only
+herrscher health --deep          # deep probes (a real call to the backends)
+herrscher health --watch         # refreshes every 15 seconds
+herrscher health --json          # structured output
+herrscher health --quiet         # no output, the exit code only
+```
+
+## Groups and states
+
+The report files each check under a group:
+
+| Group | Label shown | What it covers |
+|-------|-------------|----------------|
+| `core` | `core` | The daemon itself (uptime, PID, command socket) and the key proxy (listen address, number of providers). |
+| `gateways` | `gateways` | The connected gateways (Discord, Neublox and the others). |
+| `backends` | `backends` | Every session backend (Claude, Codex, Cursor) for every account, the native one included. |
+| `compaction` | `compaction` | The configured compaction steps (see [Compaction](/en/guide/compaction)). |
+| `memory` | `memory` | The memory plugins of the instance. |
+| `keys` | `keys` | The key pools of the proxy, one per provider (see [Accounts and the key proxy](/en/guide/accounts)). |
+
+Each check carries a state:
+
+| State | Meaning |
+|-------|---------|
+| `ok` | The service answers and nothing is abnormal. |
+| `degraded` | The service runs, with an anomaly (a key cooling down, a probe that failed recently, for instance). |
+| `down` | The service does not answer, or its probe fails. |
+| `off` | The service is not set up or not logged in. It is not a failure. |
+
+An `off` state never fails the health check: a gateway you do not use does not degrade the report.
+
+## Exit codes
+
+| Code | When |
+|------|------|
+| `0` | Every active check is `ok`. |
+| `2` | At least one check is `degraded`, none is `down`. |
+| `1` | At least one check is `down`, or the daemon does not answer. |
+
+With `--watch`, the report refreshes in a loop and the exit code is not used: the command stops only with `ctrl-c`. While the daemon is unreachable, the loop keeps polling and says so on each round.
+
+`--quiet` suppresses the report but keeps the unreachable daemon error, which is still written on the error output. The exit code is therefore the same as in normal mode.
+
+An unknown service name is refused with `health: unknown service <name>`. A service is named by its plugin (`claude`), or by its plugin and account (`claude:work`). A group name is not a service.
+
+## Detail view
+
+`herrscher health <service>` shows the detail view of one check: its state, its cause and the action to take. When a check is `down` or `degraded`, the summary of the full report ends with `details: herrscher health <service>`, naming the first of the worst checks.
+
+The facts shown depend on the check. The key proxy gives its listen address and its number of providers. Each key pool gives its usable keys over the total, the last status code received and the remaining cooldown.
+
+## Deep probes
+
+The daemon runs the probes on each request, concurrently. By default they stay light: no real call reaches a provider. `--deep` asks every backend that offers a probe for a real small call to the provider. The others only check the account login. This uses a little quota and takes longer: each probe is bounded to 30 seconds with `--deep`, to 5 seconds without.
+
+## In the TUI
+
+In the TUI, `/health` opens the health panel. The keys are:
+
+| Key | Action |
+|-----|--------|
+| `r` | Refreshes the report. |
+| `d` | Runs a deep probe (the equivalent of `--deep`). |
+| `enter` | Switches between the table and the detail view of the `down` or `degraded` checks. |
+| `esc` | Closes the panel. |
+
+The status bar also shows a health indicator at all times, so you can spot a failure without opening the panel.
+
+## When the daemon does not answer
+
+If the daemon is not running or its command socket is missing, `herrscher health` shows "no herrscher daemon listens on <socket>, start it with `herrscher serve`" and exits with code `1`. Handle this first: start `herrscher serve` or check the system service (see [System service](/en/guide/service)).
+
+## See also
+
+- [CLI reference](/en/guide/cli): the full list of `health` flags.
+- [Usage and limits](/en/guide/usage): quota and cost, also read from the daemon.
+- [Accounts and the key proxy](/en/guide/accounts): the key pools shown in the `keys` group.

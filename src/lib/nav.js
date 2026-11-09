@@ -107,6 +107,8 @@ export const sections = [
 			{ slug: 'guide/budgets', fr: 'Plafonds de budget', en: 'Budget caps' },
 			{ slug: 'guide/compaction', fr: 'Compaction', en: 'Compaction' },
 			{ slug: 'guide/service', fr: 'Service système', en: 'System service' },
+			{ slug: 'guide/health', fr: 'Santé', en: 'Health' },
+			{ slug: 'guide/usage', fr: 'Utilisation et limites', en: 'Usage and limits' },
 			{ slug: 'guide/layout', fr: 'Layout & wiring', en: 'Layout & wiring' }
 		]
 	},
