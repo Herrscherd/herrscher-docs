@@ -1,0 +1,96 @@
+# Utilisation et limites
+
+`herrscher usage` répond à trois questions : combien de quota reste-t-il sur chaque compte, combien ont coûté les tours passés par herrscher, et combien de jetons ont été consommés. Les trois vues lisent le démon en cours d'exécution.
+
+```bash
+herrscher usage                              # limites, la vue par défaut
+herrscher usage limits --account claude:pro  # limites d'un seul compte
+herrscher usage cost --range 30d             # coût sur 30 jours
+herrscher usage tokens --range 24h --json    # jetons sur 24 heures, en JSON
+```
+
+## Les trois vues
+
+| Vue | Ce qu'elle montre |
+|-----|-------------------|
+| `limits` (défaut) | Le quota restant de chaque fenêtre, par compte, avec la reprise et l'allure. |
+| `cost` | Le coût des tours, par compte et par jour, sur la période choisie. |
+| `tokens` | Les jetons entrants et sortants des tours, sur la même période. |
+
+Les options se combinent :
+
+| Option | Effet |
+|--------|-------|
+| `--range 24h \| 7d \| 30d \| 90d` | Période de `cost` et `tokens`. Défaut : `7d`. Une autre valeur est refusée. |
+| `--account <vendor>:<nom>` | Ne montre qu'un compte. `native` désigne la connexion propre du vendeur, sans profil. |
+| `--json` | Sortie structurée, pour un script. |
+
+Une vue inconnue, une option inconnue ou une valeur vide est refusée avec un message d'erreur.
+
+## Vue `limits`
+
+Chaque ligne donne un compte et une fenêtre de quota :
+
+| Colonne | Sens |
+|---------|------|
+| `COMPTE` | Le vendeur et le profil, par exemple `claude:pro` ou `claude:native`. |
+| `FENÊTRE` | La fenêtre : `5 h`, `hebdo` ou `mensuel`. |
+| `RESTANT` | Le pourcentage de quota encore disponible dans la fenêtre. |
+| `REPRISE` | L'instant où la fenêtre se réinitialise. `imminent` si c'est très proche. |
+
+Un compte peut aussi afficher :
+
+- `épuisé` : la fenêtre est à 0 % restant.
+- `non disponible` : le backend ne fournit pas de limites pour ce compte.
+- `lecture en échec` : la lecture a échoué. Ce n'est pas la preuve que le quota est épuisé.
+
+### Marqueur d'allure
+
+Une flèche indique si le compte consomme plus vite ou moins vite que son allure régulière dans la fenêtre :
+
+- `↗ N %` : le compte va plus vite que l'allure, de N points.
+- `↘ N %` : le compte va moins vite que l'allure, de N points.
+
+Le marqueur n'apparaît que si toutes les conditions suivantes sont réunies : la fenêtre concerne le compte entier (et non un modèle précis), elle n'est pas épuisée, l'écart est d'au moins 10 points, et la période observée est assez longue pour que la pente ait un sens. Sans ces conditions, la ligne n'affiche pas de marqueur, plutôt qu'une estimation fragile.
+
+## Vue `cost`
+
+Le coût est une estimation au tarif API. herrscher n'applique aucun tarif de son côté : le total reprend le coût que le backend déclare pour chaque tour. L'abonnement n'est pas facturé au tour, donc ce chiffre n'est pas une dépense réelle sur un abonnement.
+
+Le registre ne compte que les tours passés par herrscher. Une conversation lancée directement dans la CLI du fournisseur n'y figure pas.
+
+## Vue `tokens`
+
+Les jetons sont additionnés par tour et par compte, sur la période. Comme pour le coût, seuls les tours passés par herrscher sont comptés.
+
+## Le registre
+
+Chaque tour écrit une ligne dans le registre d'usage, un fichier par jour sous le dossier d'état de l'instance (les droits sont `0600`). Le registre garde 120 jours. Chaque jour est plafonné à 64 MiB : au-delà, les tours suivants ne sont plus enregistrés, et la vue le signale, pour ne pas afficher un total qui semble complet alors qu'il ne l'est pas.
+
+## Plusieurs comptes d'un même vendeur
+
+Quand plusieurs comptes existent pour un vendeur (voir [Comptes et proxy de clés](/fr/guide/accounts)), `usage limits` les liste tous, sur une ligne par fenêtre. `--account` restreint la vue à un seul.
+
+## Ce qui manque encore
+
+Les limites ne viennent que des backends qui savent les lire. herrscher fournit le port et la vue, mais un backend qui ne l'implémente pas affiche `non disponible`, sans valeur inventée.
+
+Pour Claude, ce document ne confirme pas quelles fenêtres l'API renvoie réellement : la fenêtre de cinq heures est un libellé de l'affichage, et son existence côté fournisseur reste à vérifier sur le backend installé. Si votre compte n'affiche qu'une partie des fenêtres, c'est la réponse du fournisseur qui en décide, pas herrscher.
+
+## Dans le TUI
+
+Dans le TUI, `/usage` ouvre le panneau d'utilisation, avec quatre onglets : `Session`, `Coût`, `Jetons` et `Limites`. La vue `Session` reprend le coût, les jetons et le contexte de la session en cours. Les touches sont les suivantes :
+
+| Touche | Action |
+|--------|--------|
+| `tab` | Passe à l'onglet suivant. |
+| `←` `→` | Change la période (`cost`, `tokens`). |
+| `a` | Change le compte affiché. |
+| `r` | Rafraîchit les données. |
+| `esc` | Ferme le panneau. |
+
+## Voir aussi
+
+- [Santé](/fr/guide/health) : l'état des backends et des pools de clés.
+- [Comptes et proxy de clés](/fr/guide/accounts) : les profils, et la bascule de compte quand un quota est épuisé.
+- [Référence CLI](/fr/guide/cli) : la liste complète des options de `usage`.

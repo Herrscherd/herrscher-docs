@@ -30,7 +30,29 @@ La sélection suit un ordre strict : le compte choisi pour la session, puis celu
 
 Un agent peut fixer son compte dans son dossier (fichier `account`), utilisé par défaut pour ses sessions.
 
-Le changement prend effet au prochain lancement de la session : le bridge en cours garde l'ancien compte jusqu'à ce relancement, et Herrscher l'indique dans sa réponse. Si la session a déjà une conversation sous un autre compte, le changement est refusé, avec un message : soit vous relancez la commande avec `fresh` (au prochain lancement, la conversation précédente n'est plus reprise et une nouvelle s'ouvre sous le nouveau compte), soit vous annulez. Herrscher ne change jamais de compte sans que vous le demandiez.
+Le changement prend effet au prochain lancement de la session : le bridge en cours garde l'ancien compte jusqu'à ce relancement, et Herrscher l'indique dans sa réponse. Si la session a déjà une conversation sous un autre compte, le changement est refusé, avec un message : soit vous relancez la commande avec `fresh` (au prochain lancement, la conversation précédente n'est plus reprise et une nouvelle s'ouvre sous le nouveau compte), soit vous annulez. Hors bascule à l'épuisement (section suivante, désactivée par défaut), Herrscher ne change jamais de compte sans que vous le demandiez.
+
+## Bascule de compte à l'épuisement
+
+Quand `accounts.fallback` vaut `true` dans `config.json`, Herrscher vérifie le quota avant de créer une nouvelle session. Ce réglage est désactivé par défaut.
+
+```json
+{
+  "accounts": { "fallback": true }
+}
+```
+
+La règle, appliquée uniquement à la création d'une session :
+
+1. Le compte prévu est celui de la session demandée : le défaut du vendeur, ou le compte de l'agent. Un compte passé explicitement à la création (`--account`) n'est jamais remplacé.
+2. Si le compte prévu a une fenêtre à l'échelle du compte entier à 0 % restant, et que le quota de ce compte est lu, Herrscher cherche le premier autre compte du même vendeur qui a encore du quota. Les comptes sont examinés dans l'ordre où ils sont lus, le défaut en premier.
+3. Si un remplaçant est trouvé et qu'il peut recevoir la session, la nouvelle session démarre sur ce remplaçant, et un avis est publié dans le salon de la session : `account.fallback`, avec le compte d'origine et le compte repris.
+4. Si tous les autres comptes du vendeur sont lus et épuisés, la session démarre sur le compte prévu et un avis `account.no_quota` est publié dans le salon, sans changer de compte.
+5. Si le remplaçant trouvé ne peut pas recevoir la session (par exemple un hôte distant ou un compte refusé par le backend), le compte prévu est gardé, sans avis.
+
+La bascule ne s'applique jamais à un compte passé avec `--account`, à une session sur un hôte distant, ni à un backend distant. Une lecture de quota qui échoue, dépasse le délai de 5 secondes, ou qui n'a pas de fenêtre à l'échelle du compte n'est jamais une preuve d'épuisement : le compte prévu est gardé.
+
+La bascule ne touche jamais une session déjà créée : une conversation en cours garde son compte, et `/account` ou `session set-account` restent les moyens de la changer. Les lectures de quota sont mises en cache (voir [Utilisation et limites](/fr/guide/usage)), donc la décision repose sur des valeurs récentes, sans appel réseau à chaque création.
 
 ## Proxy de clés
 
@@ -55,7 +77,7 @@ Un profil `codex` passe par le proxy grâce à `CODEX_HOME`, qui pointe vers le 
 
 ## Limites
 
-- Aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre compte (`/account`).
+- Sans `accounts.fallback`, aucune bascule automatique entre abonnements claude.ai ou ChatGPT. Quand un abonnement atteint sa limite, l'erreur remonte et c'est à vous de choisir un autre compte (`/account`). Avec l'option activée, la bascule ne joue qu'à la création d'une session, voir la section « Bascule de compte à l'épuisement » plus haut.
 - Les cooldowns et le journal du proxy sont propres au processus bridge de chaque session.
 - Le jeton éphémère d'un spawn reste valide pendant toute la vie du backend de la session, et non pendant celle du processus enfant. Le contrat backend ne prévoit aucun signal de fin de processus enfant, et, côté herrscher, l'environnement de l'enfant est figé à la construction du backend : le jeton n'est donc révoqué qu'à la fermeture de ce backend. Une révocation par processus enfant demande une évolution du contrat et des backends (limitation connue).
 - Les requêtes bufferisées se partagent un budget de 256 MiB par processus de proxy. Au-delà, le proxy répond `503` avec `Retry-After: 1`.

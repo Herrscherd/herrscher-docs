@@ -1,0 +1,96 @@
+# Usage and limits
+
+`herrscher usage` answers three questions: how much quota is left on each account, what the turns run through herrscher have cost, and how many tokens they used. All three views read the running daemon.
+
+```bash
+herrscher usage                              # limits, the default view
+herrscher usage limits --account claude:pro  # limits of one account
+herrscher usage cost --range 30d             # cost over 30 days
+herrscher usage tokens --range 24h --json    # tokens over 24 hours, as JSON
+```
+
+## The three views
+
+| View | What it shows |
+|------|---------------|
+| `limits` (default) | The remaining quota of each window, per account, with the reset and the pace. |
+| `cost` | The cost of the turns, per account and per day, over the chosen period. |
+| `tokens` | The input and output tokens of the turns, over the same period. |
+
+The options combine:
+
+| Option | Effect |
+|--------|--------|
+| `--range 24h \| 7d \| 30d \| 90d` | Period of `cost` and `tokens`. Default: `7d`. Any other value is refused. |
+| `--account <vendor>:<name>` | Shows one account only. `native` is the vendor's own login, without a profile. |
+| `--json` | Structured output, for a script. |
+
+An unknown view, an unknown option or an empty value is refused with an error message.
+
+## The `limits` view
+
+Each row gives an account and a quota window:
+
+| Column | Meaning |
+|--------|---------|
+| `COMPTE` (account) | The vendor and the profile, for example `claude:pro` or `claude:native`. |
+| `FENÊTRE` (window) | The window: `5 h`, `hebdo` (weekly) or `mensuel` (monthly). |
+| `RESTANT` (remaining) | The percentage of quota still available in the window. |
+| `REPRISE` (reset) | When the window resets. `imminent` when it is very close. |
+
+An account can also show:
+
+- `épuisé` (exhausted): the window is at 0% remaining.
+- `non disponible` (unavailable): the backend does not provide limits for this account.
+- `lecture en échec` (read failed): the read failed. This is not proof that the quota is exhausted.
+
+### Pace marker
+
+An arrow shows whether the account uses its quota faster or slower than its steady pace within the window:
+
+- `↗ N %`: the account goes faster than the pace, by N points.
+- `↘ N %`: the account goes slower than the pace, by N points.
+
+The marker appears only when all of the following hold: the window covers the whole account (not one specific model), it is not exhausted, the gap is at least 10 points, and the observed period is long enough for the slope to mean something. Otherwise the row shows no marker, rather than a fragile estimate.
+
+## The `cost` view
+
+The cost is an estimate at API rates. herrscher applies no rate of its own: the total uses the cost the backend reports for each turn. A subscription is not billed per turn, so this figure is not an actual spend on a subscription.
+
+The ledger only counts turns run through herrscher. A conversation started directly in the vendor's CLI does not appear in it.
+
+## The `tokens` view
+
+Tokens are summed per turn and per account, over the period. As with cost, only turns run through herrscher are counted.
+
+## The ledger
+
+Each turn writes a line in the usage ledger, one file per day under the instance's state directory (the permissions are `0600`). The ledger keeps 120 days. Each day is capped at 64 MiB: beyond it, later turns are not recorded, and the view says so, so a total never looks complete when it is not.
+
+## Several accounts of one vendor
+
+When several accounts exist for a vendor (see [Accounts and the key proxy](/en/guide/accounts)), `usage limits` lists all of them, one row per window. `--account` narrows the view to one.
+
+## What is still missing
+
+Limits come only from backends that can read them. herrscher provides the port and the view, but a backend that does not implement it shows `non disponible`, with no invented value.
+
+For Claude, this document does not confirm which windows the API actually returns: the five-hour window is a label in the display, and whether the provider exposes it has to be checked on the installed backend. If your account shows only some of the windows, the provider's response decides, not herrscher.
+
+## In the TUI
+
+In the TUI, `/usage` opens the usage panel, with four tabs: `Session`, `Coût`, `Jetons` and `Limites`, the labels shown in the TUI's French locale. The `Session` tab shows the cost, the tokens and the context of the current session. The keys are:
+
+| Key | Action |
+|-----|--------|
+| `tab` | Moves to the next tab. |
+| `←` `→` | Changes the period (`cost`, `tokens`). |
+| `a` | Changes the displayed account. |
+| `r` | Refreshes the data. |
+| `esc` | Closes the panel. |
+
+## See also
+
+- [Health](/en/guide/health): the state of the backends and key pools.
+- [Accounts and the key proxy](/en/guide/accounts): the profiles, and the account switch when a quota is exhausted.
+- [CLI reference](/en/guide/cli): the full list of `usage` options.

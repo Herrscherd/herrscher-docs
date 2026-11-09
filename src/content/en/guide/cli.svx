@@ -13,6 +13,8 @@
 | `host <add\|list\|check\|provision\|rm> [flags]` | Manage the machines a session can run on. |
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Answer, and pre-decide, what a session's tool calls may do. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Manage the daemon as a native OS service. |
+| `health [service] [--deep] [--watch] [--json] [--quiet]` | The daemon's state, by group and service, with an exit code ([Health](/en/guide/health)). |
+| `usage [limits\|cost\|tokens] [--range] [--account] [--json]` | The remaining quota, the cost and the tokens per account ([Usage and limits](/en/guide/usage)). |
 
 The host **self-management verbs** (`init`, `plugin`, `update`, `install`) compose and maintain the compiled-in plugin set. They do not run the runtime; they edit `plugins.go` and rebuild. They are documented separately on [Managing plugins](/en/guide/managing-plugins).
 
@@ -220,6 +222,31 @@ installs the binary and smoke-tests it. `provision` is the same step on its own,
 what you run after upgrading this daemon, since a session refuses to start on a host whose
 build no longer matches. `check` is the read-only version of both, and the first thing to
 run when a create was refused.
+
+## `health`
+
+```bash
+herrscher health [service] [--deep] [--watch] [--json] [--quiet]
+```
+
+Reads the running daemon and shows its state by group (`core`, `gateways`, `backends`, `compaction`, `memory`, `keys`). The exit code is `0` when every check is `ok`, `2` when a check is `degraded`, `1` when a check is `down` or the daemon does not answer. With a service name, the detail view of that single check is shown.
+
+| Flag | Effect |
+|------|--------|
+| `--deep` | Runs a real probe on each backend, on top of the known state. |
+| `--watch` | Refreshes the report every 15 seconds, until `ctrl-c`. The exit code is not used in this loop. |
+| `--json` | Structured output. |
+| `--quiet` | No report, the exit code only. The "daemon unreachable" message stays on the error output. |
+
+The detail of each state and exit code is on [Health](/en/guide/health).
+
+## `usage`
+
+```bash
+herrscher usage [limits|cost|tokens] [--range 24h|7d|30d|90d] [--account <vendor>:<name>] [--json]
+```
+
+Shows the requested view, `limits` by default: the remaining quota of each window, with the reset and the pace. `cost` and `tokens` cover the period set by `--range` (default `7d`). `--account` narrows the view to one account, `native` being the vendor's own login. An unknown view, period or option is refused. The cost is an estimate at API rates, built from the cost the backend reports, and counts only the turns run through herrscher: see [Usage and limits](/en/guide/usage).
 
 ## `memory`
 

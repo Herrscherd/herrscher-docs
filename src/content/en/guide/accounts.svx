@@ -30,7 +30,29 @@ The choice follows a strict order: the account picked for the session, then the 
 
 An agent can set its account in its directory (an `account` file), used by default for its sessions.
 
-The change takes effect at the session's next launch: the running bridge keeps the old account until then, and Herrscher says so in its reply. If the session already has a conversation under another account, the change is refused with a message: either you rerun the command with `fresh` (at the next launch, the previous conversation is no longer resumed and a new one opens under the new account), or you cancel. Herrscher never switches account without you asking.
+The change takes effect at the session's next launch: the running bridge keeps the old account until then, and Herrscher says so in its reply. If the session already has a conversation under another account, the change is refused with a message: either you rerun the command with `fresh` (at the next launch, the previous conversation is no longer resumed and a new one opens under the new account), or you cancel. Apart from the switch on exhaustion (next section, off by default), Herrscher never switches account without you asking.
+
+## Switching account on exhaustion
+
+When `accounts.fallback` is `true` in `config.json`, Herrscher checks the quota before creating a new session. This setting is off by default.
+
+```json
+{
+  "accounts": { "fallback": true }
+}
+```
+
+The rule, applied only when a session is created:
+
+1. The planned account is the session's: the vendor default, or the agent's account. An account passed explicitly at creation (`--account`) is never replaced.
+2. If the planned account has an account-wide window at 0% remaining, and that account's quota was read, Herrscher looks for the first other account of the same vendor that still has quota. Accounts are examined in the order they are read, the default first.
+3. If a replacement is found and can take the session, the new session starts on it, and a notice is posted in the session's channel: `account.fallback`, with the original account and the one taken instead.
+4. If every other account of the vendor is read and exhausted, the session starts on the planned account and an `account.no_quota` notice is posted in the channel, without changing the account.
+5. If the replacement found cannot take the session (for instance an account the backend refuses), the planned account is kept, without a notice.
+
+The switch never applies to an account passed with `--account`, to a session on a remote host, or to a remote backend. A quota read that fails, exceeds the 5-second deadline, or has no account-wide window is never proof of exhaustion: the planned account is kept.
+
+The switch never touches a session that already exists: a running conversation keeps its account, and `/account` or `session set-account` remain the ways to change it. Quota reads are cached (see [Usage and limits](/en/guide/usage)), so the decision relies on recent values, with no network call at each creation.
 
 ## Key proxy
 
@@ -55,7 +77,7 @@ A `codex` profile goes through the proxy thanks to `CODEX_HOME`, which points to
 
 ## Limits
 
-- No automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another account (`/account`).
+- Without `accounts.fallback`, no automatic switch between claude.ai or ChatGPT subscriptions. When a subscription hits its limit, the error surfaces and you choose another account (`/account`). With the option on, the switch applies only when a session is created, see the section "Switching account on exhaustion" above.
 - The proxy's cooldowns and log belong to each session's bridge process.
 - A spawn's ephemeral token stays valid for the whole life of the session's backend, not for the life of the child process. The backend contract has no signal for a child process ending, and, on the herrscher side, the child's environment is fixed when the backend is built: the token is therefore revoked only when that backend closes. Revoking per child process would need a change to the contract and to the backends (known limitation).
 - Buffered request bodies share a budget of 256 MiB per proxy process. Beyond it, the proxy answers `503` with `Retry-After: 1`.
