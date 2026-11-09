@@ -83,7 +83,7 @@ pas, ne réagit pas. Il parle seulement au backend.
 
 ## Élagage de l'historique : `HistoryEditor`
 
-Le backend implémente `contracts.HistoryEditor` et l'annonce par `Capabilities.HistoryEditor`, pour que [Compactor (Jev)](/fr/plugins/compactor) élague les appels d'outils sans résumé. Le transcript d'une session est `<config>/projects/<projet>/<session>.jsonl`, où `<config>` est `CLAUDE_CONFIG_DIR`, puis l'environnement, puis `~/.claude`.
+Le backend implémente `contracts.HistoryEditor` et l'annonce par `Capabilities.HistoryEditor`, pour que [Compactor (Jev)](/fr/plugins/compactor) élague les appels d'outils sans résumé. Le transcript d'une session est `<config>/projects/<projet>/<session>.jsonl`, où `<config>` est `CLAUDE_CONFIG_DIR` de l'environnement de la session, sinon celui du processus, sinon `~/.claude`.
 
 Un élagage ne modifie que `message.content`, et seulement sur les lignes de la chaîne de la conversation. `prune_result` garde les premières runes d'un résultat (`KeepChars`) et les dernières (`KeepTail`), avec une note qui dit combien de runes ont été retirées entre les deux. Un résultat fait de blocs garde ses images et ses autres blocs non textuels à leur place. Aucune entrée n'est ajoutée ni retirée, et aucun `uuid` ni `parentUuid` ne bouge, donc la chaîne reste intacte.
 
