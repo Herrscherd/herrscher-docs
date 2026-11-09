@@ -1,0 +1,174 @@
+# Backend (PixelLab)
+
+Le backend **PixelLab** remplace le modèle de langage par un générateur d'images
+pixel art. Un prompt entre, et les fichiers PNG qui ont passé le contrôle sortent
+dans l'outbox du tour, nommés dans la réponse. Il s'appuie sur
+[PixelLab](https://www.pixellab.ai) et s'adresse à ses API WebSocket.
+
+[herrscher-pixellab-backend]: https://github.com/Herrscherd/herrscher-pixellab-backend
+
+## Rôle · Catégorie · Ports · Config · Statut · Repo
+
+| Aspect | Valeur |
+|--------|--------|
+| **Rôle** | Générer des images pixel art à partir d'un prompt, à la place d'un modèle de langage. |
+| **Catégorie** | Backend. |
+| **Kind** | `pixellab`. |
+| **Ports implémentés** | `Backend`. Déclare `FileProducer` pour renvoyer ses PNG par l'outbox. |
+| **Config & env** | Les comptes (`PIXELLAB_ACCOUNTS` ou `PIXELLAB_ACCOUNTS_FILE`) et les réglages `PIXELLAB_*`, voir Réglages. |
+| **Prérequis** | herrscher ≥ v0.55.0, qui fournit l'outbox des fichiers sortants. |
+| **Statut** | live. |
+| **Repo** | [herrscher-pixellab-backend]. |
+
+## Installation et sélection
+
+Le module s'enregistre lui-même dans `contracts.Register` au chargement, sous le kind
+`pixellab`. Il suffit de l'importer dans la liste de plugins de l'hôte :
+
+```bash
+go get github.com/Herrscherd/herrscher-pixellab-backend
+```
+
+Puis on choisit le backend par son kind :
+
+```yaml
+backend: pixellab
+```
+
+## Réglages
+
+| Clé | Variable d'environnement | Défaut | Rôle |
+|-----|--------------------------|--------|------|
+| `accounts` | `PIXELLAB_ACCOUNTS` | aucun | Liste des comptes en ligne, au format des comptes. |
+| `accounts_file` | `PIXELLAB_ACCOUNTS_FILE` | aucun | Chemin d'un fichier qui contient la même liste. Lu quand `accounts` est vide. |
+| `aseprite_dir` | `PIXELLAB_ASEPRITE_DIR` | `~/.config/aseprite/extensions` | Répertoire des extensions Aseprite. Son `pixellab/package.json` fournit un compte quand aucune autre source n'est définie. |
+| `endpoint` | `PIXELLAB_ENDPOINT` | `wss://api.pixellab.ai` | URL WebSocket de base. `wss://` pour tout hôte ; `ws://` seulement pour une adresse de boucle locale (`localhost`, `127.0.0.1`, `::1`). |
+| `default_size` | `PIXELLAB_DEFAULT_SIZE` | `64` | Côté en pixels d'une image générée quand le prompt ne donne pas de `--size`. Maximum 256. |
+| `max_images` | `PIXELLAB_MAX_IMAGES` | `4` | Plus grande valeur acceptée pour `--n` dans un prompt. |
+| `timeout` | `PIXELLAB_TIMEOUT` | `10m` | Délai d'une requête, une durée Go comme `90s` ou `12m`. |
+| `turn_timeout` | `PIXELLAB_TURN_TIMEOUT` | `30m` | Délai d'un tour entier, tous comptes et toutes images compris, une durée Go. |
+
+Il faut au moins une source de comptes qui en fournisse un. Les comptes sont lus dans
+cet ordre : `accounts` ou `PIXELLAB_ACCOUNTS`, puis `accounts_file`, puis l'extension
+Aseprite.
+
+## Format des comptes
+
+Chaque compte est un secret, suivi au choix de la version du client et du palier :
+
+```text
+<secret> [| version] [| palier]
+```
+
+- Les comptes sont séparés par `;` ou par un saut de ligne.
+- `#` commence un commentaire qui va jusqu'à la fin de la ligne.
+- `version` est la version du client PixelLab. Une version périmée échoue côté serveur,
+  donc on l'écrit explicitement quand l'extension Aseprite n'est pas installée.
+- `palier` est un nombre positif. Il vaut celui de l'extension Aseprite, ou `1` à défaut.
+
+Exemple, avec des secrets à remplacer :
+
+```text
+# abonnement principal
+<secret-principal> | 0.4.120 | 2
+<secret-secondaire> | 0.4.120
+```
+
+Les comptes sont essayés dans l'ordre. Les secrets n'apparaissent jamais dans les
+réponses, et les erreurs les masquent.
+
+## Options du prompt
+
+Un prompt est une description libre, suivie au choix d'options `--option valeur`. On met
+la description entre guillemets quand elle contient des espaces que l'analyseur doit
+garder, par exemple `"un chevalier à cape rouge"`.
+
+| Option | Sens |
+|--------|------|
+| `--size N` | Côté en pixels, jusqu'à 256. Vaut `default_size` par défaut. |
+| `--n N` | Nombre d'images. Chaque image est sa propre requête, avec la graine `seed + index`. Jusqu'à `max_images`. |
+| `--seed N` | Graine de la première image. Sans elle, une graine aléatoire est tirée. |
+| `--grid N` | Résolution de grille du générateur, jusqu'à 8. Déduite de la taille par défaut. |
+| `--bg` | Garde le fond. Par défaut, le fond est retiré. |
+| `--neg TEXTE` | Description négative : ce que l'image ne doit pas contenir. |
+| `--mode MODE` | `new` (défaut), `edit`, `inpaint` ou `animate`. |
+| `--action TEXTE` | Action d'animation, utilisée avec `--mode animate`. |
+| `--frames N` | Nombre d'images d'animation, jusqu'à 16. Vaut 8 par défaut. |
+| `--palette` | Active le style palette. |
+| `--no-outline` | Désactive le style contour. |
+| `--no-detail` | Désactive le style détail. |
+| `--no-shading` | Désactive le style ombrage. |
+| `--crop` | Recadre le résultat sur le masque, avec `inpaint`. |
+
+Exemples de prompts :
+
+```text
+une lanterne en cuivre sur une table en bois --size 128 --n 3 --seed 42
+"une gelée avec une couronne" --size 64 --neg flou --no-shading
+```
+
+Chaque image que PixelLab renvoie est contrôlée, puis enregistrée dans l'outbox sous le
+nom `pixellab-NN.png`, et la réponse liste les fichiers. Une image est un PNG ou du RGBA
+brut, de côtés entre 1 et 256 px. Un PNG qui ne se décode pas, une image de plus de 8 MiB,
+ou une requête qui reçoit plus de 10 000 images avant l'image finale font échouer le tour.
+L'image en cause n'est pas écrite ; les fichiers déjà écrits pendant le tour restent dans
+l'outbox.
+
+## Modes et pièces jointes
+
+Les pièces jointes doivent être des PNG carrés, de la taille donnée par `--size` quand
+cette option est présente. Leur nombre dépend du mode.
+
+| Mode | Pièces jointes | Usage |
+|------|----------------|-------|
+| `new` | aucune ; une pièce jointe est refusée | Du texte à l'image. |
+| `edit` | 1 image | Modifier l'image jointe à partir de la description. |
+| `inpaint` | 2 images : la source, puis le masque | Repeindre la zone que marque le masque. |
+| `animate` | 1 ou 2 images : la première image, puis au choix la dernière | Animer à partir de `--action` sur `--frames` images. Ne prend aucune description : une description est refusée. |
+
+## File d'attente lente et délai
+
+Quand un abonnement a épuisé son quota, PixelLab ne refuse pas la requête. Il la place
+dans une file à basse priorité et envoie des messages de progression `slow`. Avec
+plusieurs comptes, le backend marque un compte qui signale `slow` comme épuisé et passe au
+suivant. Quand tous les comptes sont épuisés, il attend dans la file lente sur le premier
+compte encore actif. Cette attente dure environ 5 à 7 minutes, et c'est pour cela que le
+`timeout` par défaut est de 10 minutes. Ne le baissez que si vous acceptez que les
+tâches lentes échouent.
+
+Un tour enchaîne les requêtes les unes après les autres, donc `turn_timeout` (défaut
+`30m`) borne le tour entier : tous les comptes essayés et toutes les images produites.
+Les tours s'exécutent un à la fois par backend ; un tour qui attend le précédent s'arrête
+quand son contexte se termine.
+
+## Fichiers et hôte
+
+Le backend a besoin d'un hôte herrscher qui fournit l'outbox des fichiers sortants : un
+prompt sans outbox est refusé. Le backend écrit chaque PNG dans l'outbox du prompt et le
+signale par `TakeFiles`. L'hôte appelle `TakeFiles` juste après chaque `Respond`, dans le
+même tour et avant tout autre `Respond`. Les fichiers d'un `Respond` non repris à ce
+moment partent avec ceux du tour suivant. Voir [Les fichiers sortants](/fr/architecture/message-flow).
+
+## Sonde de santé
+
+La sonde ne fait que lire la configuration. Elle vérifie que les réglages se lisent et
+qu'un compte peut être résolu. Elle n'appelle pas PixelLab : elle ne consomme donc aucun
+quota, et ne prouve rien sur l'abonnement. Voir [Santé](/fr/guide/health).
+
+## Développement
+
+Les mêmes contrôles que la CI, depuis la racine du dépôt :
+
+```sh
+GOWORK=off scripts/check.sh
+```
+
+Le test en direct de `live_test.go` appelle la vraie API. Il ne tourne que si
+`PIXELLAB_LIVE=1` est défini, et il consomme du quota.
+
+## Voir aussi
+
+- [Backend (Claude)](/fr/plugins/backend) : le backend qui parle à un modèle de langage.
+- [Le modèle de plugins](/fr/plugins/model) : les catégories et les ports.
+- [Les fichiers sortants](/fr/architecture/message-flow) : le chemin des PNG jusqu'à la passerelle.
+- [Variables d'environnement](/fr/reference/env) : la section PixelLab.

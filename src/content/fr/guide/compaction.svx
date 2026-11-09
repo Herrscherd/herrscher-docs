@@ -125,7 +125,7 @@ modifie l'historique que d'une session dont le backend déclare
 `Capabilities.HistoryEditor`. L'hôte remet alors aux étapes des plugins un éditeur
 d'historique qui lit et élague la conversation à travers le bridge ; l'étape
 `backend` n'en reçoit jamais. Aujourd'hui, seul le backend `claude` le déclare, à
-partir de herrscher-claude-backend **v0.12.0**. Sur un autre backend, l'étape ne
+partir de herrscher-claude-backend **v0.12.0**, et honore `truncate_tail` à partir de **v0.14.0**. Sur un autre backend, l'étape ne
 reçoit pas d'éditeur, laisse l'historique tel quel (sa note `no_history`), et le
 backend compacte.
 
@@ -150,6 +150,8 @@ ni lu ni élagué, ou si son contexte est annulé.
 `Capabilities.HistoryEditor` alors que son instance en cours d'exécution
 n'implémente pas le port fait échouer l'étape, et l'hôte écrit une ligne
 d'avertissement sur stderr la première fois que cela arrive.
+
+**Voir l'effet.** `herrscher usage compaction` donne, sur une période, les passages de chaque étape et ce qu'ils ont retiré ([Utilisation et limites](/fr/guide/usage)). Le groupe `compaction` de [`herrscher health`](/fr/guide/health) indique l'issue de la dernière compaction de chaque étape.
 
 ## Voir aussi
 

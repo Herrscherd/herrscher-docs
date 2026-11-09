@@ -1,6 +1,6 @@
 # Utilisation et limites
 
-`herrscher usage` répond à trois questions : combien de quota reste-t-il sur chaque compte, combien ont coûté vos sessions, et combien de jetons ont été consommés. Les trois vues lisent le démon en cours d'exécution.
+`herrscher usage` répond à quatre questions : combien de quota reste-t-il sur chaque compte, combien ont coûté vos sessions, combien de jetons ont été consommés, et ce que les étapes de compaction ont retiré du contexte. Les quatre vues lisent le démon en cours d'exécution.
 
 ```bash
 herrscher usage                              # limites, la vue par défaut
@@ -8,15 +8,17 @@ herrscher usage limits --account claude:pro  # limites d'un seul compte
 herrscher usage cost --range 30d             # coût sur 30 jours
 herrscher usage tokens --range 24h --json    # jetons sur 24 heures, en JSON
 herrscher usage cost --vendor codex          # coût des seules sessions Codex
+herrscher usage compaction --range 7d        # étapes de compaction sur 7 jours
 ```
 
-## Les trois vues
+## Les quatre vues
 
 | Vue | Ce qu'elle montre |
 |-----|-------------------|
 | `limits` (défaut) | Le quota restant de chaque fenêtre, par compte, avec la reprise et l'allure. |
 | `cost` | Le coût par compte, par modèle et par type de jeton, sur la période choisie. |
 | `tokens` | Les jetons par type (entrée, sortie, cache lu et écrit), sur la même période. |
+| `compaction` | Chaque étape de compaction : ses passages et leur issue, les appels examinés, gardés, tronqués et élagués, et ce qu'elle a retiré. |
 
 Les options se combinent :
 
@@ -73,6 +75,17 @@ Les autres backends (Cursor par exemple) restent comptés depuis le registre, au
 ## Vue `tokens`
 
 Les jetons sont additionnés par type et par modèle, sur la période, depuis les mêmes sources que le coût. Les grands nombres passent à l'unité suivante dès que l'arrondi l'atteint : `1,0 M` plutôt que `1000 k`.
+
+## Vue `compaction`
+
+Une ligne par étape de compaction de [`compactStack`](/fr/guide/compaction), jev ou backend, avec ce qu'elle a fait sur la période :
+
+- ses passages, et leur issue : `done` (l'historique a assez diminué), `short` (diminution insuffisante), `failed` (échec, l'étape suivante a pris le relais), `dry run` (simulation) ou `skipped` (rien à élaguer) ;
+- les appels examinés, gardés, tronqués et élagués ;
+- la part de caractères et la part de tokens retirées de l'historique ;
+- les requêtes envoyées au modèle et leur durée moyenne.
+
+Une compaction n'a ni fournisseur ni compte. Les filtres `--account` et `--vendor` ne l'excluent donc jamais : les compactions de la période restent affichées, quel que soit le filtre. Son coût est donné en requêtes et en jetons de requête, car le registre ne porte aucun prix pour une étape seule. `--range` borne la période, comme pour les autres vues, et `--json` donne les mêmes chiffres en données structurées.
 
 ## L'index des transcripts
 

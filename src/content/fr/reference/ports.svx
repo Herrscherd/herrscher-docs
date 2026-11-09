@@ -46,7 +46,7 @@ qu'un `React` devient un no-op. Voir
 | `Backend` | Le port du modèle : transforme un prompt entrant en réponse via `Respond`, en émettant éventuellement des `BackendEvent` intermédiaires ; `Close` libère tout processus persistant. |
 | `ChoiceAware` | Implémenté par les backends qui peuvent se mettre en pause sur un choix interactif ; après `Respond` l'hôte demande le `PendingChoice` pour attacher un menu de sélection. |
 | `ChoiceInjector` | Implémenté par les backends qui peuvent répondre à un choix en attente hors-bande (un clic de menu routé), sérialisé avec les tours normaux (`InjectChoice`). |
-| `HistoryEditor` | Capacité optionnelle d'une instance de backend vivante : `ReadHistory` lit la conversation que le modèle verra au prochain tour, `PruneHistory` élague sur place des appels d'outils et leurs résultats (toutes les éditions ou aucune). L'hôte fait un type-assert, annoncé à l'avance par `Capabilities.HistoryEditor`. Le backend `claude` l'implémente à partir de v0.12.0. |
+| `HistoryEditor` | Capacité optionnelle d'une instance de backend vivante : `ReadHistory` lit la conversation que le modèle verra au prochain tour, `PruneHistory` élague sur place des appels d'outils et leurs résultats (toutes les éditions ou aucune). L'hôte fait un type-assert, annoncé à l'avance par `Capabilities.HistoryEditor`. Le backend `claude` l'implémente à partir de v0.12.0, et honore `KeepTail` à partir de v0.14.0. |
 
 Voir [Le plugin Backend](/fr/plugins/backend).
 
@@ -59,7 +59,7 @@ Voir [Le plugin Backend](/fr/plugins/backend).
 | `CompactRequest` | Une compaction demandée à une étape : la session, le déclencheur, l'usage mesuré, l'instruction de l'opérateur et `History`, le `HistoryEditor` que l'hôte remet aux étapes des plugins (nil quand le backend n'en déclare pas). |
 | `CompactResult` | Ce qu'une étape rapporte : les tokens après, une `Note` pour l'opérateur, et `Done`, qui arrête la pile après cette étape. |
 | `CompactStage` / `RunCompactStack` | Une étape nommée de la pile, et la fonction qui exécute les étapes dans l'ordre jusqu'à la première qui rend `Done` ou qui échoue. `backend` (`CompactStageBackend`) est le nom réservé de la compaction propre du backend. |
-| `History` / `HistoryEdit` / `PruneOutcome` | La conversation lue par `ReadHistory` (messages, appels d'outils et résultats), une édition d'un appel (`PruneResult` ou `PruneCall`), et le bilan d'un élagage (appels modifiés, runes avant et après). |
+| `History` / `HistoryEdit` / `PruneOutcome` | La conversation lue par `ReadHistory` (messages, appels d'outils et résultats), une édition d'un appel (`PruneResult`, qui garde `KeepChars` runes au début et `KeepTail` à la fin, ou `PruneCall`), et le bilan d'un élagage (appels modifiés). |
 
 Voir [Compaction](/fr/guide/compaction) et [Compactor (Jev)](/fr/plugins/compactor).
 

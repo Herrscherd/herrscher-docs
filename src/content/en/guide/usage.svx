@@ -1,22 +1,24 @@
 # Usage and limits
 
-`herrscher usage` answers three questions: how much quota is left on each account, what your sessions have cost, and how many tokens they used. All three views read the running daemon.
+`herrscher usage` answers four questions: how much quota is left on each account, what your sessions have cost, how many tokens they used, and what the compaction steps removed from the context. All four views read the running daemon.
 
 ```bash
 herrscher usage                              # limits, the default view
 herrscher usage limits --account claude:pro  # limits of one account
 herrscher usage cost --range 30d             # cost over 30 days
 herrscher usage tokens --range 24h --json    # tokens over 24 hours, as JSON
+herrscher usage compaction --range 7d        # compaction steps over 7 days
 herrscher usage cost --vendor codex          # cost of the Codex sessions only
 ```
 
-## The three views
+## The four views
 
 | View | What it shows |
 |------|---------------|
 | `limits` (default) | The remaining quota of each window, per account, with the reset and the pace. |
 | `cost` | The cost per account, per model and per token type, over the chosen period. |
 | `tokens` | The tokens per type (input, output, cache read and written), over the same period. |
+| `compaction` | Each compaction step: its runs and their outcome, the calls examined, kept, truncated and pruned, and what it removed. |
 
 The options combine:
 
@@ -73,6 +75,17 @@ Other backends (Cursor for example) are still counted from the ledger, at the co
 ## The `tokens` view
 
 Tokens are summed per type and per model, over the period, from the same sources as the cost. Large numbers move to the next unit as soon as rounding reaches it: `1.0 M` rather than `1000 k`.
+
+## The `compaction` view
+
+One line per compaction step of [`compactStack`](/en/guide/compaction), jev or backend, with what it did over the period:
+
+- its runs, and their outcome: `done` (the history shrank enough), `short` (not enough reduction), `failed` (the step failed, the next step took over), `dry run` (simulation) or `skipped` (nothing to prune);
+- the calls examined, kept, truncated and pruned;
+- the share of characters and the share of tokens removed from the history;
+- the requests sent to the model and their average duration.
+
+A compaction has neither a vendor nor an account. The `--account` and `--vendor` filters therefore never exclude it: the compactions of the period stay listed whatever the filter. Its cost is given in requests and request tokens, since the ledger holds no price for a single step. `--range` bounds the period, as for the other views, and `--json` gives the same figures as structured data.
 
 ## The transcript index
 
