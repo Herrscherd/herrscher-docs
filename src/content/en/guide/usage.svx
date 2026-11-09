@@ -22,7 +22,7 @@ The options combine:
 | Option | Effect |
 |--------|--------|
 | `--range 24h \| 7d \| 30d \| 90d` | Period of `cost` and `tokens`. Default: `7d`. Any other value is refused. |
-| `--account <vendor>:<name>` | Shows one account only. `native` is the vendor's own login, without a profile. |
+| `--account <vendor>:<name>` | Shows one account only. `claude:native` is the vendor's own login, without a profile. |
 | `--json` | Structured output, for a script. |
 
 An unknown view, an unknown option or an empty value is refused with an error message.
@@ -33,16 +33,16 @@ Each row gives an account and a quota window:
 
 | Column | Meaning |
 |--------|---------|
-| `COMPTE` (account) | The vendor and the profile, for example `claude:pro` or `claude:native`. |
-| `FENÊTRE` (window) | The window: `5 h`, `hebdo` (weekly) or `mensuel` (monthly). |
-| `RESTANT` (remaining) | The percentage of quota still available in the window. |
-| `REPRISE` (reset) | When the window resets. `imminent` when it is very close. |
+| `ACCOUNT` | The vendor and the profile, for example `claude:pro` or `claude:native`. |
+| `WINDOW` | The window: `5 h`, `weekly` or `monthly`. |
+| `REMAINING` | The percentage of quota still available in the window. |
+| `RESET` | When the window resets. `now` when it is very close. |
 
 An account can also show:
 
-- `épuisé` (exhausted): the window is at 0% remaining.
-- `non disponible` (unavailable): the backend does not provide limits for this account.
-- `lecture en échec` (read failed): the read failed. This is not proof that the quota is exhausted.
+- `exhausted`: the window is at 0% remaining.
+- `unavailable`: the backend does not provide limits for this account.
+- `read failed`: the read failed. This is not proof that the quota is exhausted.
 
 ### Pace marker
 
@@ -51,7 +51,7 @@ An arrow shows whether the account uses its quota faster or slower than its stea
 - `↗ N %`: the account goes faster than the pace, by N points.
 - `↘ N %`: the account goes slower than the pace, by N points.
 
-The marker appears only when all of the following hold: the window covers the whole account (not one specific model), it is not exhausted, the gap is at least 10 points, and the observed period is long enough for the slope to mean something. Otherwise the row shows no marker, rather than a fragile estimate.
+The marker appears only when all of the following hold: the window covers the whole account (not one specific model), it is not exhausted, the gap is at least 10 points, and the window lasts at least 24 hours (so the five-hour window never shows one). Otherwise the row shows no marker, rather than a fragile estimate.
 
 ## The `cost` view
 
@@ -65,7 +65,7 @@ Tokens are summed per turn and per account, over the period. As with cost, only 
 
 ## The ledger
 
-Each turn writes a line in the usage ledger, one file per day under the instance's state directory (the permissions are `0600`). The ledger keeps 120 days. Each day is capped at 64 MiB: beyond it, later turns are not recorded, and the view says so, so a total never looks complete when it is not.
+Each turn writes a line in the usage ledger, one file per day under the instance's state directory (the permissions are `0600`). The ledger keeps 120 days. Turns are always written. A day whose file grows beyond 64 MiB is no longer read back: the view says so instead of showing a wrong total for that day.
 
 ## Several accounts of one vendor
 
@@ -79,7 +79,7 @@ For Claude, this document does not confirm which windows the API actually return
 
 ## In the TUI
 
-In the TUI, `/usage` opens the usage panel, with four tabs: `Session`, `Coût`, `Jetons` and `Limites`, the labels shown in the TUI's French locale. The `Session` tab shows the cost, the tokens and the context of the current session. The keys are:
+In the TUI, `/usage` opens the usage panel, with four tabs: `Session`, `Cost`, `Tokens` and `Limits`. The `Session` tab shows the cost, the tokens and the context of the current session. The keys are:
 
 | Key | Action |
 |-----|--------|

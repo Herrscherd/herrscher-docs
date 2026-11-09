@@ -236,7 +236,7 @@ Reads the running daemon and shows its state by group (`core`, `gateways`, `back
 | `--deep` | Runs a real probe on each backend, on top of the known state. |
 | `--watch` | Refreshes the report every 15 seconds, until `ctrl-c`. The exit code is not used in this loop. |
 | `--json` | Structured output. |
-| `--quiet` | No report, the exit code only. The "daemon unreachable" message stays on the error output. |
+| `--quiet` | No report, the exit code only. The unreachable daemon error stays on the error output. |
 
 The detail of each state and exit code is on [Health](/en/guide/health).
 
@@ -246,7 +246,7 @@ The detail of each state and exit code is on [Health](/en/guide/health).
 herrscher usage [limits|cost|tokens] [--range 24h|7d|30d|90d] [--account <vendor>:<name>] [--json]
 ```
 
-Shows the requested view, `limits` by default: the remaining quota of each window, with the reset and the pace. `cost` and `tokens` cover the period set by `--range` (default `7d`). `--account` narrows the view to one account, `native` being the vendor's own login. An unknown view, period or option is refused. The cost is an estimate at API rates, built from the cost the backend reports, and counts only the turns run through herrscher: see [Usage and limits](/en/guide/usage).
+Shows the requested view, `limits` by default: the remaining quota of each window, with the reset and the pace. `cost` and `tokens` cover the period set by `--range` (default `7d`). `--account` narrows the view to one account, `claude:native` being the vendor's own login. An unknown view, period or option is refused. The cost is an estimate at API rates, built from the cost the backend reports, and counts only the turns run through herrscher: see [Usage and limits](/en/guide/usage).
 
 ## `memory`
 

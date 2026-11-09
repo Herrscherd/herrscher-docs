@@ -22,7 +22,7 @@ Les options se combinent :
 | Option | Effet |
 |--------|-------|
 | `--range 24h \| 7d \| 30d \| 90d` | Période de `cost` et `tokens`. Défaut : `7d`. Une autre valeur est refusée. |
-| `--account <vendor>:<nom>` | Ne montre qu'un compte. `native` désigne la connexion propre du vendeur, sans profil. |
+| `--account <vendor>:<nom>` | Ne montre qu'un compte. `claude:native` désigne la connexion propre du vendeur, sans profil. |
 | `--json` | Sortie structurée, pour un script. |
 
 Une vue inconnue, une option inconnue ou une valeur vide est refusée avec un message d'erreur.
@@ -51,7 +51,7 @@ Une flèche indique si le compte consomme plus vite ou moins vite que son allure
 - `↗ N %` : le compte va plus vite que l'allure, de N points.
 - `↘ N %` : le compte va moins vite que l'allure, de N points.
 
-Le marqueur n'apparaît que si toutes les conditions suivantes sont réunies : la fenêtre concerne le compte entier (et non un modèle précis), elle n'est pas épuisée, l'écart est d'au moins 10 points, et la période observée est assez longue pour que la pente ait un sens. Sans ces conditions, la ligne n'affiche pas de marqueur, plutôt qu'une estimation fragile.
+Le marqueur n'apparaît que si toutes les conditions suivantes sont réunies : la fenêtre concerne le compte entier (et non un modèle précis), elle n'est pas épuisée, l'écart est d'au moins 10 points, et la fenêtre dure au moins 24 heures (la fenêtre de cinq heures n'en affiche donc jamais). Sans ces conditions, la ligne n'affiche pas de marqueur, plutôt qu'une estimation fragile.
 
 ## Vue `cost`
 
@@ -65,7 +65,7 @@ Les jetons sont additionnés par tour et par compte, sur la période. Comme pour
 
 ## Le registre
 
-Chaque tour écrit une ligne dans le registre d'usage, un fichier par jour sous le dossier d'état de l'instance (les droits sont `0600`). Le registre garde 120 jours. Chaque jour est plafonné à 64 MiB : au-delà, les tours suivants ne sont plus enregistrés, et la vue le signale, pour ne pas afficher un total qui semble complet alors qu'il ne l'est pas.
+Chaque tour écrit une ligne dans le registre d'usage, un fichier par jour sous le dossier d'état de l'instance (les droits sont `0600`). Le registre garde 120 jours. Les tours sont toujours écrits. Un jour dont le fichier dépasse 64 MiB n'est plus relu : la vue le signale au lieu d'afficher un total faux pour ce jour.
 
 ## Plusieurs comptes d'un même vendeur
 

@@ -345,7 +345,7 @@ Lit le démon en cours et affiche son état par groupe (`core`, `gateways`, `bac
 | `--deep` | Lance une sonde réelle sur chaque backend, en plus de l'état connu. |
 | `--watch` | Rafraîchit le rapport toutes les 15 secondes, jusqu'à `ctrl-c`. Le code de retour n'est pas utilisé dans cette boucle. |
 | `--json` | Sortie structurée. |
-| `--quiet` | Pas de rapport, le code de retour seul. Le message « démon injoignable » reste sur la sortie d'erreur. |
+| `--quiet` | Pas de rapport, le code de retour seul. Le message d'erreur du démon injoignable reste sur la sortie d'erreur. |
 
 Le détail de chaque état et des codes est sur [Santé](/fr/guide/health).
 
@@ -355,7 +355,7 @@ Le détail de chaque état et des codes est sur [Santé](/fr/guide/health).
 herrscher usage [limits|cost|tokens] [--range 24h|7d|30d|90d] [--account <vendor>:<nom>] [--json]
 ```
 
-Affiche la vue demandée, `limits` par défaut : le quota restant de chaque fenêtre, avec la reprise et l'allure. `cost` et `tokens` couvrent la période de `--range` (défaut `7d`). `--account` restreint la vue à un compte, `native` désignant la connexion propre du vendeur. Une vue, une période ou une option inconnue est refusée. Le coût est une estimation au tarif API, calculée à partir du coût déclaré par le backend, et ne compte que les tours passés par herrscher : voir [Utilisation et limites](/fr/guide/usage).
+Affiche la vue demandée, `limits` par défaut : le quota restant de chaque fenêtre, avec la reprise et l'allure. `cost` et `tokens` couvrent la période de `--range` (défaut `7d`). `--account` restreint la vue à un compte, `claude:native` désignant la connexion propre du vendeur. Une vue, une période ou une option inconnue est refusée. Le coût est une estimation au tarif API, calculée à partir du coût déclaré par le backend, et ne compte que les tours passés par herrscher : voir [Utilisation et limites](/fr/guide/usage).
 
 ## `role`
 
