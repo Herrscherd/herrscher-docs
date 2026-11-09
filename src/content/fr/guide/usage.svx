@@ -1,12 +1,13 @@
 # Utilisation et limites
 
-`herrscher usage` répond à trois questions : combien de quota reste-t-il sur chaque compte, combien ont coûté les tours passés par herrscher, et combien de jetons ont été consommés. Les trois vues lisent le démon en cours d'exécution.
+`herrscher usage` répond à trois questions : combien de quota reste-t-il sur chaque compte, combien ont coûté vos sessions, et combien de jetons ont été consommés. Les trois vues lisent le démon en cours d'exécution.
 
 ```bash
 herrscher usage                              # limites, la vue par défaut
 herrscher usage limits --account claude:pro  # limites d'un seul compte
 herrscher usage cost --range 30d             # coût sur 30 jours
 herrscher usage tokens --range 24h --json    # jetons sur 24 heures, en JSON
+herrscher usage cost --vendor codex          # coût des seules sessions Codex
 ```
 
 ## Les trois vues
@@ -14,8 +15,8 @@ herrscher usage tokens --range 24h --json    # jetons sur 24 heures, en JSON
 | Vue | Ce qu'elle montre |
 |-----|-------------------|
 | `limits` (défaut) | Le quota restant de chaque fenêtre, par compte, avec la reprise et l'allure. |
-| `cost` | Le coût des tours, par compte et par jour, sur la période choisie. |
-| `tokens` | Les jetons entrants et sortants des tours, sur la même période. |
+| `cost` | Le coût par compte, par modèle et par type de jeton, sur la période choisie. |
+| `tokens` | Les jetons par type (entrée, sortie, cache lu et écrit), sur la même période. |
 
 Les options se combinent :
 
@@ -23,6 +24,7 @@ Les options se combinent :
 |--------|-------|
 | `--range 24h \| 7d \| 30d \| 90d` | Période de `cost` et `tokens`. Défaut : `7d`. Une autre valeur est refusée. |
 | `--account <vendor>:<nom>` | Ne montre qu'un compte. `claude:native` désigne la connexion propre du vendeur, sans profil. |
+| `--vendor <vendor>` | Ne montre qu'un fournisseur, par exemple `claude` ou `codex`. |
 | `--json` | Sortie structurée, pour un script. |
 
 Une vue inconnue, une option inconnue ou une valeur vide est refusée avec un message d'erreur.
@@ -48,24 +50,37 @@ Un compte peut aussi afficher :
 
 Une flèche indique si le compte consomme plus vite ou moins vite que son allure régulière dans la fenêtre :
 
-- `↗ N %` : le compte va plus vite que l'allure, de N points.
+- `↗ N %` : le compte va plus vite que l'allure, de N points. Dans les cartes du TUI, la flèche suit la part restante et une ligne `◷ +N % vs rythme` s'ajoute.
 - `↘ N %` : le compte va moins vite que l'allure, de N points.
 
 Le marqueur n'apparaît que si toutes les conditions suivantes sont réunies : la fenêtre concerne le compte entier (et non un modèle précis), elle n'est pas épuisée, l'écart est d'au moins 10 points, et la fenêtre dure au moins 24 heures (la fenêtre de cinq heures n'en affiche donc jamais). Sans ces conditions, la ligne n'affiche pas de marqueur, plutôt qu'une estimation fragile.
 
 ## Vue `cost`
 
-Le coût est une estimation au tarif API. herrscher n'applique aucun tarif de son côté : le total reprend le coût que le backend déclare pour chaque tour. L'abonnement n'est pas facturé au tour, donc ce chiffre n'est pas une dépense réelle sur un abonnement.
+Le coût est une estimation au tarif API. Un abonnement n'est pas facturé au tour, donc ce chiffre n'est pas une dépense réelle sur un abonnement : c'est ce que les mêmes jetons auraient coûté à l'API.
 
-Le registre ne compte que les tours passés par herrscher. Une conversation lancée directement dans la CLI du fournisseur n'y figure pas.
+Pour Claude et Codex, herrscher lit les transcripts de session des CLI eux-mêmes, `~/.claude/projects` et `~/.codex/sessions` (ou le dossier de chaque profil de compte). Une conversation lancée directement dans la CLI du fournisseur est donc comptée, comme celles passées par herrscher. Les jetons sont tarifés avec la liste de prix [LiteLLM](https://github.com/BerriAI/litellm), téléchargée par le démon et rafraîchie toutes les 24 heures. Le tarif distingue l'entrée, la sortie, la lecture du cache et son écriture (au tarif 5 minutes ou 1 heure), et applique le multiplicateur du mode rapide.
+
+Sous les tableaux par compte et par modèle, deux lignes détaillent le total :
+
+- `PAR TYPE` : la part de l'entrée, de la lecture du cache, de l'écriture du cache et de la sortie.
+- `cache` : les jetons lus depuis le cache, et ce que le cache a économisé par rapport au tarif d'entrée.
+
+Une part inférieure à 0,05 % s'affiche `<0,1 %`, et la barre de chaque modèle se mesure à celle du modèle le plus cher. Des notes, précédées de `!`, signalent ce que le total ne compte pas encore : les transcripts pas encore lus après un démarrage, une liste de prix pas encore téléchargée (le coût est alors à 0 $), les modèles sans tarif connu, ou des transcripts et dossiers illisibles (droits, fichier abîmé), qui rendent le total incomplet. Un transcript illisible n'empêche pas de lire les autres.
+
+Les autres backends (Cursor par exemple) restent comptés depuis le registre, au coût que le backend déclare pour chaque tour.
 
 ## Vue `tokens`
 
-Les jetons sont additionnés par tour et par compte, sur la période. Comme pour le coût, seuls les tours passés par herrscher sont comptés.
+Les jetons sont additionnés par type et par modèle, sur la période, depuis les mêmes sources que le coût. Les grands nombres passent à l'unité suivante dès que l'arrondi l'atteint : `1,0 M` plutôt que `1000 k`.
+
+## L'index des transcripts
+
+Le démon relit les transcripts toutes les minutes. Il garde ses totaux, par heure, par session et par modèle, dans `usage/transcripts.json` sous le dossier d'état, et ne lit d'un transcript que les lignes ajoutées depuis la dernière lecture. Le premier passage peut prendre quelques dizaines de secondes sur un historique chargé ; la vue l'indique tant qu'il n'est pas fini. Un tour Claude n'est compté qu'une fois, même quand il figure dans plusieurs transcripts, et les tours recopiés par une session Codex dérivée d'une autre ne sont pas comptés deux fois. Deux comptes qui partagent le même dossier par un lien ne sont lus qu'une fois. La liste de prix est gardée dans `usage/prices.json`.
 
 ## Le registre
 
-Chaque tour écrit une ligne dans le registre d'usage, un fichier par jour sous le dossier d'état de l'instance (les droits sont `0600`). Le registre garde 120 jours. Les tours sont toujours écrits. Un jour dont le fichier dépasse 64 MiB n'est plus relu : la vue le signale au lieu d'afficher un total faux pour ce jour.
+Chaque tour passé par herrscher écrit aussi une ligne dans le registre d'usage, un fichier par jour sous le dossier d'état de l'instance (les droits sont `0600`). Le registre garde 120 jours. Les tours sont toujours écrits. Un jour dont le fichier dépasse 64 MiB n'est plus relu : la vue le signale au lieu d'afficher un total faux pour ce jour. Pour un compte dont les transcripts sont lus, le registre n'est plus utilisé, afin de ne pas compter deux fois le même tour.
 
 ## Plusieurs comptes d'un même vendeur
 
@@ -79,13 +94,14 @@ Pour Claude, ce document ne confirme pas quelles fenêtres l'API renvoie réelle
 
 ## Dans le TUI
 
-Dans le TUI, `/usage` ouvre le panneau d'utilisation, avec quatre onglets : `Session`, `Coût`, `Jetons` et `Limites`. La vue `Session` reprend le coût, les jetons et le contexte de la session en cours. La vue `Limites` montre une carte par fenêtre, avec les comptes côte à côte : barre, reprise et part restante. Les touches sont les suivantes :
+Dans le TUI, `/usage` ouvre le panneau d'utilisation, avec quatre onglets : `Session`, `Coût`, `Jetons` et `Limites`. Le titre rappelle les filtres en cours, `compte : tous ▾  fournisseur : tous ▾`. La vue `Session` reprend le coût, les jetons et le contexte de la session en cours. La vue `Coût` place à gauche le total, le nombre de sessions et le coût des principaux modèles, à droite un graphique « Coût par jour » (par heure sur 24 h) avec son axe en dollars et ses dates, et en dessous une ligne qui résume les jetons, le cache lu, l'entrée non cachée, la sortie et l'économie du cache. La vue `Limites` montre une carte par fenêtre, avec les comptes côte à côte : barre, reprise et part restante. Les touches sont les suivantes :
 
 | Touche | Action |
 |--------|--------|
 | `tab` | Passe à l'onglet suivant. |
 | `←` `→` | Change la période (`cost`, `tokens`). |
 | `a` | Change le compte affiché. |
+| `f` | Change le fournisseur affiché. Un compte d'un autre fournisseur est alors retiré du filtre. |
 | `r` | Rafraîchit les données. |
 | `esc` | Ferme le panneau. |
 

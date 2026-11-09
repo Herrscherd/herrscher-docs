@@ -53,7 +53,9 @@ An unknown service name is refused with `health: unknown service <name>`. A serv
 
 `herrscher health <service>` shows the detail view of one check: its state, its cause and the action to take. When a check is `down` or `degraded`, the summary of the full report ends with `details: herrscher health <service>`, naming the first of the worst checks.
 
-The facts shown depend on the check. The key proxy gives its listen address and its number of providers. Each key pool gives its usable keys over the total, the last status code received and the remaining cooldown.
+The facts shown depend on the check. The daemon gives the path of its command socket, shortened to `~` under your home directory. The title of the `compaction` group recalls the order of the steps, for example `compactStack = jev → backend`. The key proxy gives its listen address and its number of providers. Each key pool gives its usable keys over the total, the last status code received and the remaining cooldown.
+
+When a `compactStack` step fails at startup (a missing key, for example), the daemon does not start, and its message says so with the remedy: fix the step or remove it from `compactStack`, then `herrscher service restart`.
 
 ## Deep probes
 

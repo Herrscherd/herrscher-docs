@@ -14,7 +14,7 @@
 | `approve <list\|allow\|deny\|rule\|mode> [flags]` | Répondre, et décider d'avance, ce que les appels d'outil d'une session ont le droit de faire. |
 | `service <install\|uninstall\|status\|restart\|update> [flags]` | Gérer le daemon comme service OS natif. |
 | `health [service] [--deep] [--watch] [--json] [--quiet]` | L'état du démon, des groupes et des services, avec un code de retour ([Santé](/fr/guide/health)). |
-| `usage [limits\|cost\|tokens] [--range] [--account] [--json]` | Le quota restant, le coût et les jetons par compte ([Utilisation et limites](/fr/guide/usage)). |
+| `usage [limits\|cost\|tokens] [--range] [--account] [--vendor] [--json]` | Le quota restant, le coût et les jetons par compte ([Utilisation et limites](/fr/guide/usage)). |
 
 Les **verbes d'auto-gestion** de l'hôte (`init`, `plugin`, `update`, `install`) composent et maintiennent l'ensemble des plugins compilés. Ils ne lancent pas le runtime ; ils éditent `plugins.go` et recompilent. Ils sont documentés à part sur [Gérer les plugins](/fr/guide/managing-plugins).
 
@@ -352,10 +352,10 @@ Le détail de chaque état et des codes est sur [Santé](/fr/guide/health).
 ## `usage`
 
 ```bash
-herrscher usage [limits|cost|tokens] [--range 24h|7d|30d|90d] [--account <vendor>:<nom>] [--json]
+herrscher usage [limits|cost|tokens] [--range 24h|7d|30d|90d] [--account <vendor>:<nom>] [--vendor <vendor>] [--json]
 ```
 
-Affiche la vue demandée, `limits` par défaut : le quota restant de chaque fenêtre, avec la reprise et l'allure. `cost` et `tokens` couvrent la période de `--range` (défaut `7d`). `--account` restreint la vue à un compte, `claude:native` désignant la connexion propre du vendeur. Une vue, une période ou une option inconnue est refusée. Le coût est une estimation au tarif API, calculée à partir du coût déclaré par le backend, et ne compte que les tours passés par herrscher : voir [Utilisation et limites](/fr/guide/usage).
+Affiche la vue demandée, `limits` par défaut : le quota restant de chaque fenêtre, avec la reprise et l'allure. `cost` et `tokens` couvrent la période de `--range` (défaut `7d`). `--account` restreint la vue à un compte, `claude:native` désignant la connexion propre du vendeur, et `--vendor` à un fournisseur. Une vue, une période ou une option inconnue est refusée. Le coût est une estimation au tarif API : pour Claude et Codex, il est calculé depuis les transcripts des CLI avec la liste de prix LiteLLM, et compte aussi les sessions lancées hors de herrscher. Voir [Utilisation et limites](/fr/guide/usage).
 
 ## `role`
 

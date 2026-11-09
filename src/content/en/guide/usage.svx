@@ -1,12 +1,13 @@
 # Usage and limits
 
-`herrscher usage` answers three questions: how much quota is left on each account, what the turns run through herrscher have cost, and how many tokens they used. All three views read the running daemon.
+`herrscher usage` answers three questions: how much quota is left on each account, what your sessions have cost, and how many tokens they used. All three views read the running daemon.
 
 ```bash
 herrscher usage                              # limits, the default view
 herrscher usage limits --account claude:pro  # limits of one account
 herrscher usage cost --range 30d             # cost over 30 days
 herrscher usage tokens --range 24h --json    # tokens over 24 hours, as JSON
+herrscher usage cost --vendor codex          # cost of the Codex sessions only
 ```
 
 ## The three views
@@ -14,8 +15,8 @@ herrscher usage tokens --range 24h --json    # tokens over 24 hours, as JSON
 | View | What it shows |
 |------|---------------|
 | `limits` (default) | The remaining quota of each window, per account, with the reset and the pace. |
-| `cost` | The cost of the turns, per account and per day, over the chosen period. |
-| `tokens` | The input and output tokens of the turns, over the same period. |
+| `cost` | The cost per account, per model and per token type, over the chosen period. |
+| `tokens` | The tokens per type (input, output, cache read and written), over the same period. |
 
 The options combine:
 
@@ -23,6 +24,7 @@ The options combine:
 |--------|--------|
 | `--range 24h \| 7d \| 30d \| 90d` | Period of `cost` and `tokens`. Default: `7d`. Any other value is refused. |
 | `--account <vendor>:<name>` | Shows one account only. `claude:native` is the vendor's own login, without a profile. |
+| `--vendor <vendor>` | Shows one vendor only, for example `claude` or `codex`. |
 | `--json` | Structured output, for a script. |
 
 An unknown view, an unknown option or an empty value is refused with an error message.
@@ -48,24 +50,37 @@ An account can also show:
 
 An arrow shows whether the account uses its quota faster or slower than its steady pace within the window:
 
-- `↗ N %`: the account goes faster than the pace, by N points.
+- `↗ N %`: the account goes faster than the pace, by N points. In the TUI cards, the arrow follows the share left and a `◷ +N % vs pace` line is added.
 - `↘ N %`: the account goes slower than the pace, by N points.
 
 The marker appears only when all of the following hold: the window covers the whole account (not one specific model), it is not exhausted, the gap is at least 10 points, and the window lasts at least 24 hours (so the five-hour window never shows one). Otherwise the row shows no marker, rather than a fragile estimate.
 
 ## The `cost` view
 
-The cost is an estimate at API rates. herrscher applies no rate of its own: the total uses the cost the backend reports for each turn. A subscription is not billed per turn, so this figure is not an actual spend on a subscription.
+The cost is an estimate at API rates. A subscription is not billed per turn, so this figure is not an actual spend on a subscription: it is what the same tokens would have cost on the API.
 
-The ledger only counts turns run through herrscher. A conversation started directly in the vendor's CLI does not appear in it.
+For Claude and Codex, herrscher reads the session transcripts of the CLIs themselves, `~/.claude/projects` and `~/.codex/sessions` (or the directory of each account profile). A conversation started directly in the vendor's CLI is therefore counted, as are the ones run through herrscher. Tokens are priced with the [LiteLLM](https://github.com/BerriAI/litellm) price list, downloaded by the daemon and refreshed every 24 hours. The rate tells input, output, cache reads and cache writes apart (at the 5-minute or 1-hour rate), and applies the fast mode multiplier.
+
+Under the per-account and per-model tables, two lines break the total down:
+
+- `BY TYPE`: the share of input, cache reads, cache writes and output.
+- `cache`: the tokens read from the cache, and what the cache saved compared to the input rate.
+
+A share below 0.05% shows as `<0.1%`, and the bar of each model is measured against the most expensive model. Notes, marked with `!`, say what the total does not count yet: transcripts not read yet after a start, a price list not downloaded yet (the cost is then $0), models with no known rate, or transcripts and directories that could not be read (permissions, damaged file), which leave the total incomplete. An unreadable transcript does not stop the others from being read.
+
+Other backends (Cursor for example) are still counted from the ledger, at the cost the backend reports for each turn.
 
 ## The `tokens` view
 
-Tokens are summed per turn and per account, over the period. As with cost, only turns run through herrscher are counted.
+Tokens are summed per type and per model, over the period, from the same sources as the cost. Large numbers move to the next unit as soon as rounding reaches it: `1.0 M` rather than `1000 k`.
+
+## The transcript index
+
+The daemon reads the transcripts again every minute. It keeps its totals, per hour, per session and per model, in `usage/transcripts.json` under the state directory, and reads only the lines added to a transcript since the last read. The first pass can take a few tens of seconds on a large history; the view says so until it is done. A Claude turn is counted once, even when it appears in several transcripts, and the turns a Codex session copies from the one it forked from are not counted twice. Two accounts that share one directory through a link are read once. The price list is kept in `usage/prices.json`.
 
 ## The ledger
 
-Each turn writes a line in the usage ledger, one file per day under the instance's state directory (the permissions are `0600`). The ledger keeps 120 days. Turns are always written. A day whose file grows beyond 64 MiB is no longer read back: the view says so instead of showing a wrong total for that day.
+Each turn run through herrscher also writes a line in the usage ledger, one file per day under the instance's state directory (the permissions are `0600`). The ledger keeps 120 days. Turns are always written. A day whose file grows beyond 64 MiB is no longer read back: the view says so instead of showing a wrong total for that day. For an account whose transcripts are read, the ledger is no longer used, so the same turn is not counted twice.
 
 ## Several accounts of one vendor
 
@@ -79,13 +94,14 @@ For Claude, this document does not confirm which windows the API actually return
 
 ## In the TUI
 
-In the TUI, `/usage` opens the usage panel, with four tabs: `Session`, `Cost`, `Tokens` and `Limits`. The `Session` tab shows the cost, the tokens and the context of the current session. The `Limits` tab shows one card per window, with the accounts side by side: bar, reset and share left. The keys are:
+In the TUI, `/usage` opens the usage panel, with four tabs: `Session`, `Cost`, `Tokens` and `Limits`. The title recalls the current filters, `account: all ▾  vendor: all ▾`. The `Session` tab shows the cost, the tokens and the context of the current session. The `Cost` tab puts the total, the number of sessions and the cost of the main models on the left, a "Cost per day" chart (per hour over 24 h) with its dollar axis and its dates on the right, and below them a line that sums up the tokens, the cache read, the uncached input, the output and the cache savings. The `Limits` tab shows one card per window, with the accounts side by side: bar, reset and share left. The keys are:
 
 | Key | Action |
 |-----|--------|
 | `tab` | Moves to the next tab. |
 | `←` `→` | Changes the period (`cost`, `tokens`). |
 | `a` | Changes the displayed account. |
+| `f` | Changes the displayed vendor. An account of another vendor is then dropped from the filter. |
 | `r` | Refreshes the data. |
 | `esc` | Closes the panel. |
 
