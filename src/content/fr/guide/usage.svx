@@ -48,6 +48,8 @@ Un compte peut aussi afficher :
 - `non disponible` : le backend ne fournit pas de limites pour ce compte.
 - `lecture en échec` : la lecture a échoué. Ce n'est pas la preuve que le quota est épuisé.
 
+Les comptes sont lus en parallèle, et une lecture s'arrête dix secondes après son début : un vendeur plus lent affiche `lecture en échec`. `HERRSCHER_LIMITS_TIMEOUT` change ce plafond (voir [Variables d'environnement](/fr/reference/env)). Une lecture finie avant le plafond est gardée même quand la commande a cessé d'attendre, et l'appel suivant l'affiche.
+
 ### Marqueur d'allure
 
 Une flèche indique si le compte consomme plus vite ou moins vite que son allure régulière dans la fenêtre :
@@ -61,7 +63,7 @@ Le marqueur n'apparaît que si toutes les conditions suivantes sont réunies : l
 
 Le coût est une estimation au tarif API. Un abonnement n'est pas facturé au tour, donc ce chiffre n'est pas une dépense réelle sur un abonnement : c'est ce que les mêmes jetons auraient coûté à l'API.
 
-Pour Claude et Codex, herrscher lit les transcripts de session des CLI eux-mêmes, `~/.claude/projects` et `~/.codex/sessions` (ou le dossier de chaque profil de compte). Une conversation lancée directement dans la CLI du fournisseur est donc comptée, comme celles passées par herrscher. Les jetons sont tarifés avec la liste de prix [LiteLLM](https://github.com/BerriAI/litellm), téléchargée par le démon et rafraîchie toutes les 24 heures. Le tarif distingue l'entrée, la sortie, la lecture du cache et son écriture (au tarif 5 minutes ou 1 heure), et applique le multiplicateur du mode rapide.
+Pour Claude et Codex, herrscher lit les transcripts de session des CLI eux-mêmes, `~/.claude/projects` et `~/.codex/sessions` (ou le dossier de chaque profil de compte). Une conversation lancée directement dans la CLI du fournisseur est donc comptée, comme celles passées par herrscher. Les jetons sont tarifés avec la liste de prix [LiteLLM](https://github.com/BerriAI/litellm), téléchargée par le démon et rafraîchie toutes les 24 heures. Le tarif distingue l'entrée, la sortie, la lecture du cache et son écriture (au tarif 5 minutes ou 1 heure), et applique le multiplicateur du mode rapide. Une requête dont le contexte (entrée, lecture et écriture du cache réunies) dépasse un seuil de contexte long de son modèle, 200k jetons par exemple, est tarifée aux tarifs de contexte long que la liste donne pour ce seuil. Un tarif que la liste omet pour ce seuil reste au tarif de base.
 
 Sous les tableaux par compte et par modèle, deux lignes détaillent le total :
 
@@ -92,7 +94,7 @@ Au-dessus des étapes, la **part Jev** donne la part des passages Jev réussis (
 
 ## L'index des transcripts
 
-Le démon relit les transcripts toutes les minutes. Il garde ses totaux, par heure, par session et par modèle, dans `usage/transcripts.json` sous le dossier d'état, et ne lit d'un transcript que les lignes ajoutées depuis la dernière lecture. Le premier passage peut prendre quelques dizaines de secondes sur un historique chargé ; la vue l'indique tant qu'il n'est pas fini. Un tour Claude n'est compté qu'une fois, même quand il figure dans plusieurs transcripts, et les tours recopiés par une session Codex dérivée d'une autre ne sont pas comptés deux fois. Deux comptes qui partagent le même dossier par un lien ne sont lus qu'une fois. La liste de prix est gardée dans `usage/prices.json`.
+Le démon relit les transcripts toutes les minutes. Il garde ses totaux, par heure, par session et par modèle, dans `usage/transcripts.json` sous le dossier d'état, et ne lit d'un transcript que les lignes ajoutées depuis la dernière lecture. Le premier passage peut prendre quelques dizaines de secondes sur un historique chargé ; la vue l'indique tant qu'il n'est pas fini. Un tour Claude n'est compté qu'une fois, même quand il figure dans plusieurs transcripts, et les tours recopiés par une session Codex dérivée d'une autre ne sont pas comptés deux fois. Deux comptes qui partagent le même dossier par un lien ne sont lus qu'une fois. La liste de prix est gardée dans `usage/prices.json`. L'index n'est réécrit que lorsqu'un passage a lu ou oublié quelque chose. Un tour dédoublonné est oublié avec la rétention de 120 jours, à l'heure près, comme les totaux. L'index suppose qu'un transcript ne fait que grandir : un transcript Codex reprend à l'offset où il a été laissé, comme un transcript Claude. Le premier démarrage après un changement de format de l'index relit une fois tous les transcripts de la rétention.
 
 ## Le registre
 

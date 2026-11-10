@@ -48,6 +48,8 @@ An account can also show:
 - `unavailable`: the backend does not provide limits for this account.
 - `read failed`: the read failed. This is not proof that the quota is exhausted.
 
+The accounts are read in parallel, and a reading stops ten seconds after it starts: a vendor slower than that shows `read failed`. `HERRSCHER_LIMITS_TIMEOUT` changes that cap (see [Environment variables](/en/reference/env)). A reading that ends before the cap is kept even when the command gave up waiting, so the next call shows it.
+
 ### Pace marker
 
 An arrow shows whether the account uses its quota faster or slower than its steady pace within the window:
@@ -61,7 +63,7 @@ The marker appears only when all of the following hold: the window covers the wh
 
 The cost is an estimate at API rates. A subscription is not billed per turn, so this figure is not an actual spend on a subscription: it is what the same tokens would have cost on the API.
 
-For Claude and Codex, herrscher reads the session transcripts of the CLIs themselves, `~/.claude/projects` and `~/.codex/sessions` (or the directory of each account profile). A conversation started directly in the vendor's CLI is therefore counted, as are the ones run through herrscher. Tokens are priced with the [LiteLLM](https://github.com/BerriAI/litellm) price list, downloaded by the daemon and refreshed every 24 hours. The rate tells input, output, cache reads and cache writes apart (at the 5-minute or 1-hour rate), and applies the fast mode multiplier.
+For Claude and Codex, herrscher reads the session transcripts of the CLIs themselves, `~/.claude/projects` and `~/.codex/sessions` (or the directory of each account profile). A conversation started directly in the vendor's CLI is therefore counted, as are the ones run through herrscher. Tokens are priced with the [LiteLLM](https://github.com/BerriAI/litellm) price list, downloaded by the daemon and refreshed every 24 hours. The rate tells input, output, cache reads and cache writes apart (at the 5-minute or 1-hour rate), and applies the fast mode multiplier. A request whose context (input, cache reads and cache writes together) goes past a long context threshold of its model, 200k tokens for example, is priced at the long context rates the list gives for that threshold. A rate the list leaves out for that threshold stays at the base rate.
 
 Under the per-account and per-model tables, two lines break the total down:
 
@@ -92,7 +94,7 @@ Above the stages, the **Jev share** gives the part of Jev runs that succeeded (`
 
 ## The transcript index
 
-The daemon reads the transcripts again every minute. It keeps its totals, per hour, per session and per model, in `usage/transcripts.json` under the state directory, and reads only the lines added to a transcript since the last read. The first pass can take a few tens of seconds on a large history; the view says so until it is done. A Claude turn is counted once, even when it appears in several transcripts, and the turns a Codex session copies from the one it forked from are not counted twice. Two accounts that share one directory through a link are read once. The price list is kept in `usage/prices.json`.
+The daemon reads the transcripts again every minute. It keeps its totals, per hour, per session and per model, in `usage/transcripts.json` under the state directory, and reads only the lines added to a transcript since the last read. The first pass can take a few tens of seconds on a large history; the view says so until it is done. A Claude turn is counted once, even when it appears in several transcripts, and the turns a Codex session copies from the one it forked from are not counted twice. Two accounts that share one directory through a link are read once. The price list is kept in `usage/prices.json`. The index is written again only when a pass read or forgot something. A deduplicated turn is forgotten with the 120-day retention, by the hour, like the totals. The index assumes a transcript only grows: a Codex transcript resumes at the offset it was left at, as a Claude one does. The first start after a change of the index format reads every transcript of the retention again, once.
 
 ## The ledger
 
