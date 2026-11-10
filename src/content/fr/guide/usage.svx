@@ -48,7 +48,7 @@ Un compte peut aussi afficher :
 - `non disponible` : le backend ne fournit pas de limites pour ce compte.
 - `lecture en échec` : la lecture a échoué. Ce n'est pas la preuve que le quota est épuisé.
 
-Les comptes sont lus en parallèle, et une lecture s'arrête dix secondes après son début : un vendeur plus lent affiche `lecture en échec`. `HERRSCHER_LIMITS_TIMEOUT` change ce plafond (voir [Variables d'environnement](/fr/reference/env)). Une lecture finie avant le plafond est gardée même quand la commande a cessé d'attendre, et l'appel suivant l'affiche.
+Les comptes sont lus en parallèle, et une lecture s'arrête dix secondes après son début : un vendeur plus lent affiche `lecture en échec`, sauf si son lecteur ignore le plafond : sa réponse tardive remplace alors l'échec. `HERRSCHER_LIMITS_TIMEOUT` change ce plafond (voir [Variables d'environnement](/fr/reference/env)). Une lecture finie avant le plafond est gardée même quand la commande a cessé d'attendre, et l'appel suivant l'affiche.
 
 ### Marqueur d'allure
 

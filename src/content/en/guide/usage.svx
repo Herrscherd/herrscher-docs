@@ -48,7 +48,7 @@ An account can also show:
 - `unavailable`: the backend does not provide limits for this account.
 - `read failed`: the read failed. This is not proof that the quota is exhausted.
 
-The accounts are read in parallel, and a reading stops ten seconds after it starts: a vendor slower than that shows `read failed`. `HERRSCHER_LIMITS_TIMEOUT` changes that cap (see [Environment variables](/en/reference/env)). A reading that ends before the cap is kept even when the command gave up waiting, so the next call shows it.
+The accounts are read in parallel, and a reading stops ten seconds after it starts: a vendor slower than that shows `read failed`, unless its reader ignores the cap: its late answer then replaces the failure. `HERRSCHER_LIMITS_TIMEOUT` changes that cap (see [Environment variables](/en/reference/env)). A reading that ends before the cap is kept even when the command gave up waiting, so the next call shows it.
 
 ### Pace marker
 
