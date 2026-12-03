@@ -204,11 +204,11 @@
 					rel="noreferrer"
 					aria-label="GitHub"
 				>
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-						><path
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<path
 							d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5Z"
-						/></svg
-					>
+						/>
+					</svg>
 				</a>
 				<ThemeToggle />
 			</div>
@@ -257,9 +257,9 @@
 		<!-- CONTRACTS : molécule / chimie -->
 		<section class="contracts">
 			<div class="kicker center">
-				<span class="jp">錬成</span><span class="ln"></span><span
-					>contracts : le cercle de transmutation</span
-				>
+				<span class="jp">錬成</span><span class="ln"></span><span>
+					contracts : le cercle de transmutation
+				</span>
 			</div>
 			<h2 class="sec">Le contrat, c’est le <span class="grad">cercle</span>.</h2>
 			<p class="sec-sub center">
@@ -281,8 +281,8 @@
 
 						<circle class="ring-hair" cx="500" cy="310" r="286" />
 						<circle class="ring-o" cx="500" cy="310" r="268" />
-						<g
-							><animateTransform
+						<g>
+							<animateTransform
 								attributeName="transform"
 								type="rotate"
 								from="0 500 310"
@@ -290,11 +290,11 @@
 								dur="80s"
 								repeatCount="indefinite"
 							/>
-							<circle class="tick" cx="500" cy="310" r="258" /></g
-						>
+							<circle class="tick" cx="500" cy="310" r="258" />
+						</g>
 						<circle class="ring-o" cx="500" cy="310" r="250" />
-						<g
-							><animateTransform
+						<g>
+							<animateTransform
 								attributeName="transform"
 								type="rotate"
 								from="360 500 310"
@@ -302,10 +302,10 @@
 								dur="120s"
 								repeatCount="indefinite"
 							/>
-							{#each runes as r (r.k)}<text class="rune" x={r.x} y={r.y}>{r.k}</text>{/each}</g
-						>
-						<g
-							><animateTransform
+							{#each runes as r (r.k)}<text class="rune" x={r.x} y={r.y}>{r.k}</text>{/each}
+						</g>
+						<g>
+							<animateTransform
 								attributeName="transform"
 								type="rotate"
 								from="0 500 310"
@@ -313,8 +313,8 @@
 								dur="54s"
 								repeatCount="indefinite"
 							/>
-							<circle class="tick2" cx="500" cy="310" r="214" /></g
-						>
+							<circle class="tick2" cx="500" cy="310" r="214" />
+						</g>
 						<circle class="ring-i" cx="500" cy="310" r="200" stroke-dasharray="5 11" />
 
 						<polygon class="geo hx" points="500,120 664.5,405 335.5,405" />
@@ -340,58 +340,54 @@
 							r="3"
 						/>
 
-						<circle class="flow gold" r="3"
-							><animateMotion dur="16s" repeatCount="indefinite"
-								><mpath href="#rim" /></animateMotion
-							></circle
-						>
-						<circle class="flow cy" r="3"
-							><animateMotion dur="16s" begin="-5.3s" repeatCount="indefinite"
-								><mpath href="#rim" /></animateMotion
-							></circle
-						>
-						<circle class="flow vi" r="3"
-							><animateMotion dur="16s" begin="-10.6s" repeatCount="indefinite"
-								><mpath href="#rim" /></animateMotion
-							></circle
-						>
-						<circle class="flow cy" r="2.6"
-							><animateMotion
-								dur="2.4s"
-								path="M290,310 L430,310"
-								repeatCount="indefinite"
-							/></circle
-						>
-						<circle class="flow vi" r="2.6"
-							><animateMotion
+						<circle class="flow gold" r="3">
+							<animateMotion dur="16s" repeatCount="indefinite">
+								<mpath href="#rim" />
+							</animateMotion>
+						</circle>
+						<circle class="flow cy" r="3">
+							<animateMotion dur="16s" begin="-5.3s" repeatCount="indefinite">
+								<mpath href="#rim" />
+							</animateMotion>
+						</circle>
+						<circle class="flow vi" r="3">
+							<animateMotion dur="16s" begin="-10.6s" repeatCount="indefinite">
+								<mpath href="#rim" />
+							</animateMotion>
+						</circle>
+						<circle class="flow cy" r="2.6">
+							<animateMotion dur="2.4s" path="M290,310 L430,310" repeatCount="indefinite" />
+						</circle>
+						<circle class="flow vi" r="2.6">
+							<animateMotion
 								dur="2.4s"
 								begin="-0.8s"
 								path="M710,310 L570,310"
 								repeatCount="indefinite"
-							/></circle
-						>
-						<circle class="flow cy" r="2.6"
-							><animateMotion
+							/>
+						</circle>
+						<circle class="flow cy" r="2.6">
+							<animateMotion
 								dur="2.4s"
 								begin="-1.6s"
 								path="M500,100 L500,240"
 								repeatCount="indefinite"
-							/></circle
-						>
-						<circle class="flow pink" r="2.6"
-							><animateMotion
+							/>
+						</circle>
+						<circle class="flow pink" r="2.6">
+							<animateMotion
 								dur="2.4s"
 								begin="-1.2s"
 								path="M500,520 L500,380"
 								repeatCount="indefinite"
-							/></circle
-						>
+							/>
+						</circle>
 					</svg>
 
 					<div class="sigil">
 						<div class="seal" aria-hidden="true"></div>
-						<svg class="sglyph" viewBox="0 0 158 158" aria-hidden="true"
-							><g>
+						<svg class="sglyph" viewBox="0 0 158 158" aria-hidden="true">
+							<g>
 								<animateTransform
 									attributeName="transform"
 									type="rotate"
@@ -414,8 +410,8 @@
 									stroke-width=".8"
 									opacity=".4"
 								/>
-							</g></svg
-						>
+							</g>
+						</svg>
 						<div class="sig-in">
 							<div class="sig-k">支配</div>
 							<div class="sig-l">CORE · CONTRACTS</div>
@@ -425,16 +421,16 @@
 					{#each ports as p (p.nm)}
 						<div class="tnode {p.c} {p.pos}" style="left:{p.left}%;top:{p.top}%">
 							<div class="medal">
-								<svg viewBox="0 0 30 30"
-									><path
+								<svg viewBox="0 0 30 30">
+									<path
 										class="el"
 										d={p.el}
 										fill="none"
 										stroke-width="2"
 										stroke-linejoin="round"
 										stroke-linecap="round"
-									/></svg
-								>
+									/>
+								</svg>
 							</div>
 							<div class="txt">
 								<div class="nm">{p.nm}</div>
@@ -489,11 +485,11 @@
 								class="ell a"
 								d="M150,360 a300,118 0 1,0 600,0 a300,118 0 1,0 -600,0"
 							/>
-							<circle class="spark" r="4"
-								><animateMotion dur="7s" repeatCount="indefinite"
-									><mpath href="#orbA" /></animateMotion
-								></circle
-							>
+							<circle class="spark" r="4">
+								<animateMotion dur="7s" repeatCount="indefinite">
+									<mpath href="#orbA" />
+								</animateMotion>
+							</circle>
 						</g>
 						<g transform="rotate(60 450 360)">
 							<path
@@ -501,11 +497,11 @@
 								class="ell b"
 								d="M150,360 a300,118 0 1,0 600,0 a300,118 0 1,0 -600,0"
 							/>
-							<circle class="spark" r="4"
-								><animateMotion dur="9s" begin="-2s" repeatCount="indefinite"
-									><mpath href="#orbB" /></animateMotion
-								></circle
-							>
+							<circle class="spark" r="4">
+								<animateMotion dur="9s" begin="-2s" repeatCount="indefinite">
+									<mpath href="#orbB" />
+								</animateMotion>
+							</circle>
 						</g>
 						<g transform="rotate(120 450 360)">
 							<path
@@ -513,11 +509,11 @@
 								class="ell c"
 								d="M150,360 a300,118 0 1,0 600,0 a300,118 0 1,0 -600,0"
 							/>
-							<circle class="spark" r="4"
-								><animateMotion dur="8s" begin="-4s" repeatCount="indefinite"
-									><mpath href="#orbC" /></animateMotion
-								></circle
-							>
+							<circle class="spark" r="4">
+								<animateMotion dur="8s" begin="-4s" repeatCount="indefinite">
+									<mpath href="#orbC" />
+								</animateMotion>
+							</circle>
 						</g>
 					</svg>
 
@@ -581,14 +577,14 @@
 				{#each steps as s, i (s.t)}
 					<div class="fnode {s.pos}" style="left:{s.x}%;top:{s.y}%;--fc:{s.c}">
 						<div class="fseal">
-							<svg viewBox="0 0 40 40" aria-hidden="true"
-								><polygon
+							<svg viewBox="0 0 40 40" aria-hidden="true">
+								<polygon
 									points="20,1.5 36,10.75 36,29.25 20,38.5 4,29.25 4,10.75"
 									fill="color-mix(in srgb, var(--fc) 13%, var(--surface))"
 									stroke="var(--fc)"
 									stroke-width="1.4"
-								/></svg
-							>
+								/>
+							</svg>
 							<span class="fk">{s.k}</span>
 						</div>
 						<div class="ftxt">
@@ -620,17 +616,19 @@
 					class="btn ghost"
 					href="https://github.com/Herrscherd/herrscher"
 					target="_blank"
-					rel="noreferrer">GitHub <ArrowUpRight size={15} /></a
+					rel="noreferrer"
 				>
+					GitHub <ArrowUpRight size={15} />
+				</a>
 			</div>
 		</section>
 
 		<footer class="foot">
 			<span>Herrscher · <em>« le souverain »</em></span>
-			<span
-				><a href="/fr/overview/introduction" on:click={() => rememberLang('fr')}>FR</a> ·
-				<a href="/en/overview/introduction" on:click={() => rememberLang('en')}>EN</a> · MIT</span
-			>
+			<span>
+				<a href="/fr/overview/introduction" on:click={() => rememberLang('fr')}>FR</a> ·
+				<a href="/en/overview/introduction" on:click={() => rememberLang('en')}>EN</a> · MIT
+			</span>
 		</footer>
 	</div>
 </div>

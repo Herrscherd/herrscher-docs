@@ -17,9 +17,9 @@
 	<div class="topic" style="--sc:{meta.c}">
 		<span class="topic-chip"><svelte:component this={PageIcon} size={22} strokeWidth={1.7} /></span>
 		<span class="topic-meta">
-			<span class="topic-sec"
-				>{section[lang]}{#if meta.jp}<b> · {meta.jp}</b>{/if}</span
-			>
+			<span class="topic-sec">
+				{section[lang]}{#if meta.jp}<b> · {meta.jp}</b>{/if}
+			</span>
 			{#if pos}<span class="topic-pos">{pos} <i>/</i> {String(total).padStart(2, '0')}</span>{/if}
 		</span>
 	</div>

@@ -11,9 +11,9 @@
 		{@const meta = sectionMetaFor(section.items[0].slug)}
 		<div class="group">
 			<div class="group-title">
-				<span class="group-ico"
-					><svelte:component this={meta.icon} size={14} strokeWidth={2} /></span
-				>
+				<span class="group-ico">
+					<svelte:component this={meta.icon} size={14} strokeWidth={2} />
+				</span>
 				{section[lang]}
 			</div>
 			<ul>
@@ -24,9 +24,9 @@
 							class:active={current === item.slug}
 							on:click={onNavigate}
 						>
-							<span class="item-ico"
-								><svelte:component this={iconFor(item.slug)} size={15} strokeWidth={1.8} /></span
-							>
+							<span class="item-ico">
+								<svelte:component this={iconFor(item.slug)} size={15} strokeWidth={1.8} />
+							</span>
 							<span class="item-lbl">{item[lang]}</span>
 						</a>
 					</li>
