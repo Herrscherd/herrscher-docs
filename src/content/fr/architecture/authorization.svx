@@ -15,8 +15,8 @@ arrive :
 | Porte | Principal | Rôle |
 |---|---|---|
 | la socket opérateur de la daemon | `local` | `owner`, toujours |
-| la socket de commande d'une session | `session:<nom>` | `agent`, toujours |
-| une passerelle | `<passerelle>:<compte>`, par exemple `discord:1234` | ce que la table dit |
+| la socket de commande d'une session | `session:<nom>` | `agent`, ou `steward` quand l'opérateur l'a accordé |
+| une passerelle | la personne à laquelle elle est liée, sinon `<passerelle>:<compte>`, par exemple `discord:1234` | le rôle de la personne, ou le plus haut rôle que ses groupes mappent |
 
 C'est la seule construction qui tienne en local. L'agent et la daemon partagent un uid : tout
 secret que l'agent peut lire, il peut le rejouer, et tout en-tête qu'il peut écrire, il peut
@@ -25,46 +25,52 @@ choisit pas. Ouvrir la socket opérateur demande déjà l'uid de la daemon, donc
 la preuve : qui le peut peut aussi relire l'état, le réécrire et relancer le binaire, et lui
 demander une preuve de plus serait du théâtre.
 
-Une passerelle, elle, nomme un humain, parce qu'elle est le seul côté qui le sait. Elle pose
-`contracts.WithPrincipal(ctx, "discord:1234")` sur le contexte de l'interaction et n'en fait
-rien d'autre : elle ne lit aucun rôle, n'anticipe aucun refus, et ne décide rien. Le noyau
-décide.
+Une passerelle nomme la personne qui a parlé, parce qu'elle est le seul côté qui le sait.
+Elle pose `contracts.WithPrincipal(ctx, "discord:1234")` sur le contexte de chaque message,
+commande et clic de bouton. Pour un message venu d'une guilde, elle pose aussi les groupes
+que détient le membre, comme `discord-role:<guilde>:<rôle>`, avec
+`contracts.WithPrincipalGroups`. Un message privé ne porte aucun groupe, puisqu'il ne vient
+pas d'une guilde. La passerelle ne lit aucun rôle, n'anticipe aucun refus et ne décide rien.
+Le noyau décide.
 
 Une passerelle qui réclamerait `local` ou `session:quelque-chose` n'est pas crue. Sa chaîne
 est renommée en `unverified:<ce qu'elle a dit>`, ce qui la fait atterrir sur un principal
-sans attribution, donc sur `observer` dès qu'un rôle existe, au lieu de l'autorité qu'elle
+sans attribution, donc sur `viewer` dès qu'un rôle existe, au lieu de l'autorité qu'elle
 demandait. La marque que le noyau se pose à lui-même vit sur une clé de contexte non exportée,
 qu'aucun plugin ne peut atteindre.
 
-## Quatre rôles
+## Les listes de la passerelle filtrent la porte, elles n'accordent rien
+
+Les listes d'accès d'une passerelle (`DISCORD_USER_ID`, `DISCORD_ALLOWED_USERS`,
+`DISCORD_ALLOWED_ROLES`, `DISCORD_ALLOWED_CHANNELS` et le store de `/allow`) décident quels
+messages atteignent la daemon. Ce sont des filtres d'entrée, et rien de plus : un identifiant
+sur une liste n'accorde aucun droit. Une personne qui passe le filtre a exactement le rôle que
+lui donne la daemon, et une personne que le filtre écarte n'a aucun rôle où se replier.
+
+## Les rôles
+
+Six rôles sont définis dans le binaire et ne se configurent pas. Ce qu'un modèle de rôles
+achète, c'est de nommer un jeu de droits, pas d'inventer un langage pour en décrire de
+nouveaux. Ce qu'un opérateur configure, c'est qui tient lequel.
 
 | Rôle | Ce qu'il lance |
 |---|---|
 | `owner` | tout, la famille `role` comprise |
-| `operator` | tout sauf `role` |
-| `observer` | ce qui lit : `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
+| `operator` | tout sauf `role`, avec `role map` toujours ouvert |
+| `member` | ce que lance `viewer` et ce qu'une session lance ; il ne configure jamais la daemon et ne répond jamais à une approbation |
+| `viewer` | ce qui lit : `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
 | `agent` | ce que le bloc de capacités promet déjà à une session |
-
-Les quatre sont définis dans le binaire et ne se configurent pas. Ce qu'un modèle de rôles
-achète, c'est de nommer un jeu de droits, pas d'inventer un langage pour en décrire de
-nouveaux. Ce qu'un opérateur configure, c'est qui tient lequel.
+| `steward` | ce qu'un opérateur lance, sauf `role` et les réponses aux approbations ; accordé à une session que l'opérateur juge digne de configurer la daemon |
 
 `operator` est `owner` moins `role`, et cette soustraction est tout l'intérêt du rôle : un
 délégué qui peut s'attribuer `owner` n'est pas un délégué. C'est la différence entre déléguer
 et abdiquer.
 
-Les deux premiers sont des listes de refus, les deux derniers des listes d'autorisation, et
-ce n'est pas une question de style. Un rôle fait pour tenir la daemon ne doit pas avoir à être
-prévenu de chaque verbe ajouté. Un rôle fait pour être borné ne doit pas hériter d'un verbe
-qu'une version ultérieure ajoute, déjà permis avant que quiconque y ait réfléchi.
-
-Le refus gagne sur l'autorisation. C'est pour ça que la liste de refus de `agent` épelle
-`approve list`, `approve allow`, `approve deny`, `approve rule`, `approve mode` au lieu
-d'écrire `approve *` : le motif de famille emporterait `approve ask` avec lui, c'est-à-dire
-le seul verbe `approve` qu'une session doit pouvoir atteindre pour qu'un hook demande quoi que
-ce soit. Un verbe `approve` ajouté plus tard reste refusé quand même, puisqu'il n'atteint
-aucune entrée de la liste d'autorisation, et qu'une liste d'autorisation refuse ce qu'elle ne
-nomme pas.
+`owner` et `operator` portent tout sauf ce qui est nommé, donc un verbe ajouté dans une
+version ultérieure les atteint sans que personne n'y ait pensé. `member`, `viewer` et `agent`
+ne portent que ce qui est nommé, donc un verbe ajouté plus tard ne les atteint pas tant que
+quelqu'un ne l'a pas nommé. Un rôle fait pour être borné ne doit pas hériter d'un verbe qu'une
+version ultérieure ajoute, déjà permis avant que quiconque y ait réfléchi.
 
 ## Rien ne change avant la première attribution
 
@@ -72,8 +78,8 @@ Une table vide n'est pas un rôle qui n'autorise rien. C'est l'absence de décis
 ne décide rien des humains, et les règles propres à chaque passerelle tiennent seules, comme
 avant. Une mise à jour ne change donc rien pour personne.
 
-La première attribution met fin à ça pour tout le monde d'un coup. À partir d'elle, tout
-compte sans rôle est `observer`. Le verbe le dit, une fois, au moment où c'est encore
+La première attribution met fin à ça pour tout le monde d'un coup. À partir d'elle, une
+personne sans rôle est `viewer`. Le verbe le dit, une fois, au moment où c'est encore
 réparable :
 
 ```text
@@ -86,18 +92,68 @@ herrscher role revoke discord:1234
 L'orthographe du principal, vous n'avez pas à la deviner : un refus l'épelle.
 
 ```text
-herrscher: `session close` needs the `operator` role, and discord:1234 has `observer`
+herrscher: `session close` needs the `operator` role, and discord:1234 has `viewer`
 ```
 
 Un refus adressé à un humain nomme le plus petit rôle qui ferait passer le verbe, donc un
 opérateur apprend quoi attribuer et pas seulement ce qui a été refusé.
 
 `local` et `session:*` ne s'attribuent pas. La porte y répond déjà, et l'écrire dans la table
-serait enregistrer une prétention que personne ne lit. `agent` non plus ne s'attribue pas :
-une session le tient en étant une session. Un nom de rôle que herrscher ne définit pas
-retombe sur `observer` et le dit une fois sur la sortie d'erreur de la daemon, parce qu'une
-faute de frappe qui devient en silence une permission est une permission que personne ne sait
-expliquer.
+serait enregistrer une prétention que personne ne lit. `agent` et `none` ne s'attribuent pas
+non plus : une session tient `agent` en étant une session, et `steward` ne s'accorde qu'à une
+session. Un nom de rôle que herrscher ne définit pas retombe sur `viewer` et le dit une fois
+sur la sortie d'erreur de la daemon, parce qu'une faute de frappe qui devient en silence une
+permission est une permission que personne ne sait expliquer.
+
+## Identités non liées et mapping de rôles
+
+Une identité que personne ne détient est refusée, sauf si l'un des groupes que sa passerelle
+signale est mappé à un rôle. L'opérateur mappe le groupe une fois, au lieu d'accorder chaque
+compte :
+
+```text
+herrscher role map add <groupe> <rôle>
+herrscher role map remove <groupe>
+herrscher role map list
+```
+
+Seuls `owner` et `operator` lancent ces verbes, et jamais un agent. Le rôle auquel un groupe
+est mappé est `operator`, `member` ou `viewer` : un groupe ne donne jamais `owner`.
+
+Les règles, dans l'ordre :
+
+- L'identité liée d'une personne garde son propre rôle, et le mapping n'est jamais consulté
+  pour elle.
+- Une identité que personne ne détient prend le plus haut rôle parmi les groupes mappés
+  qu'elle porte.
+- Une identité que personne ne détient et qui ne porte aucun groupe mappé garde ce qu'elle
+  avait avant le mapping.
+
+## Partages de connexion et questions d'accès
+
+Une connexion (un abonnement Claude, une clé de fournisseur, une connexion à un connecteur) a
+un propriétaire, et tout autre passe par un partage à l'un de quatre niveaux : `lire`,
+`écrire`, `envoyer` et `administrer`. Le propriétaire, une personne qui détient le niveau
+`administrer` sur la connexion, et le super administrateur détiennent sur elle le droit de
+Gérer : ils peuvent la partager, mettre fin à ses accès et lire son journal. Les verbes
+`connection` eux-mêmes ne sont ouverts qu'aux rôles `owner` et `operator`.
+
+Une personne sans partage est refusée sur la connexion d'emblée, et la daemon ouvre pour elle
+une question d'accès. La question est posée dans la session vivante la plus récemment active
+de son propriétaire, avec trois réponses : `once`, `always` et `deny`. Les mêmes réponses se
+donnent avec `approve` :
+
+- `approve allow <id>` répond `once` ;
+- `approve allow <id> --always` répond `always` ;
+- `approve deny <id>` répond `deny`.
+
+Seuls le propriétaire, ou une personne détenant le droit de Gérer sur la connexion, peuvent
+répondre, depuis un bouton ou depuis `approve`. Un clic de bouton est vérifié sur l'identité
+de la personne qui a cliqué, comme une commande tapée. Une question sans réponse expire au
+bout de 24 heures et ne laisse rien derrière elle.
+
+`once` laisse cette personne utiliser la connexion pendant une heure. `always` écrit un
+partage au niveau demandé. `deny` lui refuse la connexion pendant 24 heures.
 
 ## Une session atteint son propre sous-arbre
 
@@ -162,13 +218,13 @@ opérateur chercher une permission au lieu d'une coquille.
 
 ## Ce que ce n'est pas
 
-La couture typée ne passe pas par cette porte, et c'est délibéré. Un message mentionnant le
-bot, un clic dans un menu, une délégation : tout ça rejoint le noyau par `Create`, `Submit`,
-`Pick`, qui ne consultent aucun principal. L'autorisation borne des **verbes**, pas une
-conversation. Quelqu'un qui a le droit de parler à une passerelle peut toujours demander en
-français à un agent de faire quelque chose ; son rôle décide des verbes `herrscher` qu'il
-peut lancer, et la liste d'autorisation de la passerelle décide s'il peut lui parler du tout.
-Ce sont deux questions, et il faut les deux réponses.
+Le chat n'est pas hors de la porte. Un message mentionnant le bot, un clic dans un menu, une
+délégation : chacun atteint le noyau avec le principal de la personne qui a parlé dans son
+contexte, et les verbes auxquels la conversation mène sont autorisés comme cette personne.
+L'autorisation borne des **verbes**, pas une conversation. Quelqu'un qui a le droit de parler à
+une passerelle peut toujours demander en français à un agent de faire quelque chose : son rôle
+décide des verbes `herrscher` qu'il peut lancer, et les listes d'accès de la passerelle
+décident s'il peut lui parler du tout. Ce sont deux questions, et il faut les deux réponses.
 
 Comme les approbations, ce n'est pas non plus un bac à sable contre un agent malveillant. En
 local, l'agent et la daemon partagent un uid, et ce qui est vrai pour le hook l'est ici. La
