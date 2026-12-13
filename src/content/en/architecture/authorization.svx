@@ -14,8 +14,8 @@ at:
 | Door | Principal | Role |
 |---|---|---|
 | the daemon's operator socket | `local` | always `owner` |
-| a session's own command socket | `session:<name>` | always `agent` |
-| a gateway | `<gateway>:<account>`, e.g. `discord:1234` | whatever the table says |
+| a session's own command socket | `session:<name>` | `agent`, or `steward` when the operator granted it |
+| a gateway | the person it is linked to, otherwise `<gateway>:<account>`, e.g. `discord:1234` | the person's role, or the highest role its groups map to |
 
 Locally it is the only construction that holds. The agent and the daemon share a uid: any
 secret the agent can read it can replay, and any header it can write it can write falsely.
@@ -24,43 +24,59 @@ the operator socket already needs the daemon's uid, so arriving there is the pro
 can do it can also read the state, rewrite it and relaunch the binary, and asking them for
 one more proof would be theatre.
 
-A gateway names a human, because it is the only side that knows. It sets
-`contracts.WithPrincipal(ctx, "discord:1234")` on the interaction's context and does nothing
-else with it: it reads no role, anticipates no refusal, decides nothing. The core decides.
+A gateway names the human who spoke, because it is the only side that knows. It sets
+`contracts.WithPrincipal(ctx, "discord:1234")` on the context of each message, command and
+button click. For a message from a guild it also sets the groups the member holds, such as
+`discord-role:<guild>:<role>`, with `contracts.WithPrincipalGroups`. A direct message carries
+no groups, since it does not come from a guild. The gateway reads no role, anticipates no
+refusal and decides nothing. The core decides.
 
 A gateway claiming `local` or `session:something` is not believed. Its string is renamed to
-`unverified:<what it said>`, which lands it on an unassigned principal, so on `observer` as
+`unverified:<what it said>`, which lands it on an unassigned principal, so on `viewer` as
 soon as any role exists, instead of on the authority it asked for. The mark the core sets for
 itself lives on an unexported context key no plugin can reach.
 
-## Four roles
+## The person is the principal
+
+An identity is a chat account, a paired device or the operator's local shell. `person link <id>
+<identity>` attaches it to a person, and an identity belongs to one person only. A chat identity
+linked to a person acts for that person and for no other: a message from it reaches a session
+through the same check as `session send`, and creating a session checks `session create` the
+same way. A chat identity linked to no person has no person to act for, so its access to a
+session is refused, and the refusal asks the operator to link it.
+
+## Gateway lists filter the door, they grant nothing
+
+A gateway's access lists (`DISCORD_USER_ID`, `DISCORD_ALLOWED_USERS`, `DISCORD_ALLOWED_ROLES`,
+`DISCORD_ALLOWED_CHANNELS` and the `/allow` store) decide which messages reach the host at
+all. They are entry filters and nothing more: an id on a list grants no right. A person who
+gets through the filter has exactly the role the host gives them, and a person kept out by
+the filter has no role to fall back on.
+
+## Roles
+
+Six roles are defined in the binary and are not configurable. What a role model buys you is
+naming a set of rights, not inventing a language to describe new ones. What an operator
+configures is who holds which.
 
 | Role | What it runs |
 |---|---|
 | `owner` | everything, the `role` family included |
-| `operator` | everything except `role` |
-| `observer` | what reads: `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
+| `operator` | everything except `role`, with `role map` still open to it |
+| `member` | what `viewer` runs and what a session runs; it never configures the daemon or answers an approval |
+| `viewer` | what reads: `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
 | `agent` | what the capabilities block already promises a session |
-
-All four are defined in the binary and are not configurable. What a role model buys you is
-naming a set of rights, not inventing a language to describe new ones. What an operator
-configures is who holds which.
+| `steward` | what an operator runs, except `role`, `device`, `person`, `connection`, the vault, MCP writes and answering approvals; `session create`, `config set`, `env set` and approval rules are put to the operator; granted to a session the operator trusts to configure the daemon |
 
 `operator` is `owner` minus `role`, and that subtraction is the whole point of the role: a
 delegate who can grant itself `owner` is not a delegate. It is the difference between
 delegating and abdicating.
 
-The first two are deny lists, the last two allow lists, and that is not a matter of taste. A
-role meant to run the daemon should not have to be told about each new verb. A role meant to
-be bounded must not inherit a verb a later version adds, already permitted before anyone
-thought about it.
-
-Deny wins over allow. That is why the `agent` deny list spells out `approve list`,
-`approve allow`, `approve deny`, `approve rule` and `approve mode` rather than writing
-`approve *`: the family pattern would take `approve ask` with it, and that is the one
-`approve` verb a session has to reach for a hook to ask anything at all. A later `approve`
-verb is still refused, because it reaches no allow entry, and an allow list refuses what it
-does not name.
+`owner` and `operator` carry everything except what is named, so a verb added in a later
+version reaches them without anyone having to think about it. `member`, `viewer` and `agent`
+carry only what is named, so a verb added later does not reach them until someone names it.
+A role meant to be bounded must not inherit a verb that a later version adds, already
+permitted before anyone thought about it.
 
 ## Nothing changes until the first grant
 
@@ -68,8 +84,8 @@ An empty table is not a role that allows nothing. It is the absence of a decisio
 decides nothing about humans, and each gateway's own rules stand alone, as before. An upgrade
 therefore changes nothing for anybody.
 
-The first grant ends that for everyone at once. From it on, every account without a role is
-an `observer`. The verb says so, once, while it is still repairable:
+The first grant ends that for everyone at once. From it on, a person with no role is a
+`viewer`. The verb says so, once, while it is still repairable:
 
 ```text
 herrscher role grant discord:1234 operator --label leo
@@ -81,17 +97,72 @@ herrscher role revoke discord:1234
 You do not have to guess how a principal is spelled. A refusal spells it:
 
 ```text
-herrscher: `session close` needs the `operator` role, and discord:1234 has `observer`
+herrscher: `session close` needs the `operator` role, and discord:1234 has `viewer`
 ```
 
 A refusal addressed to a human names the smallest role that would run the verb, so an
 operator learns what to grant and not only what was refused.
 
 `local` and `session:*` cannot be granted. The door already answers them, and writing one
-into the table would record a claim nothing reads. `agent` cannot be granted either: a
-session holds it by being a session. A role name herrscher does not define falls back to
-`observer` and says so once on the daemon's stderr, because a typo that silently becomes a
-permission is a permission nobody can explain.
+into the table would record a claim nothing reads. `agent` and `none` cannot be granted
+either: a session holds `agent` by being a session, and `steward` is granted to a session
+alone. A role name herrscher does not define falls back to `viewer` and says so once on the
+daemon's stderr, because a typo that silently becomes a permission is a permission nobody can
+explain.
+
+## Unlinked identities and role mapping
+
+An identity that no person holds is refused, unless one of the groups its gateway reports is
+mapped to a role. The operator maps the group once, instead of granting each account:
+
+```text
+herrscher role map add <group> <role>
+herrscher role map remove <group>
+herrscher role map list
+```
+
+Only `owner` and `operator` run these verbs, and an agent never does. The role a group maps to
+is `member` or `viewer`: a group never gives `owner` or `operator`, since whoever runs the
+daemon must be a person linked on purpose.
+
+The rules, in order:
+
+- A person's linked identity keeps its own role, and the mapping is never consulted for it.
+- An identity that no person holds takes the highest role among the mapped groups it carries,
+  or the role granted to it by name when that one is higher.
+- Such an identity acts for no person: like a guest, it reaches only the sessions nobody holds
+  and those of the local operator, and another person's session refuses it.
+- An identity that no person holds and carries no mapped group keeps what it had before the
+  mapping existed.
+- A reserved identifier claimed by a gateway, such as `local`, is kept apart with an
+  `unverified:` prefix and carries no groups, so no mapping ever applies to it.
+
+## Connection shares and access questions
+
+A connection (a Claude subscription, a provider key, a connector login) has an owner, and
+anyone else reaches it through a share at one of four levels: `lire`, `écrire`, `envoyer` and
+`administrer`. The owner, a person holding the `administrer` level on the connection, and the
+super admin and the local principal of the daemon's socket hold the Gérer right on it: they can share the connection, end its grants and read
+its journal. The `connection` verbs themselves are open only to the `owner` and `operator`
+roles.
+
+A person with no share is refused the connection at once, and the daemon opens an access
+question for them. The question is posted in the owner's most recently active live session,
+with three answers: `once`, `always` and `deny`. If the owner has no live session, the question
+waits there. While one is pending for the same connection, person and level, a further refusal
+opens no second question. The same answers are given with `approve`:
+
+- `approve allow <id>` answers `once`;
+- `approve allow <id> --always` answers `always`;
+- `approve deny <id>` answers `deny`.
+
+Only the owner, or a person holding the Gérer right on the connection, can answer, from a
+button or from `approve`. A button press is checked against the identity of the person who
+clicked, as a typed command is. A question nobody answers expires after 24 hours and leaves
+nothing behind: the next refusal asks again.
+
+`once` grants that person the connection at that level for one hour, and their first lease spends it. `always` writes a share at the
+requested level. `deny` refuses that person the connection for 24 hours, and no question is asked again in that time.
 
 ## A session reaches its own subtree
 
@@ -154,12 +225,13 @@ permission instead of a misspelling.
 
 ## What this is not
 
-The typed seam does not cross this door, and that is deliberate. A message mentioning the
-bot, a click in a menu, a delegation: those reach the core through `Create`, `Submit` and
-`Pick`, which consult no principal. Authorization bounds **verbs**, not a conversation.
-Somebody allowed to talk to a gateway can still ask an agent in plain prose to do something;
-their role decides which `herrscher` verbs they can run, and the gateway's allow list decides
-whether they can talk to it at all. Those are two questions, and you want both answers.
+Chat is not outside the door. A message mentioning the bot, a click in a menu, a delegation:
+each one reaches the core with the principal of the person who spoke on its context, and the
+verbs the conversation leads to are authorized as that person. Authorization bounds **verbs**,
+not a conversation. Somebody allowed to talk to a gateway can still ask an agent in plain prose
+to do something: their role decides which `herrscher` verbs they can run, and the gateway's
+access lists decide whether they can talk to it at all. Those are two questions, and you want
+both answers.
 
 Like approvals, this is not a sandbox against a malicious agent either. Locally the agent and
 the daemon share a uid, and what is true for the hook is true here. The real boundary is
