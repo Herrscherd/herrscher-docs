@@ -66,7 +66,7 @@ configures is who holds which.
 | `member` | what `viewer` runs and what a session runs; it never configures the daemon or answers an approval |
 | `viewer` | what reads: `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
 | `agent` | what the capabilities block already promises a session |
-| `steward` | what an operator runs, except `role` and answering approvals; granted to a session the operator trusts to configure the daemon |
+| `steward` | what an operator runs, except `role`, `device`, `person`, `connection`, the vault, MCP writes and answering approvals; `session create`, `config set`, `env set` and approval rules are put to the operator; granted to a session the operator trusts to configure the daemon |
 
 `operator` is `owner` minus `role`, and that subtraction is the whole point of the role: a
 delegate who can grant itself `owner` is not a delegate. It is the difference between
@@ -122,14 +122,20 @@ herrscher role map list
 ```
 
 Only `owner` and `operator` run these verbs, and an agent never does. The role a group maps to
-is one of `operator`, `member` or `viewer`: a group never gives `owner`.
+is `member` or `viewer`: a group never gives `owner` or `operator`, since whoever runs the
+daemon must be a person linked on purpose.
 
 The rules, in order:
 
 - A person's linked identity keeps its own role, and the mapping is never consulted for it.
-- An identity that no person holds takes the highest role among the mapped groups it carries.
+- An identity that no person holds takes the highest role among the mapped groups it carries,
+  or the role granted to it by name when that one is higher.
+- Such an identity acts for no person: like a guest, it reaches only the sessions nobody holds
+  and those of the local operator, and another person's session refuses it.
 - An identity that no person holds and carries no mapped group keeps what it had before the
   mapping existed.
+- A reserved identifier claimed by a gateway, such as `local`, is kept apart with an
+  `unverified:` prefix and carries no groups, so no mapping ever applies to it.
 
 ## Connection shares and access questions
 

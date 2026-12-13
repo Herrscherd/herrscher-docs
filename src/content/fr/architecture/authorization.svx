@@ -70,7 +70,7 @@ nouveaux. Ce qu'un opérateur configure, c'est qui tient lequel.
 | `member` | ce que lance `viewer` et ce qu'une session lance ; il ne configure jamais la daemon et ne répond jamais à une approbation |
 | `viewer` | ce qui lit : `session list`, `session log`, `approve list`, `host list`, `memory search`, … |
 | `agent` | ce que le bloc de capacités promet déjà à une session |
-| `steward` | ce qu'un opérateur lance, sauf `role` et les réponses aux approbations ; accordé à une session que l'opérateur juge digne de configurer la daemon |
+| `steward` | ce qu'un opérateur lance, sauf `role`, `device`, `person`, `connection`, le coffre, les écritures MCP et les réponses aux approbations ; `session create`, `config set`, `env set` et les règles d'approbation sont soumis à l'opérateur ; accordé à une session que l'opérateur juge digne de configurer la daemon |
 
 `operator` est `owner` moins `role`, et cette soustraction est tout l'intérêt du rôle : un
 délégué qui peut s'attribuer `owner` n'est pas un délégué. C'est la différence entre déléguer
@@ -128,16 +128,22 @@ herrscher role map list
 ```
 
 Seuls `owner` et `operator` lancent ces verbes, et jamais un agent. Le rôle auquel un groupe
-est mappé est `operator`, `member` ou `viewer` : un groupe ne donne jamais `owner`.
+est mappé est `member` ou `viewer` : un groupe ne donne jamais `owner` ni `operator`, car
+qui fait tourner la daemon doit être une personne liée exprès.
 
 Les règles, dans l'ordre :
 
 - L'identité liée d'une personne garde son propre rôle, et le mapping n'est jamais consulté
   pour elle.
 - Une identité que personne ne détient prend le plus haut rôle parmi les groupes mappés
-  qu'elle porte.
+  qu'elle porte, ou le rôle accordé à son nom quand celui-ci est plus haut.
+- Une telle identité n'agit pour personne : comme un invité, elle n'atteint que les sessions
+  que personne ne détient et celles de l'opérateur local, et la session d'une autre personne
+  la refuse.
 - Une identité que personne ne détient et qui ne porte aucun groupe mappé garde ce qu'elle
   avait avant le mapping.
+- Un identifiant réservé revendiqué par une passerelle, comme `local`, est mis à part avec un
+  préfixe `unverified:` et ne porte aucun groupe, donc aucun mapping ne s'y applique.
 
 ## Partages de connexion et questions d'accès
 
