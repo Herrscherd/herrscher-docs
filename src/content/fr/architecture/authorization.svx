@@ -39,6 +39,16 @@ sans attribution, donc sur `viewer` dès qu'un rôle existe, au lieu de l'autori
 demandait. La marque que le noyau se pose à lui-même vit sur une clé de contexte non exportée,
 qu'aucun plugin ne peut atteindre.
 
+## La personne est le principal
+
+Une identité est un compte de chat, un appareil appairé ou le shell local de l'opérateur.
+`person link <id> <identité>` la rattache à une personne, et une identité n'appartient qu'à une
+seule personne. Une identité de chat liée à une personne agit pour cette personne et pour aucune
+autre : un message venu d'elle atteint une session par le même contrôle que `session send`, et
+créer une session vérifie `session create` de la même façon. Une identité de chat liée à aucune
+personne n'a personne pour qui agir : son accès à une session est refusé, et le refus demande à
+l'opérateur de la lier.
+
 ## Les listes de la passerelle filtrent la porte, elles n'accordent rien
 
 Les listes d'accès d'une passerelle (`DISCORD_USER_ID`, `DISCORD_ALLOWED_USERS`,
@@ -134,13 +144,16 @@ Les règles, dans l'ordre :
 Une connexion (un abonnement Claude, une clé de fournisseur, une connexion à un connecteur) a
 un propriétaire, et tout autre passe par un partage à l'un de quatre niveaux : `lire`,
 `écrire`, `envoyer` et `administrer`. Le propriétaire, une personne qui détient le niveau
-`administrer` sur la connexion, et le super administrateur détiennent sur elle le droit de
+`administrer` sur la connexion, le super administrateur et le principal local de la socket de la daemon détiennent sur elle le droit de
 Gérer : ils peuvent la partager, mettre fin à ses accès et lire son journal. Les verbes
 `connection` eux-mêmes ne sont ouverts qu'aux rôles `owner` et `operator`.
 
 Une personne sans partage est refusée sur la connexion d'emblée, et la daemon ouvre pour elle
 une question d'accès. La question est posée dans la session vivante la plus récemment active
-de son propriétaire, avec trois réponses : `once`, `always` et `deny`. Les mêmes réponses se
+de son propriétaire, avec trois réponses : `once`, `always` et `deny`. Si le propriétaire n'a
+aucune session vivante, elle attend là. Tant qu'une question est en attente pour la même
+connexion, la même personne et le même niveau, un refus de plus n'en ouvre pas une seconde. Les
+mêmes réponses se
 donnent avec `approve` :
 
 - `approve allow <id>` répond `once` ;
@@ -150,10 +163,10 @@ donnent avec `approve` :
 Seuls le propriétaire, ou une personne détenant le droit de Gérer sur la connexion, peuvent
 répondre, depuis un bouton ou depuis `approve`. Un clic de bouton est vérifié sur l'identité
 de la personne qui a cliqué, comme une commande tapée. Une question sans réponse expire au
-bout de 24 heures et ne laisse rien derrière elle.
+bout de 24 heures et ne laisse rien derrière elle : le refus suivant redemande.
 
-`once` laisse cette personne utiliser la connexion pendant une heure. `always` écrit un
-partage au niveau demandé. `deny` lui refuse la connexion pendant 24 heures.
+`once` accorde à cette personne la connexion à ce niveau pendant une heure, et sa première utilisation la consomme. `always` écrit un
+partage au niveau demandé. `deny` lui refuse la connexion pendant 24 heures, sans nouvelle question dans ce délai.
 
 ## Une session atteint son propre sous-arbre
 

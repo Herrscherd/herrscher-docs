@@ -36,6 +36,15 @@ A gateway claiming `local` or `session:something` is not believed. Its string is
 soon as any role exists, instead of on the authority it asked for. The mark the core sets for
 itself lives on an unexported context key no plugin can reach.
 
+## The person is the principal
+
+An identity is a chat account, a paired device or the operator's local shell. `person link <id>
+<identity>` attaches it to a person, and an identity belongs to one person only. A chat identity
+linked to a person acts for that person and for no other: a message from it reaches a session
+through the same check as `session send`, and creating a session checks `session create` the
+same way. A chat identity linked to no person has no person to act for, so its access to a
+session is refused, and the refusal asks the operator to link it.
+
 ## Gateway lists filter the door, they grant nothing
 
 A gateway's access lists (`DISCORD_USER_ID`, `DISCORD_ALLOWED_USERS`, `DISCORD_ALLOWED_ROLES`,
@@ -127,13 +136,15 @@ The rules, in order:
 A connection (a Claude subscription, a provider key, a connector login) has an owner, and
 anyone else reaches it through a share at one of four levels: `lire`, `écrire`, `envoyer` and
 `administrer`. The owner, a person holding the `administrer` level on the connection, and the
-super admin hold the Gérer right on it: they can share the connection, end its grants and read
+super admin and the local principal of the daemon's socket hold the Gérer right on it: they can share the connection, end its grants and read
 its journal. The `connection` verbs themselves are open only to the `owner` and `operator`
 roles.
 
 A person with no share is refused the connection at once, and the daemon opens an access
 question for them. The question is posted in the owner's most recently active live session,
-with three answers: `once`, `always` and `deny`. The same answers are given with `approve`:
+with three answers: `once`, `always` and `deny`. If the owner has no live session, the question
+waits there. While one is pending for the same connection, person and level, a further refusal
+opens no second question. The same answers are given with `approve`:
 
 - `approve allow <id>` answers `once`;
 - `approve allow <id> --always` answers `always`;
@@ -142,10 +153,10 @@ with three answers: `once`, `always` and `deny`. The same answers are given with
 Only the owner, or a person holding the Gérer right on the connection, can answer, from a
 button or from `approve`. A button press is checked against the identity of the person who
 clicked, as a typed command is. A question nobody answers expires after 24 hours and leaves
-nothing behind.
+nothing behind: the next refusal asks again.
 
-`once` lets that person use the connection for one hour. `always` writes a share at the
-requested level. `deny` refuses that person the connection for 24 hours.
+`once` grants that person the connection at that level for one hour, and their first lease spends it. `always` writes a share at the
+requested level. `deny` refuses that person the connection for 24 hours, and no question is asked again in that time.
 
 ## A session reaches its own subtree
 
