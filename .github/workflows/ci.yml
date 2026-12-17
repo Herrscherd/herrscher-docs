@@ -21,10 +21,10 @@ jobs:
 
       - name: No em or en dash in src
         run: |
-          offenders=$(git grep -nP '[\x{2013}\x{2014}]' -- src | grep -vP '^src/content/[^:]+:[0-9]+:\| `⟢ (delegate|fanout|handoff):`' || true)
+          offenders=$(git grep -nP '[\x{2013}\x{2014}]' -- src || true)
           if [ -n "$offenders" ]; then
             echo "$offenders"
-            echo "::error::em dash or en dash found in src (only the protocol separator in trailer syntax tables is allowed)"
+            echo "::error::em dash or en dash found in src"
             exit 1
           fi
 

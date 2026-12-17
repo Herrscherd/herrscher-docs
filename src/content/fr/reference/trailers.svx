@@ -28,6 +28,8 @@ est un choix **conscient et cross-model** plutôt qu'une convention cachée.
 | `⟢ merge:` | `<worker>` | Fusionne le worktree d'un worker terminé dans celui du lead. |
 | `⟢ handoff:` | `<agent> -> <tâche>` | Passe la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
 
+Le nom de l'agent s'arrête au premier `->` : la tâche peut elle-même contenir `->`.
+
 ## Ordre de priorité
 
 **Exactement un** trailer agit par tour. Le hub les vérifie dans l'ordre de

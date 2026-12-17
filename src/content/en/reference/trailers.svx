@@ -27,6 +27,8 @@ cross-model** choice rather than a hidden convention.
 | `⟢ merge:` | `<worker>` | Merge a finished worker's worktree back into the lead's. |
 | `⟢ handoff:` | `<agent> -> <task>` | Hand the conversation to another agent (no result-back, a transfer, not a loan). |
 
+The agent name ends at the first `->`, so the task itself may contain `->`.
+
 ## Priority order
 
 **Exactly one** trailer acts per turn. The hub checks them in priority order and
