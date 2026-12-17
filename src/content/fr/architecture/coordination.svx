@@ -36,12 +36,12 @@ cross-backend soit disponible d'entrée.
 | Trailer | Forme | Effet |
 |---------|-------|-------|
 | `⟢ done:` | `<résumé>` | Rapporter le résultat au parent qui a délégué cette session. |
-| `⟢ delegate:` | `<agent> — <tâche>` | Lancer un worker sur `agent` ; le lead reste vivant, le worker rapporte avec `⟢ done`. |
-| `⟢ fanout:` | `<agent> — <tâche1> ;; <tâche2> …` | Lancer toute une cohorte de workers sur un seul agent, un par tâche. |
+| `⟢ delegate:` | `<agent> -> <tâche>` | Lancer un worker sur `agent` ; le lead reste vivant, le worker rapporte avec `⟢ done`. |
+| `⟢ fanout:` | `<agent> -> <tâche1> ;; <tâche2> …` | Lancer toute une cohorte de workers sur un seul agent, un par tâche. |
 | `⟢ route:` | `<tâche>` | Laisser le **host** choisir l'agent le mieux adapté par capacité, sans agent nommé. |
 | `⟢ seal:` | `<N>` | Déclarer la taille de cohorte attendue, transformant une jointure best-effort en barrière déterministe à `N`. |
 | `⟢ merge:` | `<worker>` | Fusionner le worktree d'un worker terminé dans celui du lead. |
-| `⟢ handoff:` | `<agent> — <tâche>` | Passer la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
+| `⟢ handoff:` | `<agent> -> <tâche>` | Passer la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
 
 Voir la [référence des trailers](/fr/reference/trailers) pour la grammaire exacte et
 des exemples.

@@ -217,7 +217,7 @@ une seconde session où sa propre politique ne s'applique pas, ce qui rendrait d
 le reste. Ce qui reste ouvert, c'est le trailer :
 
 ```text
-⟢ delegate: nova, reprendre la migration des index
+⟢ delegate: nova -> reprendre la migration des index
 ```
 
 Il passe par le coordinateur, qui prend un agent enregistré et la commande de cet agent, donc

@@ -21,12 +21,14 @@ est un choix **conscient et cross-model** plutôt qu'une convention cachée.
 | Trailer | Forme | Effet |
 |---------|-------|-------|
 | `⟢ done:` | `<résumé>` | Rapporte le résultat au parent qui a délégué cette session. |
-| `⟢ delegate:` | `<agent> — <tâche>` | Engendre un worker sur `agent` ; le lead reste vivant, le worker rapporte via `⟢ done`. |
-| `⟢ fanout:` | `<agent> — <tâche1> ;; <tâche2> …` | Engendre toute une cohorte de workers sur un même agent, un par tâche. |
+| `⟢ delegate:` | `<agent> -> <tâche>` | Engendre un worker sur `agent` ; le lead reste vivant, le worker rapporte via `⟢ done`. |
+| `⟢ fanout:` | `<agent> -> <tâche1> ;; <tâche2> …` | Engendre toute une cohorte de workers sur un même agent, un par tâche. |
 | `⟢ route:` | `<tâche>` | Laisse l'**hôte** choisir l'agent le mieux assorti par capacité (voir plus bas), sans agent nommé. |
 | `⟢ seal:` | `<N>` | Déclare la taille de cohorte attendue, transformant un join best-effort en barrière déterministe à `N`. |
 | `⟢ merge:` | `<worker>` | Fusionne le worktree d'un worker terminé dans celui du lead. |
-| `⟢ handoff:` | `<agent> — <tâche>` | Passe la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
+| `⟢ handoff:` | `<agent> -> <tâche>` | Passe la conversation à un autre agent (pas de retour de résultat, un transfert, pas un prêt). |
+
+Le nom de l'agent s'arrête au premier `->` : la tâche peut elle-même contenir `->`.
 
 ## Ordre de priorité
 
