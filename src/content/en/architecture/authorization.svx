@@ -206,7 +206,7 @@ its own policy does not apply, which would make everything else decorative. What
 is the trailer:
 
 ```text
-⟢ delegate: nova, pick up the index migration
+⟢ delegate: nova -> pick up the index migration
 ```
 
 It reaches the coordinator, which takes a registered agent and that agent's own command, so

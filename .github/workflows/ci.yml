@@ -19,13 +19,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: No em or en dash in src
+      - name: No em or en dash in the repository
         run: |
-          offenders=$(git grep -nP '[\x{2013}\x{2014}]' -- src || true)
-          if [ -n "$offenders" ]; then
-            echo "$offenders"
-            echo "::error::em dash or en dash found in src"
+          set +e
+          git grep -nP '[\x{2013}\x{2014}]|&(mdash|ndash|#821[12]|#x201[34]);'
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::em dash or en dash found in the repository"
             exit 1
+          fi
+          if [ "$status" -ne 1 ]; then
+            echo "::error::git grep failed with status $status"
+            exit "$status"
           fi
 
       - uses: actions/setup-node@v7
