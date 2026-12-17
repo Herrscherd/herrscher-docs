@@ -22,7 +22,7 @@ jobs:
       - name: No em or en dash in the repository
         run: |
           set +e
-          git grep -nP '[\x{2013}\x{2014}]|&(mdash|ndash|#821[12]|#[xX]201[34]);'
+          git grep -nP '[\x{2013}\x{2014}]|&(mdash|ndash|#0*821[12]|#[xX]0*201[34]);'
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
