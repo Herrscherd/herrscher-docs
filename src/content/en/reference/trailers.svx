@@ -20,12 +20,12 @@ cross-model** choice rather than a hidden convention.
 | Trailer | Shape | Effect |
 |---------|-------|--------|
 | `⟢ done:` | `<summary>` | Report result back to the parent that delegated this session. |
-| `⟢ delegate:` | `<agent> — <task>` | Spawn a worker on `agent`; the lead stays alive, the worker reports back with `⟢ done`. |
-| `⟢ fanout:` | `<agent> — <task1> ;; <task2> …` | Spawn a whole cohort of workers on one agent, one per task. |
+| `⟢ delegate:` | `<agent> -> <task>` | Spawn a worker on `agent`; the lead stays alive, the worker reports back with `⟢ done`. |
+| `⟢ fanout:` | `<agent> -> <task1> ;; <task2> …` | Spawn a whole cohort of workers on one agent, one per task. |
 | `⟢ route:` | `<task>` | Let the **host** pick the best-matching agent by capability (see below), with no agent named. |
 | `⟢ seal:` | `<N>` | Declare the expected cohort size, turning a best-effort join into a deterministic barrier at `N`. |
 | `⟢ merge:` | `<worker>` | Merge a finished worker's worktree back into the lead's. |
-| `⟢ handoff:` | `<agent> — <task>` | Hand the conversation to another agent (no result-back, a transfer, not a loan). |
+| `⟢ handoff:` | `<agent> -> <task>` | Hand the conversation to another agent (no result-back, a transfer, not a loan). |
 
 ## Priority order
 
